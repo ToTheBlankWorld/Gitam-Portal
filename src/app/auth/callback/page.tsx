@@ -13,27 +13,22 @@ function AuthCallbackContent() {
   useEffect(() => {
     const handleCallback = async () => {
       try {
-        // Supabase automatically handles the code exchange
-        // Just wait a moment for the session to be established
+        console.log("[AuthCallback] Starting OAuth callback handler");
         
-        // Check if we have a code in the URL
-        const code = searchParams.get("code");
-        if (code) {
-          console.log("[AuthCallback] Code found:", code);
-          
-          // Give Supabase a moment to process the session
-          await new Promise(resolve => setTimeout(resolve, 500));
-        }
+        // Supabase automatically handles the OAuth exchange in the JS client
+        // The session should be set in localStorage/cookies automatically
+        
+        // Wait a moment for the session to be established
+        await new Promise(resolve => setTimeout(resolve, 1000));
 
         // Get the session
         const { data: { session }, error } = await supabase.auth.getSession();
         
-        console.log("[AuthCallback] Session after exchange:", session?.user?.email);
-        console.log("[AuthCallback] Error:", error);
+        console.log("[AuthCallback] Session retrieved:", session?.user?.email);
+        if (error) console.log("[AuthCallback] Session error:", error);
 
         if (session?.user?.email) {
           console.log("[AuthCallback] Authenticated! Redirecting to home...");
-          // Redirect back to home where the form will detect the session
           router.push("/");
         } else {
           console.log("[AuthCallback] No session found, redirecting to home");
@@ -46,7 +41,7 @@ function AuthCallbackContent() {
     };
 
     handleCallback();
-  }, [router, searchParams, supabase]);
+  }, [router, supabase]);
 
   return (
     <div className="min-h-screen bg-[#0d0d0d] flex items-center justify-center">
