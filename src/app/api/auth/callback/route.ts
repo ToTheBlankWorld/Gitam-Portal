@@ -27,8 +27,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate registration number format (10 digits)
-    if (!/^\d{10}$/.test(regdno)) {
+    // Validate registration number format (digits only)
+    if (!/^\d+$/.test(regdno)) {
       return NextResponse.json(
         { error: "Invalid registration number format" },
         { status: 400 }

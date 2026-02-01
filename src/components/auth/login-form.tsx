@@ -19,7 +19,7 @@ const regnoSchema = z.object({
   regdno: z
     .string()
     .min(1, "Registration number is required")
-    .regex(/^\d{10}$/, "Enter a valid 10-digit registration number"),
+    .regex(/^\d+$/, "Enter a valid registration number"),
 });
 
 type RegnoFormData = z.infer<typeof regnoSchema>;
