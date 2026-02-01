@@ -1,0 +1,48 @@
+{
+  "name": "Gitam-Repo",
+  "short_name": "G-Repo",
+  "description": "Your partner for exam success. Access attendance, results, timetable, and more.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#121212",
+  "theme_color": "#F7AD19",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "icons": [
+    {
+      "src": "/gitamrepo_1.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192x192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-512x512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": ["education", "productivity"],
+  "shortcuts": [
+    {
+      "name": "Dashboard",
+      "short_name": "Dashboard",
+      "description": "Go to Dashboard",
+      "url": "/dashboard",
+      "icons": [{ "src": "/gitamrepo_1.svg", "sizes": "any" }]
+    },
+    {
+      "name": "Attendance",
+      "short_name": "Attendance",
+      "description": "Check Attendance",
+      "url": "/dashboard/attendance",
+      "icons": [{ "src": "/gitamrepo_1.svg", "sizes": "any" }]
+    }
+  ]
+}

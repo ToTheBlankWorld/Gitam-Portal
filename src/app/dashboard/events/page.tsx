@@ -1,0 +1,311 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import {
+  Calendar,
+  MapPin,
+  Clock,
+  Tag,
+  ExternalLink,
+  RefreshCw,
+  Loader2,
+  Search,
+  CalendarDays,
+  PartyPopper,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
+
+interface Event {
+  id: string;
+  title: string;
+  description: string;
+  date: string;
+  time?: string;
+  venue?: string;
+  category?: string;
+  registrationLink?: string;
+  imageUrl?: string;
+}
+
+export default function EventsPage() {
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [events, setEvents] = useState<Event[]>([]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetchEvents();
+  }, []);
+
+  const fetchEvents = async () => {
+    try {
+      const response = await fetch("/api/student/events");
+      const data = await response.json();
+
+      if (data.success || data.events) {
+        setEvents(data.events || []);
+        setSourceUrl(data.sourceUrl || "https://gevents.gitam.edu/eventcalender/");
+      }
+    } catch (error) {
+      console.error("Error fetching events:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await fetchEvents();
+    setRefreshing(false);
+  };
+
+  // Get unique categories
+  const categories = [...new Set(events.map(e => e.category).filter(Boolean))] as string[];
+
+  // Filter events
+  const filteredEvents = events.filter(event => {
+    const matchesSearch = event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                         event.description.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesCategory = !selectedCategory || event.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  const openEventPortal = () => {
+    window.open(sourceUrl, "_blank");
+  };
+
+  const openEventRegistration = (link: string) => {
+    // Extract event base URL (up to event ID)
+    const eventUrl = link.split("?")[0];
+    window.open(eventUrl, "_blank");
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-[60vh]">
+        <div className="text-center">
+          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-chitti-yellow" />
+          <p className="text-gray-400">Loading events...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6 pb-20">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold flex items-center gap-2">
+            <PartyPopper className="w-7 h-7 text-chitti-yellow" />
+            Campus Events
+          </h1>
+          <p className="text-gray-400 text-sm">Discover and register for GITAM events</p>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="border-gray-700"
+          >
+            <RefreshCw className={cn("w-4 h-4 mr-2", refreshing && "animate-spin")} />
+            Refresh
+          </Button>
+          <Button
+            onClick={openEventPortal}
+            size="sm"
+            className="bg-chitti-yellow text-black hover:bg-chitti-yellow/90"
+          >
+            <ExternalLink className="w-4 h-4 mr-2" />
+            Open Portal
+          </Button>
+        </div>
+      </div>
+
+      {/* Search and Filter */}
+      <div className="flex flex-col sm:flex-row gap-4">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Input
+            placeholder="Search events..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 bg-gray-900/50 border-gray-700"
+          />
+        </div>
+        {categories.length > 0 && (
+          <div className="flex gap-2 overflow-x-auto pb-2">
+            <Button
+              variant={selectedCategory === null ? "default" : "outline"}
+              size="sm"
+              onClick={() => setSelectedCategory(null)}
+              className={cn(
+                selectedCategory === null && "bg-chitti-yellow text-black"
+              )}
+            >
+              All
+            </Button>
+            {categories.map(category => (
+              <Button
+                key={category}
+                variant={selectedCategory === category ? "default" : "outline"}
+                size="sm"
+                onClick={() => setSelectedCategory(category)}
+                className={cn(
+                  "flex-shrink-0",
+                  selectedCategory === category && "bg-chitti-yellow text-black"
+                )}
+              >
+                {category}
+              </Button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Events Grid */}
+      {filteredEvents.length > 0 ? (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredEvents.map((event, index) => (
+            <motion.div
+              key={event.id}
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: index * 0.05 }}
+              className="glass rounded-xl overflow-hidden group hover:border-chitti-yellow/50 transition-colors"
+            >
+              {/* Event Image */}
+              {event.imageUrl && (
+                <div className="h-40 bg-gradient-to-br from-chitti-yellow/20 to-purple-500/20 relative overflow-hidden">
+                  <img
+                    src={event.imageUrl}
+                    alt={event.title}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).style.display = "none";
+                    }}
+                  />
+                </div>
+              )}
+              {!event.imageUrl && (
+                <div className="h-32 bg-gradient-to-br from-chitti-yellow/20 to-purple-500/20 flex items-center justify-center">
+                  <CalendarDays className="w-12 h-12 text-chitti-yellow/50" />
+                </div>
+              )}
+
+              <div className="p-5 space-y-4">
+                {/* Category Badge */}
+                {event.category && (
+                  <span className="inline-block px-2 py-1 text-xs font-medium rounded-full bg-chitti-yellow/20 text-chitti-yellow">
+                    {event.category}
+                  </span>
+                )}
+
+                {/* Title */}
+                <h3 className="font-semibold text-lg line-clamp-2">{event.title}</h3>
+
+                {/* Description */}
+                <p className="text-sm text-gray-400 line-clamp-3">{event.description}</p>
+
+                {/* Details */}
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2 text-sm text-gray-400">
+                    <Calendar className="w-4 h-4" />
+                    <span>{event.date}</span>
+                  </div>
+                  {event.time && (
+                    <div className="flex items-center gap-2 text-sm text-gray-400">
+                      <Clock className="w-4 h-4" />
+                      <span>{event.time}</span>
+                    </div>
+                  )}
+                  {event.venue && (
+                    <div className="flex items-center gap-2 text-sm text-gray-400">
+                      <MapPin className="w-4 h-4" />
+                      <span className="line-clamp-1">{event.venue}</span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Register Button */}
+                {event.registrationLink ? (
+                  <Button
+                    onClick={() => openEventRegistration(event.registrationLink!)}
+                    className="w-full bg-chitti-yellow text-black hover:bg-chitti-yellow/90"
+                  >
+                    <ExternalLink className="w-4 h-4 mr-2" />
+                    Register Now
+                  </Button>
+                ) : (
+                  <Button
+                    onClick={openEventPortal}
+                    variant="outline"
+                    className="w-full border-gray-700"
+                  >
+                    <ExternalLink className="w-4 h-4 mr-2" />
+                    View Details
+                  </Button>
+                )}
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      ) : (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass rounded-xl p-12 text-center"
+        >
+          <CalendarDays className="w-16 h-16 mx-auto mb-4 text-gray-600" />
+          <h3 className="text-lg font-semibold mb-2">
+            {searchQuery ? "No Events Found" : "No Upcoming Events"}
+          </h3>
+          <p className="text-gray-400 mb-6">
+            {searchQuery 
+              ? "Try adjusting your search query" 
+              : "Check the events portal for the latest updates"
+            }
+          </p>
+          <Button
+            onClick={openEventPortal}
+            className="bg-chitti-yellow text-black hover:bg-chitti-yellow/90"
+          >
+            <ExternalLink className="w-4 h-4 mr-2" />
+            Visit Events Portal
+          </Button>
+        </motion.div>
+      )}
+
+      {/* Quick Link */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="glass rounded-xl p-6"
+      >
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="text-center sm:text-left">
+            <h3 className="font-semibold">Looking for more events?</h3>
+            <p className="text-sm text-gray-400">
+              Visit the GITAM Events Portal for complete event listings and registrations
+            </p>
+          </div>
+          <Button
+            onClick={openEventPortal}
+            variant="outline"
+            className="flex-shrink-0 border-chitti-yellow text-chitti-yellow hover:bg-chitti-yellow/10"
+          >
+            <ExternalLink className="w-4 h-4 mr-2" />
+            gevents.gitam.edu
+          </Button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}

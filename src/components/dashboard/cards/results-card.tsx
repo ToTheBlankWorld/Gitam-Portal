@@ -1,0 +1,162 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { GraduationCap, ChevronRight, TrendingUp, TrendingDown, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+interface SemesterSGPA {
+  semester: number;
+  sgpa: number;
+  credits: number;
+}
+
+export function ResultsCard() {
+  const [loading, setLoading] = useState(true);
+  const [cgpa, setCgpa] = useState(0);
+  const [sgpaHistory, setSgpaHistory] = useState<SemesterSGPA[]>([]);
+
+  useEffect(() => {
+    fetchResults();
+  }, []);
+
+  const fetchResults = async () => {
+    try {
+      const response = await fetch("/api/v2/student/results");
+      const data = await response.json();
+      
+      if (data.success) {
+        setCgpa(parseFloat(data.latestCgpa) || 0);
+        // Convert semesters to sgpaHistory format
+        const history: SemesterSGPA[] = (data.semesters || []).map((sem: { semester: number; performance?: { sgpa: string; credits: string } }) => ({
+          semester: sem.semester,
+          sgpa: parseFloat(sem.performance?.sgpa || "0"),
+          credits: parseInt(sem.performance?.credits || "0"),
+        }));
+        setSgpaHistory(history);
+      }
+    } catch (error) {
+      console.error("Error fetching results:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const latestSgpa = sgpaHistory.length > 0 ? sgpaHistory[sgpaHistory.length - 1].sgpa : 0;
+  const trend = sgpaHistory.length > 1 
+    ? sgpaHistory[sgpaHistory.length - 1].sgpa - sgpaHistory[sgpaHistory.length - 2].sgpa 
+    : 0;
+  const maxSGPA = sgpaHistory.length > 0 ? Math.max(...sgpaHistory.map((s) => s.sgpa)) : 10;
+
+  if (loading) {
+    return (
+      <div className="glass rounded-xl p-6">
+        <div className="flex items-center justify-center h-48">
+          <Loader2 className="w-6 h-6 animate-spin text-chitti-yellow" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="glass rounded-xl p-6">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="p-2 bg-green-500/10 rounded-lg">
+            <GraduationCap className="w-5 h-5 text-green-500" />
+          </div>
+          <h3 className="font-semibold text-white">Results</h3>
+        </div>
+        <Link href="/dashboard/results">
+          <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white">
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+        </Link>
+      </div>
+
+      {/* CGPA Display */}
+      <div className="text-center mb-6">
+        <div className="inline-flex items-center gap-2">
+          <span className="text-4xl font-bold text-white">
+            {cgpa > 0 ? cgpa.toFixed(2) : "--"}
+          </span>
+          {trend !== 0 && (
+            <span
+              className={cn(
+                "flex items-center text-sm font-medium",
+                trend > 0 ? "text-green-400" : "text-red-400"
+              )}
+            >
+              {trend > 0 ? (
+                <TrendingUp className="w-4 h-4 mr-1" />
+              ) : (
+                <TrendingDown className="w-4 h-4 mr-1" />
+              )}
+              {Math.abs(trend).toFixed(1)}
+            </span>
+          )}
+        </div>
+        <p className="text-sm text-gray-400 mt-1">Current CGPA</p>
+      </div>
+
+      {/* Semester Progress Chart */}
+      {sgpaHistory.length > 0 ? (
+        <>
+          <div className="flex items-end justify-between gap-2 h-24 mb-4">
+            {sgpaHistory.map((sem, index) => {
+              const height = (sem.sgpa / 10) * 100;
+              return (
+                <motion.div
+                  key={sem.semester}
+                  initial={{ height: 0 }}
+                  animate={{ height: `${height}%` }}
+                  transition={{ delay: index * 0.1, duration: 0.5 }}
+                  className={cn(
+                    "flex-1 rounded-t-lg transition-colors cursor-pointer",
+                    sem.sgpa === maxSGPA
+                      ? "bg-chitti-yellow"
+                      : index === sgpaHistory.length - 1
+                      ? "bg-chitti-yellow/50"
+                      : "bg-white/20 hover:bg-white/30"
+                  )}
+                  title={`Sem ${sem.semester}: ${sem.sgpa}`}
+                />
+              );
+            })}
+          </div>
+
+          {/* Semester Labels */}
+          <div className="flex justify-between text-xs text-gray-500">
+            {sgpaHistory.map((sem) => (
+              <span key={sem.semester} className="flex-1 text-center">
+                S{sem.semester}
+              </span>
+            ))}
+          </div>
+        </>
+      ) : (
+        <div className="text-center py-6 text-gray-400">
+          <GraduationCap className="w-10 h-10 mx-auto mb-2 opacity-50" />
+          <p className="text-sm">No results available</p>
+        </div>
+      )}
+
+      {/* Stats */}
+      <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-white/10">
+        <div>
+          <p className="text-xs text-gray-400">Latest SGPA</p>
+          <p className="text-lg font-semibold text-white">
+            {latestSgpa > 0 ? latestSgpa.toFixed(2) : "--"}
+          </p>
+        </div>
+        <div>
+          <p className="text-xs text-gray-400">Semesters</p>
+          <p className="text-lg font-semibold text-chitti-yellow">{sgpaHistory.length}</p>
+        </div>
+      </div>
+    </div>
+  );
+}

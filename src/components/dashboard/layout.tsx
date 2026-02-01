@@ -1,0 +1,277 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  LayoutDashboard,
+  Calendar,
+  CalendarDays,
+  BookOpen,
+  GraduationCap,
+  Bell,
+  Settings,
+  LogOut,
+  Menu,
+  X,
+  ChevronRight,
+  Clock,
+  Users,
+  Trophy,
+  PartyPopper,
+  Gift,
+  Heart,
+} from "lucide-react";
+import { GitamRepoLogo } from "@/components/brand/chitti-logo";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+interface DashboardLayoutProps {
+  children: React.ReactNode;
+  userId: string;
+}
+
+const navItems = [
+  {
+    title: "Dashboard",
+    href: "/dashboard",
+    icon: LayoutDashboard,
+  },
+  {
+    title: "Attendance",
+    href: "/dashboard/attendance",
+    icon: Calendar,
+  },
+  {
+    title: "Timetable",
+    href: "/dashboard/timetable",
+    icon: Clock,
+  },
+  {
+    title: "Results",
+    href: "/dashboard/results",
+    icon: GraduationCap,
+  },
+  {
+    title: "Courses",
+    href: "/dashboard/courses",
+    icon: BookOpen,
+  },
+  {
+    title: "Faculty",
+    href: "/dashboard/faculty",
+    icon: Users,
+  },
+  {
+    title: "Academic Calendar",
+    href: "/dashboard/calendar",
+    icon: CalendarDays,
+  },
+];
+
+const secondaryNavItems = [
+];
+
+export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+
+  // Close sidebar on mobile when route changes
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [pathname]);
+
+  const handleLogout = async () => {
+    try {
+      // Clear localStorage cache
+      const keys = Object.keys(localStorage).filter(k => k.startsWith("glearn_"));
+      keys.forEach(k => localStorage.removeItem(k));
+      console.log(`[Logout] Cleared ${keys.length} cached items`);
+      
+      // Clear sessionStorage
+      sessionStorage.clear();
+      
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.push("/");
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-chitti-dark">
+      {/* Mobile sidebar backdrop */}
+      <AnimatePresence>
+        {sidebarOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Sidebar */}
+      <aside
+        className={cn(
+          "fixed top-0 left-0 z-50 h-full bg-chitti-dark-light border-r border-white/5",
+          "transition-all duration-300 ease-in-out",
+          "lg:translate-x-0",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full",
+          collapsed ? "lg:w-20" : "lg:w-64",
+          "w-72"
+        )}
+      >
+        <div className="flex flex-col h-full">
+          {/* Header */}
+          <div className="flex items-center justify-between p-4 border-b border-white/5">
+            <Link href="/dashboard">
+              <GitamRepoLogo size="sm" showText={!collapsed} />
+            </Link>
+            <button
+              onClick={() => setSidebarOpen(false)}
+              className="lg:hidden p-2 text-gray-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Navigation */}
+          <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
+            {/* Main Nav */}
+            <div className="space-y-1">
+              {navItems.map((item) => {
+                const isActive = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                      "group relative",
+                      isActive
+                        ? "bg-chitti-yellow text-chitti-dark font-medium"
+                        : "text-gray-400 hover:text-white hover:bg-white/5"
+                    )}
+                  >
+                    <item.icon
+                      className={cn(
+                        "w-5 h-5 flex-shrink-0",
+                        isActive && "text-chitti-dark"
+                      )}
+                    />
+                    {!collapsed && <span>{item.title}</span>}
+                    {isActive && (
+                      <motion.div
+                        layoutId="activeNav"
+                        className="absolute left-0 w-1 h-6 bg-chitti-yellow rounded-r-full -ml-3"
+                      />
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </nav>
+
+          {/* Footer */}
+          <div className="p-3 border-t border-white/5 space-y-2">
+            <button
+              onClick={handleLogout}
+              className={cn(
+                "flex items-center gap-3 px-3 py-2.5 rounded-lg w-full",
+                "text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
+              )}
+            >
+              <LogOut className="w-5 h-5" />
+              {!collapsed && <span>Logout</span>}
+            </button>
+          </div>
+        </div>
+
+        {/* Collapse Toggle (Desktop) */}
+        <button
+          onClick={() => setCollapsed(!collapsed)}
+          className={cn(
+            "hidden lg:flex absolute -right-3 top-20",
+            "w-6 h-6 items-center justify-center",
+            "bg-chitti-dark-light border border-white/10 rounded-full",
+            "text-gray-400 hover:text-white transition-colors"
+          )}
+        >
+          <ChevronRight
+            className={cn(
+              "w-4 h-4 transition-transform",
+              collapsed && "rotate-180"
+            )}
+          />
+        </button>
+      </aside>
+
+      {/* Main Content */}
+      <div
+        className={cn(
+          "min-h-screen transition-all duration-300",
+          collapsed ? "lg:ml-20" : "lg:ml-64"
+        )}
+      >
+        {/* Top Bar */}
+        <header className="sticky top-0 z-30 bg-chitti-dark/80 backdrop-blur-xl border-b border-white/5">
+          <div className="flex items-center justify-between px-4 lg:px-6 h-16">
+            {/* Mobile menu button */}
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden p-2 text-gray-400 hover:text-white"
+            >
+              <Menu className="w-6 h-6" />
+            </button>
+
+            {/* Breadcrumb / Title */}
+            <div className="hidden lg:block">
+              <h1 className="text-lg font-semibold text-white">
+                {navItems.find((item) => item.href === pathname)?.title ||
+                  secondaryNavItems.find((item) => item.href === pathname)?.title ||
+                  "Dashboard"}
+              </h1>
+            </div>
+
+            {/* Right side */}
+            <div className="flex items-center gap-4">
+              {/* Notifications */}
+              <button className="relative p-2 text-gray-400 hover:text-white transition-colors">
+                <Bell className="w-5 h-5" />
+                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
+              </button>
+
+              {/* Profile */}
+              <Link
+                href="/dashboard/profile"
+                className="flex items-center gap-3 p-1.5 rounded-lg hover:bg-white/5 transition-colors"
+              >
+                <img
+                  src={`https://doeresults.gitam.edu/photo/img.aspx?id=${userId}`}
+                  alt="Profile"
+                  className="w-8 h-8 rounded-full object-cover border border-white/10"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src =
+                      "https://api.dicebear.com/7.x/initials/svg?seed=" + userId;
+                  }}
+                />
+                <span className="hidden md:block text-sm text-gray-300">
+                  {userId}
+                </span>
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        {/* Page Content */}
+        <main className="p-4 lg:p-6">{children}</main>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,380 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { motion, AnimatePresence } from "framer-motion";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import * as z from "zod";
+import { Loader2, AlertCircle, CheckCircle2, Mail } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+import Image from "next/image";
+import { createClient } from "@/lib/supabase/client";
+
+const regnoSchema = z.object({
+  regdno: z
+    .string()
+    .min(1, "Registration number is required")
+    .regex(/^\d{10}$/, "Enter a valid 10-digit registration number"),
+});
+
+type RegnoFormData = z.infer<typeof regnoSchema>;
+
+export function LoginForm() {
+  const [step, setStep] = useState<"google-signin" | "regdno">("google-signin");
+  const [isLoading, setIsLoading] = useState(false);
+  const [loginStatus, setLoginStatus] = useState<"idle" | "success" | "error">("idle");
+  const [userEmail, setUserEmail] = useState<string>("");
+  const router = useRouter();
+  const { toast } = useToast();
+  const supabase = createClient();
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<RegnoFormData>({
+    resolver: zodResolver(regnoSchema),
+    defaultValues: {
+      regdno: "",
+    },
+  });
+
+  const handleGoogleSignIn = async () => {
+    setIsLoading(true);
+    setLoginStatus("idle");
+
+    try {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          queryParams: {
+            access_type: "offline",
+            prompt: "consent",
+          },
+        },
+      });
+
+      if (error) {
+        throw new Error(error.message);
+      }
+    } catch (error) {
+      setLoginStatus("error");
+      toast({
+        title: "Sign in failed",
+        description:
+          error instanceof Error ? error.message : "Failed to sign in with Google",
+        variant: "destructive",
+      });
+      setIsLoading(false);
+    }
+  };
+
+  // Check if user is authenticated with Google
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        console.log("[LoginForm] Checking auth session...");
+        
+        // Refresh session to ensure we have the latest
+        await supabase.auth.refreshSession();
+        
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        console.log("[LoginForm] Session:", session?.user?.email);
+
+        if (session?.user?.email) {
+          // Check if email is @gitam.in
+          if (!session.user.email.endsWith("@gitam.in")) {
+            console.log("[LoginForm] Invalid email domain");
+            toast({
+              title: "Invalid email domain",
+              description: "Please sign in with your @gitam.in email address",
+              variant: "destructive",
+            });
+            await supabase.auth.signOut();
+            return;
+          }
+
+          console.log("[LoginForm] Setting step to regdno");
+          setUserEmail(session.user.email);
+          setStep("regdno");
+        }
+      } catch (error) {
+        console.error("Auth check error:", error);
+      }
+    };
+
+    // Initial check
+    checkAuth();
+
+    // Listen for auth state changes
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      console.log("[LoginForm] Auth event:", event, session?.user?.email);
+      
+      if (session?.user?.email) {
+        if (!session.user.email.endsWith("@gitam.in")) {
+          console.log("[LoginForm] Invalid email domain in listener");
+          toast({
+            title: "Invalid email domain",
+            description: "Please sign in with your @gitam.in email address",
+            variant: "destructive",
+          });
+          await supabase.auth.signOut();
+          return;
+        }
+
+        console.log("[LoginForm] Setting step to regdno from listener");
+        setUserEmail(session.user.email);
+        setStep("regdno");
+      }
+    });
+
+    return () => {
+      subscription?.unsubscribe();
+    };
+  }, [supabase, toast]);
+
+  const onRegdnoSubmit = async (data: RegnoFormData) => {
+    setIsLoading(true);
+    setLoginStatus("idle");
+
+    try {
+      console.log("[LoginForm] Submitting registration number:", data.regdno);
+      
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
+      if (!session?.user) {
+        throw new Error("Not authenticated");
+      }
+
+      console.log("[LoginForm] Session user:", session.user.email);
+
+      // Store registration number in Supabase user metadata
+      const { error: updateError } = await supabase.auth.updateUser({
+        data: {
+          regdno: data.regdno,
+        },
+      });
+
+      if (updateError) {
+        console.error("[LoginForm] Supabase update error:", updateError);
+        throw new Error(updateError.message);
+      }
+
+      console.log("[LoginForm] User metadata updated with regdno");
+
+      // Store in cookies for compatibility with existing code
+      console.log("[LoginForm] Calling API callback...");
+      const response = await fetch("/api/auth/callback", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          regdno: data.regdno,
+          email: userEmail,
+        }),
+      });
+
+      console.log("[LoginForm] API response status:", response.status);
+      
+      const result = await response.json();
+
+      if (!response.ok) {
+        console.error("[LoginForm] API error:", result);
+        throw new Error(result.error || "Failed to complete registration");
+      }
+
+      console.log("[LoginForm] Registration successful!");
+      setLoginStatus("success");
+
+      toast({
+        title: "Welcome! 👋",
+        description: `Logged in as ${userEmail}`,
+      });
+
+      setTimeout(() => {
+        console.log("[LoginForm] Redirecting to dashboard...");
+        router.push("/dashboard");
+      }, 800);
+    } catch (error) {
+      console.error("[LoginForm] Submit error:", error);
+      setLoginStatus("error");
+      toast({
+        title: "Registration failed",
+        description:
+          error instanceof Error ? error.message : "Failed to register registration number",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  return (
+    <motion.div
+      className="w-full max-w-sm mx-auto px-4"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4 }}
+    >
+      <div className="bg-[#1a1a1a] rounded-2xl p-6 sm:p-8 shadow-2xl border border-white/10">
+        {/* Logo */}
+        <div className="flex justify-center mb-6">
+          <Image
+            src="/gitamrepo_1.svg"
+            alt="GitamRepo"
+            width={80}
+            height={80}
+            priority
+          />
+        </div>
+
+        {/* Title */}
+        <div className="text-center mb-6">
+          <h1 className="text-xl font-bold text-white">Welcome to G-Repo</h1>
+          <p className="text-gray-400 text-sm mt-1">
+            {step === "google-signin"
+              ? "Sign in with your @gitam.in email"
+              : "Enter your registration number"}
+          </p>
+        </div>
+
+        {/* Step 1: Google Sign In */}
+        {step === "google-signin" && (
+          <motion.div
+            key="google"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="space-y-4"
+          >
+            <Button
+              onClick={handleGoogleSignIn}
+              disabled={isLoading}
+              className={cn(
+                "w-full h-11 font-semibold flex items-center justify-center gap-2",
+                "bg-white text-black hover:bg-gray-100"
+              )}
+            >
+              <Mail className="w-4 h-4" />
+              {isLoading ? "Signing in..." : "Sign in with Google"}
+            </Button>
+
+            <p className="text-center text-[10px] text-gray-500 mt-4">
+              We only accept @gitam.in email addresses
+            </p>
+          </motion.div>
+        )}
+
+        {/* Step 2: Registration Number */}
+        {step === "regdno" && (
+          <motion.form
+            key="regdno"
+            onSubmit={handleSubmit(onRegdnoSubmit)}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="space-y-4"
+          >
+            <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3 mb-4">
+              <p className="text-sm text-blue-200">
+                Signed in as: <span className="font-semibold">{userEmail}</span>
+              </p>
+            </div>
+
+            {/* Registration Number */}
+            <div className="space-y-2">
+              <Label htmlFor="regdno" className="text-gray-300 text-sm">
+                Registration Number
+              </Label>
+              <Input
+                id="regdno"
+                type="text"
+                inputMode="numeric"
+                placeholder="e.g., 2021012345"
+                className={cn(
+                  "bg-white/5 border-white/10 text-white placeholder:text-gray-500 h-11",
+                  "focus:border-[#F7AD19] focus:ring-[#F7AD19]/20",
+                  errors.regdno && "border-red-500"
+                )}
+                {...register("regdno")}
+                disabled={isLoading}
+              />
+              {errors.regdno && (
+                <p className="text-red-400 text-xs flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" />
+                  {errors.regdno.message}
+                </p>
+              )}
+            </div>
+
+            {/* Submit Button */}
+            <Button
+              type="submit"
+              disabled={isLoading}
+              className={cn(
+                "w-full h-11 font-semibold mt-2",
+                "bg-blue-500 hover:bg-blue-600 text-white",
+                loginStatus === "success" && "bg-green-500 hover:bg-green-600"
+              )}
+            >
+              <AnimatePresence mode="wait">
+                {isLoading ? (
+                  <motion.div
+                    key="loading"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="flex items-center gap-2"
+                  >
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Completing...
+                  </motion.div>
+                ) : loginStatus === "success" ? (
+                  <motion.div
+                    key="success"
+                    initial={{ opacity: 0, scale: 0.8 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    className="flex items-center gap-2"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    Success!
+                  </motion.div>
+                ) : (
+                  <motion.span key="default" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    Continue
+                  </motion.span>
+                )}
+              </AnimatePresence>
+            </Button>
+
+            <button
+              type="button"
+              onClick={async () => {
+                await supabase.auth.signOut();
+                setStep("google-signin");
+                setUserEmail("");
+              }}
+              className="w-full text-sm text-gray-400 hover:text-gray-300 py-2"
+            >
+              Sign out
+            </button>
+          </motion.form>
+        )}
+      </div>
+    </motion.div>
+  );
+}
