@@ -115,7 +115,7 @@ export function TimetableCard() {
       case "completed":
         return "border-green-500/30 bg-green-500/5";
       case "ongoing":
-        return "border-chitti-yellow bg-chitti-yellow/10";
+        return "border-blue-500 bg-blue-500/10";
       case "upcoming":
         return "border-white/10 bg-white/5";
       default:
@@ -133,7 +133,7 @@ export function TimetableCard() {
         );
       case "ongoing":
         return (
-          <span className="px-2 py-0.5 text-xs font-medium bg-chitti-yellow/20 text-chitti-yellow rounded-full animate-pulse">
+          <span className="px-2 py-0.5 text-xs font-medium bg-blue-500/20 text-blue-400 rounded-full animate-pulse">
             Now
           </span>
         );
@@ -146,7 +146,7 @@ export function TimetableCard() {
     return (
       <div className="glass rounded-xl p-6">
         <div className="flex items-center justify-center h-48">
-          <Loader2 className="w-6 h-6 animate-spin text-chitti-yellow" />
+          <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
         </div>
       </div>
     );
@@ -199,7 +199,7 @@ export function TimetableCard() {
                   className={cn(
                     "relative flex items-start gap-4 p-3 rounded-lg border transition-all",
                     getStatusColor(status),
-                    status === "ongoing" && "shadow-lg shadow-chitti-yellow/10"
+                    status === "ongoing" && "shadow-lg shadow-blue-500/10"
                   )}
                 >
                   {/* Time */}
@@ -225,7 +225,7 @@ export function TimetableCard() {
                       )}
                     />
                     {status === "ongoing" && (
-                      <div className="absolute inset-0 mt-1.5 w-3 h-3 rounded-full bg-chitti-yellow animate-ping opacity-75" />
+                      <div className="absolute inset-0 mt-1.5 w-3 h-3 rounded-full bg-blue-500 animate-ping opacity-75" />
                     )}
                   </div>
 

@@ -40,11 +40,11 @@ export async function POST(request: NextRequest) {
     const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Check if user exists in user_logins table
+    // Check if user exists in users table
     console.log("[Auth Callback] Checking if user exists in database:", email);
     
     const { data: existingUser, error: fetchError } = await supabase
-      .from("user_logins")
+      .from("users")
       .select("*")
       .eq("email", email)
       .single();
@@ -60,12 +60,10 @@ export async function POST(request: NextRequest) {
       console.log("[Auth Callback] User exists, updating login info");
       
       const { error: updateError } = await supabase
-        .from("user_logins")
+        .from("users")
         .update({
-          last_login_at: new Date().toISOString(),
-          registration_number: regdno,
+          last_login: new Date().toISOString(),
           login_count: (existingUser.login_count || 0) + 1,
-          oauth_consent_given: true,
           updated_at: new Date().toISOString(),
         })
         .eq("email", email);
@@ -75,23 +73,20 @@ export async function POST(request: NextRequest) {
       }
     } else {
       // Create new user record (first login)
-      // Check if they've completed OAuth with consent
       console.log("[Auth Callback] First login, creating new user record");
       
       const newUserData = {
         email,
-        registration_number: regdno,
-        auth_provider: "google",
-        oauth_consent_given: true,
+        role: "user", // Default role for new users
         login_count: 1,
-        first_login_at: new Date().toISOString(),
-        last_login_at: new Date().toISOString(),
+        first_login: new Date().toISOString(),
+        last_login: new Date().toISOString(),
       };
 
       console.log("[Auth Callback] Inserting data:", newUserData);
 
       const { data: insertData, error: insertError } = await supabase
-        .from("user_logins")
+        .from("users")
         .insert([newUserData])
         .select();
 
@@ -117,6 +112,7 @@ export async function POST(request: NextRequest) {
       studentId: regdno,
       studentName: "Student",
       email: email,
+      role: existingUser?.role || "user", // Include user role
       isFirstLogin,
       expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
     };
@@ -153,6 +149,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       isFirstLogin,
+      role: existingUser?.role || "user", // Return user role
+      is_banned: existingUser?.is_banned || false, // Return ban status
       student: {
         id: regdno,
         registrationNumber: regdno,

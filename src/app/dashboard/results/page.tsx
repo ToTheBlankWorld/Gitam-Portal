@@ -487,7 +487,7 @@ export default function ResultsPage() {
             className="glass rounded-xl p-5"
           >
             <div className="flex items-center gap-2 mb-4">
-              <BarChart3 className="w-5 h-5 text-chitti-yellow" />
+              <BarChart3 className="w-5 h-5 text-blue-500" />
               <h3 className="font-semibold">SGPA Progression</h3>
             </div>
 
@@ -532,7 +532,7 @@ export default function ResultsPage() {
                 { label: "Highest SGPA", value: Math.max(...sgpaHistory.map(s => s.sgpa)).toFixed(2), icon: Trophy, color: "text-green-500" },
                 { label: "Lowest SGPA", value: Math.min(...sgpaHistory.map(s => s.sgpa)).toFixed(2), icon: Minus, color: "text-orange-500" },
                 { label: "Average SGPA", value: (sgpaHistory.reduce((sum, s) => sum + s.sgpa, 0) / sgpaHistory.length).toFixed(2), icon: Star, color: "text-blue-500" },
-                { label: "Latest SGPA", value: sgpaHistory[sgpaHistory.length - 1].sgpa.toFixed(2), icon: Award, color: "text-chitti-yellow" },
+                { label: "Latest SGPA", value: sgpaHistory[sgpaHistory.length - 1].sgpa.toFixed(2), icon: Award, color: "text-blue-500" },
               ].map((stat, index) => (
                 <motion.div
                   key={stat.label}

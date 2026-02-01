@@ -56,7 +56,7 @@ export function AttendanceCard() {
     return (
       <div className="glass rounded-xl p-6">
         <div className="flex items-center justify-center h-48">
-          <Loader2 className="w-6 h-6 animate-spin text-chitti-yellow" />
+          <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
         </div>
       </div>
     );
@@ -67,8 +67,8 @@ export function AttendanceCard() {
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="p-2 bg-chitti-yellow/10 rounded-lg">
-            <Calendar className="w-5 h-5 text-chitti-yellow" />
+          <div className="p-2 bg-blue-500/10 rounded-lg">
+            <Calendar className="w-5 h-5 text-blue-400" />
           </div>
           <div>
             <h3 className="font-semibold text-white">Attendance Overview</h3>
@@ -158,7 +158,7 @@ export function AttendanceCard() {
       {attendanceData.length > 3 && (
         <button
           onClick={() => setShowAll(!showAll)}
-          className="w-full mt-4 text-center text-sm text-chitti-yellow hover:text-chitti-yellow-light transition-colors"
+          className="w-full mt-4 text-center text-sm text-blue-400 hover:text-blue-300 transition-colors"
         >
           {showAll ? "Show Less" : `Show ${attendanceData.length - 3} More Courses`}
         </button>

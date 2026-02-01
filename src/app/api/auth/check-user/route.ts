@@ -17,12 +17,12 @@ export async function POST(request: NextRequest) {
     const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Check if user exists in user_logins table
+    // Check if user exists in users table
     console.log("[Check User] Checking if user exists:", email);
     
     const { data: existingUser, error: fetchError } = await supabase
-      .from("user_logins")
-      .select("email, login_count")
+      .from("users")
+      .select("id, email, role, login_count")
       .eq("email", email)
       .single();
 
@@ -41,6 +41,7 @@ export async function POST(request: NextRequest) {
       success: true,
       isReturningUser,
       email,
+      role: existingUser?.role || "user", // Return user role from users table
     });
   } catch (error) {
     console.error("[Check User] Error:", error);

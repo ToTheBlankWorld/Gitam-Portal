@@ -27,6 +27,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BlurredContactDetails } from "@/components/dashboard/blurred-contact-details";
 import { cn } from "@/lib/utils";
 
 interface ProfileData {
@@ -70,6 +71,7 @@ export default function ProfilePage() {
   const [attendance, setAttendance] = useState<number>(0);
   const [cgpa, setCgpa] = useState<number>(0);
   const [fees, setFees] = useState<FeeData | null>(null);
+  const [loggedInUserRole, setLoggedInUserRole] = useState<string>("user");
   const [notifications, setNotifications] = useState({
     attendance: true,
     results: true,
@@ -80,8 +82,24 @@ export default function ProfilePage() {
   });
 
   useEffect(() => {
+    // First fetch the logged-in user's role
+    const loggedInEmail = localStorage.getItem("userEmail");
+    if (loggedInEmail) {
+      fetch("/api/auth/check-user", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: loggedInEmail }),
+      })
+        .then(res => res.json())
+        .then(data => {
+          setLoggedInUserRole(data.role || "user");
+        })
+        .catch(err => console.error("Error fetching user role:", err));
+    }
+    
+    // Then fetch the student profile
     fetchProfile();
-  }, []);
+  }, []);;
 
   const fetchProfile = async () => {
     try {
@@ -328,10 +346,10 @@ export default function ProfilePage() {
       {/* Tabs */}
       <div className="flex gap-2 overflow-x-auto pb-2">
         {[
-          { id: "personal", label: "Personal", icon: User },
-          { id: "academic", label: "Academic", icon: GraduationCap },
-          { id: "fees", label: "Fees", icon: Receipt },
-          { id: "settings", label: "Settings", icon: Shield },
+          { id: "personal", label: "Personal Details", icon: User },
+          { id: "academic", label: "Academic Info", icon: GraduationCap },
+          ...(loggedInUserRole === "admin" || loggedInUserRole === "owner" ? [{ id: "fees", label: "Fee History", icon: Receipt }] : []),
+          { id: "settings", label: "Preferences", icon: Shield },
         ].map((tab) => (
           <Button
             key={tab.id}
@@ -339,7 +357,7 @@ export default function ProfilePage() {
             onClick={() => setActiveTab(tab.id as typeof activeTab)}
             className={cn(
               "flex-shrink-0",
-              activeTab === tab.id && "bg-chitti-yellow text-black hover:bg-chitti-yellow/90"
+              activeTab === tab.id && "bg-blue-600 text-white hover:bg-blue-700"
             )}
           >
             <tab.icon className="w-4 h-4 mr-2" />
@@ -399,24 +417,12 @@ export default function ProfilePage() {
               Contact Details
             </h3>
             
-            <div className="space-y-4">
-              <div>
-                <Label className="text-muted-foreground text-sm">Email</Label>
-                <p className="font-medium">{email || "--"}</p>
-              </div>
-              
-              {profile?.parentMobile && (
-                <div>
-                  <Label className="text-muted-foreground text-sm">Parent Mobile</Label>
-                  <p className="font-medium">{profile.parentMobile}</p>
-                </div>
-              )}
-              
-              <div>
-                <Label className="text-muted-foreground text-sm">Campus</Label>
-                <p className="font-medium">{profile?.campus || "--"}</p>
-              </div>
-            </div>
+            <BlurredContactDetails
+              email={email}
+              parentMobile={profile?.parentMobile}
+              campus={profile?.campus}
+              isAdmin={loggedInUserRole === "admin" || loggedInUserRole === "owner"}
+            />
           </motion.div>
         </div>
       )}

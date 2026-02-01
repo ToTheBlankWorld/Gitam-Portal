@@ -45,8 +45,8 @@ const quickActions = [
     title: "Benefits",
     icon: Gift,
     href: "/dashboard/benefits",
-    color: "text-chitti-yellow",
-    bgColor: "bg-chitti-yellow/10",
+    color: "text-blue-400",
+    bgColor: "bg-blue-500/10",
   },
   {
     title: "Events",

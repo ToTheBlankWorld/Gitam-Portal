@@ -109,6 +109,11 @@ export function LoginForm() {
 
           console.log("[LoginForm] Setting step to regdno");
           setUserEmail(session.user.email);
+          // Store email and photo for dashboard
+          localStorage.setItem("userEmail", session.user.email);
+          if (session.user.user_metadata?.avatar_url) {
+            localStorage.setItem("userPhoto", session.user.user_metadata.avatar_url);
+          }
           setStep("regdno");
         }
       } catch (error) {
@@ -139,6 +144,11 @@ export function LoginForm() {
 
         console.log("[LoginForm] Setting step to regdno from listener");
         setUserEmail(session.user.email);
+        // Store email and photo for dashboard
+        localStorage.setItem("userEmail", session.user.email);
+        if (session.user.user_metadata?.avatar_url) {
+          localStorage.setItem("userPhoto", session.user.user_metadata.avatar_url);
+        }
         setStep("regdno");
       }
     });
@@ -153,6 +163,18 @@ export function LoginForm() {
     setLoginStatus("idle");
 
     try {
+      // SPECIAL CHECK: Block the legendary registration number
+      if (data.regdno === "2023001127") {
+        toast({
+          title: "⚠️ Access Denied",
+          description: "U CAN'T SEE THE LEGENDS INFO",
+          variant: "destructive",
+        });
+        setLoginStatus("error");
+        setIsLoading(false);
+        return;
+      }
+
       console.log("[LoginForm] Submitting registration number:", data.regdno);
       
       const {
@@ -199,6 +221,24 @@ export function LoginForm() {
       if (!response.ok) {
         console.error("[LoginForm] API error:", result);
         throw new Error(result.error || "Failed to complete registration");
+      }
+
+      // Check if user is banned
+      if (result.is_banned) {
+        toast({
+          title: "⛔ Account Banned",
+          description: "Your account has been banned by the owner. Contact support for more information.",
+          variant: "destructive",
+        });
+        setLoginStatus("error");
+        setIsLoading(false);
+        return;
+      }
+
+      // Store user role in localStorage for sidebar access control
+      if (result.role) {
+        localStorage.setItem("userRole", result.role);
+        console.log("[LoginForm] Stored user role:", result.role);
       }
 
       console.log("[LoginForm] Registration successful!");

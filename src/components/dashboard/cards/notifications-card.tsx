@@ -54,7 +54,7 @@ export function NotificationsCard() {
     return (
       <div className="glass rounded-xl p-6">
         <div className="flex items-center justify-center h-48">
-          <Loader2 className="w-6 h-6 animate-spin text-chitti-yellow" />
+          <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
         </div>
       </div>
     );
@@ -92,12 +92,12 @@ export function NotificationsCard() {
               animate={{ opacity: 1, x: 0 }}
               transition={{ delay: index * 0.1 }}
               className={cn(
-                "p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors cursor-pointer border-l-2 border-chitti-yellow"
+                "p-3 rounded-lg bg-white/5 hover:bg-white/10 transition-colors cursor-pointer border-l-2 border-blue-500"
               )}
             >
               <div className="flex items-start gap-3">
                 <div className="mt-0.5">
-                  <Megaphone className="w-4 h-4 text-chitti-yellow" />
+                  <Megaphone className="w-4 h-4 text-blue-400" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-white text-sm truncate">

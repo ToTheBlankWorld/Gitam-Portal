@@ -54,7 +54,7 @@ export function ResultsCard() {
     return (
       <div className="glass rounded-xl p-6">
         <div className="flex items-center justify-center h-48">
-          <Loader2 className="w-6 h-6 animate-spin text-chitti-yellow" />
+          <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
         </div>
       </div>
     );
@@ -119,7 +119,7 @@ export function ResultsCard() {
                     sem.sgpa === maxSGPA
                       ? "bg-chitti-yellow"
                       : index === sgpaHistory.length - 1
-                      ? "bg-chitti-yellow/50"
+                      ? "bg-blue-500/50"
                       : "bg-white/20 hover:bg-white/30"
                   )}
                   title={`Sem ${sem.semester}: ${sem.sgpa}`}
@@ -154,7 +154,7 @@ export function ResultsCard() {
         </div>
         <div>
           <p className="text-xs text-gray-400">Semesters</p>
-          <p className="text-lg font-semibold text-chitti-yellow">{sgpaHistory.length}</p>
+          <p className="text-lg font-semibold text-blue-400">{sgpaHistory.length}</p>
         </div>
       </div>
     </div>

@@ -1,0 +1,292 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { Shield, Ban, UserCheck, Loader2, Edit2, Copy } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
+
+interface User {
+  id: string;
+  email: string;
+  role: "user" | "admin" | "owner";
+  is_banned?: boolean;
+  login_count: number;
+  first_login?: string;
+  last_login?: string;
+  created_at: string;
+}
+
+export default function UserManagementPage() {
+  const [users, setUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState<string | null>(null);
+  const [searchEmail, setSearchEmail] = useState("");
+  const { toast } = useToast();
+
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    try {
+      setLoading(true);
+      const email = localStorage.getItem("userEmail") || "";
+      
+      const response = await fetch("/api/admin/users", {
+        headers: {
+          "x-user-email": email,
+        },
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to fetch users");
+      }
+
+      setUsers(data.users || []);
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to fetch users",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateUser = async (email: string, updates: { role?: "user" | "admin" | "owner"; is_banned?: boolean }) => {
+    try {
+      setUpdating(email);
+      const userEmail = localStorage.getItem("userEmail") || "";
+      
+      const response = await fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: { 
+          "Content-Type": "application/json",
+          "x-user-email": userEmail,
+        },
+        body: JSON.stringify({ email, ...updates }),
+      });
+
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+
+      // Update local state
+      setUsers(users.map(u => u.email === email ? { ...u, ...updates } : u as User));
+      toast({
+        title: "Success",
+        description: `User ${email} updated successfully`,
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to update user",
+        variant: "destructive",
+      });
+    } finally {
+      setUpdating(null);
+    }
+  };
+
+  const filteredUsers = users.filter(u => u.email.toLowerCase().includes(searchEmail.toLowerCase()));
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="glass-card p-6"
+      >
+        <div className="flex items-center gap-3 mb-4">
+          <Shield className="w-6 h-6 text-blue-500" />
+          <h1 className="text-2xl font-bold">User Management</h1>
+        </div>
+        <p className="text-gray-400">Manage user roles and permissions</p>
+      </motion.div>
+
+      {/* Search */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="glass-card p-4"
+      >
+        <input
+          type="text"
+          placeholder="Search by email..."
+          value={searchEmail}
+          onChange={(e) => setSearchEmail(e.target.value)}
+          className="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-blue-500"
+        />
+      </motion.div>
+
+      {/* Users Table */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+        className="glass-card overflow-hidden"
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-white/10">
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Email</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Role</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Status</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Logins</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Joined</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredUsers.map((user, index) => (
+                <motion.tr
+                  key={user.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: index * 0.05 }}
+                  className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                >
+                  {/* Email */}
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-mono text-blue-400">{user.email}</span>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(user.email);
+                          toast({ title: "Copied", description: "Email copied to clipboard" });
+                        }}
+                        className="p-1 hover:bg-white/10 rounded"
+                      >
+                        <Copy className="w-3 h-3 text-gray-400" />
+                      </button>
+                    </div>
+                  </td>
+
+                  {/* Role */}
+                  <td className="px-6 py-4">
+                    <span className={cn(
+                      "px-3 py-1 rounded-full text-xs font-medium",
+                      user.role === "owner" && "bg-purple-500/20 text-purple-400",
+                      user.role === "admin" && "bg-blue-500/20 text-blue-400",
+                      user.role === "user" && "bg-gray-500/20 text-gray-400"
+                    )}>
+                      {user.role.toUpperCase()}
+                    </span>
+                  </td>
+
+                  {/* Status */}
+                  <td className="px-6 py-4">
+                    <span className={cn(
+                      "px-3 py-1 rounded-full text-xs font-medium",
+                      user.is_banned 
+                        ? "bg-red-500/20 text-red-400" 
+                        : "bg-green-500/20 text-green-400"
+                    )}>
+                      {user.is_banned ? "BANNED" : "ACTIVE"}
+                    </span>
+                  </td>
+
+                  {/* Logins */}
+                  <td className="px-6 py-4 text-sm text-gray-400">
+                    {user.login_count}
+                  </td>
+
+                  {/* Joined */}
+                  <td className="px-6 py-4 text-sm text-gray-400">
+                    {new Date(user.created_at).toLocaleDateString()}
+                  </td>
+
+                  {/* Actions */}
+                  <td className="px-6 py-4">
+                    <div className="flex items-center gap-2">
+                      {/* Make Admin */}
+                      {user.role !== "admin" && user.role !== "owner" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => updateUser(user.email, { role: "admin" })}
+                          disabled={updating === user.email}
+                          className="text-xs"
+                        >
+                          {updating === user.email ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <UserCheck className="w-3 h-3" />
+                          )}
+                          Admin
+                        </Button>
+                      )}
+
+                      {/* Ban/Unban */}
+                      <Button
+                        size="sm"
+                        variant={user.is_banned ? "outline" : "destructive"}
+                        onClick={() => updateUser(user.email, { is_banned: !user.is_banned })}
+                        disabled={updating === user.email}
+                        className="text-xs"
+                      >
+                        {updating === user.email ? (
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                        ) : (
+                          <Ban className="w-3 h-3" />
+                        )}
+                        {user.is_banned ? "Unban" : "Ban"}
+                      </Button>
+                    </div>
+                  </td>
+                </motion.tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {filteredUsers.length === 0 && (
+          <div className="text-center py-12 text-gray-400">
+            <Shield className="w-12 h-12 mx-auto mb-2 opacity-50" />
+            <p>No users found</p>
+          </div>
+        )}
+      </motion.div>
+
+      {/* Stats */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.3 }}
+        className="grid grid-cols-1 md:grid-cols-4 gap-4"
+      >
+        {[
+          { label: "Total Users", value: users.length, color: "text-blue-400" },
+          { label: "Admins", value: users.filter(u => u.role === "admin").length, color: "text-blue-400" },
+          { label: "Owners", value: users.filter(u => u.role === "owner").length, color: "text-purple-400" },
+          { label: "Banned", value: users.filter(u => u.is_banned).length, color: "text-red-400" },
+        ].map((stat, index) => (
+          <motion.div
+            key={stat.label}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.3 + index * 0.05 }}
+            className="glass-card p-4"
+          >
+            <p className="text-gray-400 text-sm mb-2">{stat.label}</p>
+            <p className={cn("text-2xl font-bold", stat.color)}>{stat.value}</p>
+          </motion.div>
+        ))}
+      </motion.div>
+    </div>
+  );
+}

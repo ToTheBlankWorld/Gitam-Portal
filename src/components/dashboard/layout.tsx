@@ -22,6 +22,7 @@ import {
   PartyPopper,
   Gift,
   Heart,
+  Shield,
 } from "lucide-react";
 import { GitamRepoLogo } from "@/components/brand/chitti-logo";
 import { Button } from "@/components/ui/button";
@@ -75,6 +76,11 @@ const navItems: NavItem[] = [
     href: "/dashboard/calendar",
     icon: CalendarDays,
   },
+  {
+    title: "Student Profile",
+    href: "/dashboard/profile",
+    icon: Users,
+  },
 ];
 
 const secondaryNavItems: NavItem[] = [];
@@ -82,11 +88,24 @@ const secondaryNavItems: NavItem[] = [];
 export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [userEmail, setUserEmail] = useState<string>("");
+  const [userPhoto, setUserPhoto] = useState<string>("");
+  const [userRole, setUserRole] = useState<string>("user");
   const pathname = usePathname();
   const router = useRouter();
 
   // Enable inactivity logout
   useInactivityLogout();
+
+  // Get user email, photo, and role from localStorage
+  useEffect(() => {
+    const email = localStorage.getItem("userEmail") || "";
+    const photo = localStorage.getItem("userPhoto") || "";
+    const role = localStorage.getItem("userRole") || "user";
+    setUserEmail(email);
+    setUserPhoto(photo);
+    setUserRole(role);
+  }, []);
 
   // Close sidebar on mobile when route changes
   useEffect(() => {
@@ -164,7 +183,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
                       "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
                       "group relative",
                       isActive
-                        ? "bg-chitti-yellow text-chitti-dark font-medium"
+                        ? "bg-blue-600 text-white font-medium"
                         : "text-gray-400 hover:text-white hover:bg-white/5"
                     )}
                   >
@@ -178,12 +197,35 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
                     {isActive && (
                       <motion.div
                         layoutId="activeNav"
-                        className="absolute left-0 w-1 h-6 bg-chitti-yellow rounded-r-full -ml-3"
+                        className="absolute left-0 w-1 h-6 bg-blue-600 rounded-r-full -ml-3"
                       />
                     )}
                   </Link>
                 );
               })}
+
+              {/* User Management (Owner Only) */}
+              {userRole === "owner" && (
+                <Link
+                  href="/dashboard/user-management"
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
+                    "group relative mt-4 pt-4 border-t border-white/10",
+                    pathname === "/dashboard/user-management"
+                      ? "bg-blue-600 text-white font-medium"
+                      : "text-gray-400 hover:text-white hover:bg-white/5"
+                  )}
+                >
+                  <Shield className="w-5 h-5 flex-shrink-0" />
+                  {!collapsed && <span>User Management</span>}
+                  {pathname === "/dashboard/user-management" && (
+                    <motion.div
+                      layoutId="activeNav"
+                      className="absolute left-0 w-1 h-6 bg-blue-600 rounded-r-full -ml-3"
+                    />
+                  )}
+                </Link>
+              )}
             </div>
           </nav>
 
@@ -256,24 +298,21 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
                 <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
               </button>
 
-              {/* Profile */}
-              <Link
-                href="/dashboard/profile"
-                className="flex items-center gap-3 p-1.5 rounded-lg hover:bg-white/5 transition-colors"
-              >
+              {/* Profile Info (Static - Not Clickable) */}
+              <div className="flex items-center gap-3 px-3 py-1.5 rounded-lg">
                 <img
-                  src={`https://doeresults.gitam.edu/photo/img.aspx?id=${userId}`}
+                  src={userPhoto || `https://api.dicebear.com/7.x/initials/svg?seed=${userEmail}`}
                   alt="Profile"
                   className="w-8 h-8 rounded-full object-cover border border-white/10"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src =
-                      "https://api.dicebear.com/7.x/initials/svg?seed=" + userId;
+                      "https://api.dicebear.com/7.x/initials/svg?seed=" + userEmail;
                   }}
                 />
                 <span className="hidden md:block text-sm text-gray-300">
-                  {userId}
+                  {userEmail}
                 </span>
-              </Link>
+              </div>
             </div>
           </div>
         </header>

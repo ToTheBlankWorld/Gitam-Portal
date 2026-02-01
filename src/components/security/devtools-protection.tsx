@@ -31,7 +31,11 @@ export function DevToolsProtection() {
 
       // Multiple detection methods
       const detectDevTools = () => {
-        // Method 1: Check opening size
+        // Skip detection on Safari - too many false positives
+        const isSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+        if (isSafari) return false;
+
+        // Method 1: Check opening size (disabled for Safari)
         const threshold = 160;
         if (
           window.outerHeight - window.innerHeight > threshold ||
@@ -40,52 +44,56 @@ export function DevToolsProtection() {
           return true;
         }
 
-        // Method 2: Debugger statement detection
-        const start = performance.now();
-        debugger; // eslint-disable-line no-debugger
-        const end = performance.now();
-        
-        if (end - start > 100) {
-          return true;
-        }
+        // Method 2: Debugger statement detection (very unreliable, skip)
+        // This causes false positives on Safari, so we'll skip it entirely
 
         return false;
       };
 
       // Method 3: Keyboard shortcut detection
       const handleKeyDown = (e: KeyboardEvent) => {
-        // F12
-        if (e.key === "F12") {
+        // Detect Safari to avoid false positives
+        const isSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+        
+        // F12 (Not on Safari as it's used for other purposes)
+        if (e.key === "F12" && !isSafari) {
           e.preventDefault();
           handleDevToolsDetection();
           return;
         }
 
-        // Ctrl+Shift+I or Cmd+Option+I
-        if (
+        // Ctrl+Shift+I or Cmd+Option+I (Not on Safari)
+        if (!isSafari && (
           (e.ctrlKey && e.shiftKey && e.key === "I") ||
           (e.metaKey && e.altKey && e.key === "I")
-        ) {
+        )) {
           e.preventDefault();
           handleDevToolsDetection();
           return;
         }
 
-        // Ctrl+Shift+J or Cmd+Option+J (Console)
-        if (
+        // Ctrl+Shift+J or Cmd+Option+J (Console) - Not on Safari
+        if (!isSafari && (
           (e.ctrlKey && e.shiftKey && e.key === "J") ||
           (e.metaKey && e.altKey && e.key === "J")
-        ) {
+        )) {
           e.preventDefault();
           handleDevToolsDetection();
           return;
         }
 
-        // Ctrl+Shift+C or Cmd+Option+C (Inspector)
-        if (
+        // Ctrl+Shift+C or Cmd+Option+C (Inspector) - Not on Safari
+        if (!isSafari && (
           (e.ctrlKey && e.shiftKey && e.key === "C") ||
           (e.metaKey && e.altKey && e.key === "C")
-        ) {
+        )) {
+          e.preventDefault();
+          handleDevToolsDetection();
+          return;
+        }
+
+        // Safari-specific: Cmd+Option+U (View Source) - Only detect this on Safari
+        if (isSafari && e.metaKey && e.altKey && e.key === "u") {
           e.preventDefault();
           handleDevToolsDetection();
           return;
