@@ -32,7 +32,13 @@ interface DashboardLayoutProps {
   userId: string;
 }
 
-const navItems = [
+interface NavItem {
+  title: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const navItems: NavItem[] = [
   {
     title: "Dashboard",
     href: "/dashboard",
@@ -70,7 +76,7 @@ const navItems = [
   },
 ];
 
-const secondaryNavItems: Array<{title: string; href: string; icon: any}> = [];
+const secondaryNavItems: NavItem[] = [];
 
 export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
