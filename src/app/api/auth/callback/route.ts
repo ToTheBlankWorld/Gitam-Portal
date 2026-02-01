@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import crypto from "crypto";
+import { createClient } from "@supabase/supabase-js";
 
 // Encryption helper for storing sensitive data
 function encrypt(text: string, key: string): string {
@@ -34,6 +35,78 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Initialize Supabase admin client
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Check if user exists in user_logins table
+    console.log("[Auth Callback] Checking if user exists in database:", email);
+    
+    const { data: existingUser, error: fetchError } = await supabase
+      .from("user_logins")
+      .select("*")
+      .eq("email", email)
+      .single();
+
+    if (fetchError && fetchError.code !== "PGRST116") {
+      console.error("[Auth Callback] Error fetching user:", fetchError);
+    }
+
+    let isFirstLogin = !existingUser;
+
+    if (existingUser) {
+      // Update existing user's login info
+      console.log("[Auth Callback] User exists, updating login info");
+      
+      const { error: updateError } = await supabase
+        .from("user_logins")
+        .update({
+          last_login_at: new Date().toISOString(),
+          registration_number: regdno,
+          login_count: (existingUser.login_count || 0) + 1,
+          oauth_consent_given: true,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("email", email);
+
+      if (updateError) {
+        console.error("[Auth Callback] Error updating user:", updateError);
+      }
+    } else {
+      // Create new user record (first login)
+      // Check if they've completed OAuth with consent
+      console.log("[Auth Callback] First login, creating new user record");
+      
+      const newUserData = {
+        email,
+        registration_number: regdno,
+        auth_provider: "google",
+        oauth_consent_given: true,
+        login_count: 1,
+        first_login_at: new Date().toISOString(),
+        last_login_at: new Date().toISOString(),
+      };
+
+      console.log("[Auth Callback] Inserting data:", newUserData);
+
+      const { data: insertData, error: insertError } = await supabase
+        .from("user_logins")
+        .insert([newUserData])
+        .select();
+
+      if (insertError) {
+        console.error("[Auth Callback] ❌ Error creating user:", insertError);
+        console.error("[Auth Callback] Error code:", insertError.code);
+        console.error("[Auth Callback] Error message:", insertError.message);
+        console.error("[Auth Callback] Error details:", insertError);
+        // Throw error so it gets caught by outer try-catch
+        throw new Error(`Failed to create user: ${insertError.message}`);
+      } else {
+        console.log("[Auth Callback] ✅ User created successfully:", insertData);
+      }
+    }
+
     // Store user info in cookies for compatibility with existing code
     const cookieStore = await cookies();
     const encryptionKey = process.env.SESSION_SECRET || "default-key-change-this";
@@ -44,6 +117,7 @@ export async function POST(request: NextRequest) {
       studentId: regdno,
       studentName: "Student",
       email: email,
+      isFirstLogin,
       expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
     };
 
@@ -74,10 +148,11 @@ export async function POST(request: NextRequest) {
       path: "/",
     });
 
-    console.log("[Auth Callback] Session created for:", regdno);
+    console.log("[Auth Callback] Session created for:", regdno, "| First login:", isFirstLogin);
 
     return NextResponse.json({
       success: true,
+      isFirstLogin,
       student: {
         id: regdno,
         registrationNumber: regdno,
@@ -86,8 +161,10 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("[Auth Callback] Error:", error);
+    const errorMessage = error instanceof Error ? error.message : "Internal server error";
+    console.error("[Auth Callback] Error message:", errorMessage);
     return NextResponse.json(
-      { error: "Internal server error" },
+      { error: errorMessage, details: error },
       { status: 500 }
     );
   }

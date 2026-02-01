@@ -26,6 +26,7 @@ import {
 import { GitamRepoLogo } from "@/components/brand/chitti-logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useInactivityLogout } from "@/hooks/use-inactivity-logout";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -83,6 +84,9 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
+
+  // Enable inactivity logout
+  useInactivityLogout();
 
   // Close sidebar on mobile when route changes
   useEffect(() => {

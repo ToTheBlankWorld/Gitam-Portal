@@ -49,13 +49,17 @@ export function LoginForm() {
     setLoginStatus("idle");
 
     try {
+      // Step 1: Always start with account picker
+      console.log("[LoginForm] Starting OAuth with account picker...");
+      
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo: `${window.location.origin}/auth/callback`,
           queryParams: {
             access_type: "offline",
-            prompt: "consent",
+            // Always use select_account first to show account picker
+            prompt: "select_account",
           },
         },
       });
@@ -199,6 +203,10 @@ export function LoginForm() {
 
       console.log("[LoginForm] Registration successful!");
       setLoginStatus("success");
+
+      // Store email in localStorage for next login
+      localStorage.setItem("user_email", userEmail);
+      console.log("[LoginForm] Stored email in localStorage for next login");
 
       toast({
         title: "Welcome! 👋",
@@ -364,6 +372,8 @@ export function LoginForm() {
             <button
               type="button"
               onClick={async () => {
+                // Clear localStorage email when signing out
+                localStorage.removeItem("user_email");
                 await supabase.auth.signOut();
                 setStep("google-signin");
                 setUserEmail("");
