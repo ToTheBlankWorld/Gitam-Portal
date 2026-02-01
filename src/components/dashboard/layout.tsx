@@ -27,13 +27,6 @@ import { GitamRepoLogo } from "@/components/brand/chitti-logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-type NavItem = {
-  label: string;
-  href: string;
-  icon?: React.ElementType;
-};
-
-
 interface DashboardLayoutProps {
   children: React.ReactNode;
   userId: string;
@@ -77,7 +70,7 @@ const navItems = [
   },
 ];
 
-const secondaryNavItems: NavItem[] = [];
+const secondaryNavItems: Array<{title: string; href: string; icon: any}> = [];
 
 export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
