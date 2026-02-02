@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { PWARegister } from "@/components/pwa-register";
 import { DevToolsProtection } from "@/components/security/devtools-protection";
+import { CircleCursor } from "@/components/effects/circle-cursor";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -80,6 +81,7 @@ export default function RootLayout({
           enableSystem={false}
           disableTransitionOnChange
         >
+          <CircleCursor />
           <DevToolsProtection />
           <PWARegister />
           {children}

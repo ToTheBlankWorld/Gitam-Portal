@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
+import { LayoutTextFlip } from "@/components/ui/layout-text-flip";
 
 const regnoSchema = z.object({
   regdno: z
@@ -294,10 +295,16 @@ export function LoginForm() {
 
         {/* Title */}
         <div className="text-center mb-6">
-          <h1 className="text-xl font-bold text-white">Welcome to G-Repo</h1>
-          <p className="text-gray-400 text-sm mt-1">
+          <div className="flex flex-col gap-2 items-center justify-center">
+            <LayoutTextFlip
+              text="Welcome to"
+              words={["G-Repo", "Your Campus Hub", "Study Smarter"]}
+              duration={2500}
+            />
+          </div>
+          <p className="text-gray-400 text-sm mt-3">
             {step === "google-signin"
-              ? "Sign in with your @gitam.in or @student.gitam.edu email"
+              ? ""
               : "Enter your registration number"}
           </p>
         </div>
