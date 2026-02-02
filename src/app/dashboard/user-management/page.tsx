@@ -231,6 +231,24 @@ export default function UserManagementPage() {
                         </Button>
                       )}
 
+                      {/* Remove Admin */}
+                      {user.role === "admin" && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => updateUser(user.email, { role: "user" })}
+                          disabled={updating === user.email}
+                          className="text-xs"
+                        >
+                          {updating === user.email ? (
+                            <Loader2 className="w-3 h-3 animate-spin" />
+                          ) : (
+                            <UserCheck className="w-3 h-3" />
+                          )}
+                          Unadmin
+                        </Button>
+                      )}
+
                       {/* Ban/Unban */}
                       <Button
                         size="sm"

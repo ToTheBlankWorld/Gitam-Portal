@@ -10,7 +10,7 @@
   "scope": "/",
   "icons": [
     {
-      "src": "/gitamrepo_1.svg",
+      "src": "/chittiLogoMain.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
@@ -35,14 +35,14 @@
       "short_name": "Dashboard",
       "description": "Go to Dashboard",
       "url": "/dashboard",
-      "icons": [{ "src": "/gitamrepo_1.svg", "sizes": "any" }]
+      "icons": [{ "src": "/chittiLogoMain.svg", "sizes": "any" }]
     },
     {
       "name": "Attendance",
       "short_name": "Attendance",
       "description": "Check Attendance",
       "url": "/dashboard/attendance",
-      "icons": [{ "src": "/gitamrepo_1.svg", "sizes": "any" }]
+      "icons": [{ "src": "/chittiLogoMain.svg", "sizes": "any" }]
     }
   ]
 }

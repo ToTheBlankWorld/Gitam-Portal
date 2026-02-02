@@ -72,9 +72,8 @@ export function withRoleAuth(
 ) {
   return async (request: NextRequest, context: any) => {
     try {
-      // Get email from request (from callback/session)
-      const body = await request.json().catch(() => ({}));
-      const email = body.email || request.headers.get("x-user-email");
+      // Get email from request headers (sent by client)
+      const email = request.headers.get("x-user-email");
 
       if (!email) {
         return NextResponse.json(
