@@ -95,12 +95,13 @@ export function LoginForm() {
         console.log("[LoginForm] Session:", session?.user?.email);
 
         if (session?.user?.email) {
-          // Check if email is @gitam.in
-          if (!session.user.email.endsWith("@gitam.in")) {
+          // Check if email is @gitam.in or @student.gitam.edu
+          const isValidDomain = session.user.email.endsWith("@gitam.in") || session.user.email.endsWith("@student.gitam.edu");
+          if (!isValidDomain) {
             console.log("[LoginForm] Invalid email domain");
             toast({
               title: "Invalid email domain",
-              description: "Please sign in with your @gitam.in email address",
+              description: "Please sign in with your @gitam.in or @student.gitam.edu email address",
               variant: "destructive",
             });
             await supabase.auth.signOut();
@@ -131,11 +132,12 @@ export function LoginForm() {
       console.log("[LoginForm] Auth event:", event, session?.user?.email);
       
       if (session?.user?.email) {
-        if (!session.user.email.endsWith("@gitam.in")) {
+        const isValidDomain = session.user.email.endsWith("@gitam.in") || session.user.email.endsWith("@student.gitam.edu");
+        if (!isValidDomain) {
           console.log("[LoginForm] Invalid email domain in listener");
           toast({
             title: "Invalid email domain",
-            description: "Please sign in with your @gitam.in email address",
+            description: "Please sign in with your @gitam.in or @student.gitam.edu email address",
             variant: "destructive",
           });
           await supabase.auth.signOut();
@@ -295,7 +297,7 @@ export function LoginForm() {
           <h1 className="text-xl font-bold text-white">Welcome to G-Repo</h1>
           <p className="text-gray-400 text-sm mt-1">
             {step === "google-signin"
-              ? "Sign in with your @gitam.in email"
+              ? "Sign in with your @gitam.in or @student.gitam.edu email"
               : "Enter your registration number"}
           </p>
         </div>
@@ -322,7 +324,7 @@ export function LoginForm() {
             </Button>
 
             <p className="text-center text-[10px] text-gray-500 mt-4">
-              We only accept @gitam.in email addresses
+              We only accept @gitam.in and @student.gitam.edu email addresses
             </p>
           </motion.div>
         )}
