@@ -1,156 +1,608 @@
-# Supabase User Login Tracking Setup
+# 🗄️ Supabase Database Setup Guide
 
-## What Changed
+> Complete SQL code and instructions to setup PostgreSQL database on Supabase for Gitam-Repo.
 
-You now have a persistent database table in Supabase that tracks user login information. This enables:
+## 📋 Table of Contents
 
-1. **First-time vs Returning Users**: The system recognizes returning users and doesn't ask for Google consent again
-2. **Login History**: Track login counts and last login timestamps
-3. **User Management**: Centralized user data in Supabase
+1. [Overview](#overview)
+2. [Before You Start](#before-you-start)
+3. [SQL Setup Scripts](#sql-setup-scripts)
+4. [Database Schema](#database-schema)
+5. [Row-Level Security (RLS)](#row-level-security)
+6. [Verification](#verification)
+7. [Troubleshooting](#troubleshooting)
 
-## Database Table
+---
 
-### `user_logins` Table
+## 📖 Overview
 
-Stores user authentication and login tracking information:
+The Gitam-Repo application uses PostgreSQL on Supabase to store:
+- User authentication and profile data
+- Student information
+- Course details and enrollments
+- Attendance records
+- Academic results
+- Role-based access control
 
-```sql
-- id (UUID) - Primary key
-- email (VARCHAR) - User's @gitam.in email
-- registration_number (VARCHAR) - GITAM registration number
-- auth_provider (VARCHAR) - Authentication provider (google)
-- first_login_at (TIMESTAMP) - When user first logged in
-- last_login_at (TIMESTAMP) - Last login time
-- login_count (INTEGER) - Total number of logins
-- oauth_consent_given (BOOLEAN) - OAuth consent status
-- oauth_scopes (TEXT) - OAuth scopes granted
-- full_name (VARCHAR) - User's full name
-- profile_photo_url (TEXT) - Profile photo URL
-- is_active (BOOLEAN) - Account active status
-- created_at (TIMESTAMP) - Record creation time
-- updated_at (TIMESTAMP) - Last update time
-```
+All tables are protected with **Row-Level Security (RLS)** policies for data protection.
 
-## How It Works
+---
 
-### First Login Flow:
-1. User clicks "Sign in with Google"
-2. Form checks if user exists in `user_logins` table
-3. If NOT found → `prompt: "consent"` (shows Google consent screen)
-4. User completes authentication
-5. System creates new record in `user_logins` table
+## ⚠️ Before You Start
 
-### Subsequent Logins:
-1. User clicks "Sign in with Google"
-2. Form checks if user exists in `user_logins` table
-3. If FOUND → `prompt: "none"` (skips consent, auto-signs in)
-4. System updates login_count and last_login_at
-5. User goes straight to registration number entry
+### Prerequisites
+- Supabase account created ([supabase.com](https://supabase.com))
+- New project created
+- Access to Supabase SQL Editor
+- Service Role key for authentication
 
-## Setup Instructions
+### Important Notes
+- ✅ Execute SQL in the order provided
+- ✅ Each section is marked with comments
+- ⚠️ Don't modify SQL unless you know what you're doing
+- 🔒 Keep Service Role key secret
+- 📋 Copy-paste entire sections, don't split commands
 
-### Option 1: Using Supabase CLI (Recommended)
+---
+
+## 💾 SQL Setup Scripts
+
+### How to Execute
+
+#### Option 1: Supabase Dashboard (Recommended)
+
+1. Go to [Supabase Dashboard](https://app.supabase.com)
+2. Select your project
+3. Go to **SQL Editor** (left sidebar)
+4. Click **New Query**
+5. Copy entire SQL section below
+6. Paste into editor
+7. Click **Run** button
+8. Wait for completion (you'll see checkmark ✓)
+
+#### Option 2: Supabase CLI
 
 ```bash
-# Install Supabase CLI if you haven't already
-npm install -g supabase
+# Login to Supabase
+supabase login
 
-# Navigate to project directory
-cd "d:\Gitam Leaker\Gitam Repo Website"
-
-# Link to your Supabase project (if not already linked)
+# Link project
 supabase link --project-ref YOUR_PROJECT_REF
 
-# Push migrations to Supabase
+# Apply migrations
 supabase db push
 ```
 
-### Option 2: Manual SQL Execution
-
-1. Go to your Supabase Dashboard
-2. Navigate to **SQL Editor**
-3. Create a new query
-4. Copy the contents of `supabase/migrations/01_create_user_logins_table.sql`
-5. Paste and execute
-
-### Option 3: Using Docker
+#### Option 3: Direct Connection
 
 ```bash
-# Start Supabase locally (if using local Supabase)
-supabase start
+# Connect with psql
+psql postgresql://postgres:password@host/postgres
 
-# Push migrations
-supabase db push
+# Paste SQL and press Enter
 ```
 
-## Environment Variables Required
+---
 
-Make sure you have these in your `.env.local`:
+## 📝 SQL Setup Code
 
-```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
-SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
+### SECTION 1: Enable Extensions
+
+Copy and paste this section into Supabase SQL Editor and run:
+
+```sql
+-- ============================================
+-- SECTION 1: ENABLE REQUIRED EXTENSIONS
+-- ============================================
+-- This enables UUID generation and encryption functions
+
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+
+-- Verify extensions are enabled
+SELECT extname FROM pg_extension 
+WHERE extname IN ('uuid-ossp', 'pgcrypto');
 ```
 
-The `SUPABASE_SERVICE_ROLE_KEY` is needed for the auth callback to write to the `user_logins` table.
+**Expected Output**: Should show two rows with extensions enabled.
 
-## How to Get Service Role Key
+---
 
-1. Go to Supabase Dashboard
-2. Project Settings → API
-3. Find "Service Role" key (with restricted access)
-4. Copy and add to `.env.local`
+### SECTION 2: Create User Authentication Table
 
-⚠️ **IMPORTANT**: Keep this key secret! Never commit to version control.
+```sql
+-- ============================================
+-- SECTION 2: CREATE USER LOGINS TABLE
+-- ============================================
+-- Main table for user authentication and tracking
 
-## Verifying the Setup
+CREATE TABLE IF NOT EXISTS public.user_logins (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    email VARCHAR(255) UNIQUE NOT NULL,
+    registration_number VARCHAR(20),
+    auth_provider VARCHAR(50) DEFAULT 'google',
+    full_name VARCHAR(255),
+    profile_photo_url TEXT,
+    phone VARCHAR(15),
+    first_login_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    last_login_at TIMESTAMP,
+    login_count INTEGER DEFAULT 1,
+    oauth_consent_given BOOLEAN DEFAULT FALSE,
+    oauth_scopes TEXT,
+    is_active BOOLEAN DEFAULT TRUE,
+    is_banned BOOLEAN DEFAULT FALSE,
+    ban_reason TEXT,
+    role VARCHAR(20) DEFAULT 'user' CHECK (role IN ('user', 'admin', 'owner')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    
+    -- Add check constraints
+    CONSTRAINT valid_email CHECK (email ~* '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}$')
+);
 
-### Check if table was created:
+-- Create indexes for performance
+CREATE INDEX IF NOT EXISTS idx_user_logins_email ON public.user_logins(email);
+CREATE INDEX IF NOT EXISTS idx_user_logins_registration ON public.user_logins(registration_number);
+CREATE INDEX IF NOT EXISTS idx_user_logins_role ON public.user_logins(role);
+CREATE INDEX IF NOT EXISTS idx_user_logins_is_active ON public.user_logins(is_active);
+CREATE INDEX IF NOT EXISTS idx_user_logins_created_at ON public.user_logins(created_at);
 
-```bash
-supabase db list
+-- Add comments
+COMMENT ON TABLE public.user_logins IS 'Main user authentication and profile table';
+COMMENT ON COLUMN public.user_logins.role IS 'User role: user, admin, or owner';
+COMMENT ON COLUMN public.user_logins.is_banned IS 'Account ban status';
+
+-- Verify table creation
+SELECT table_name FROM information_schema.tables 
+WHERE table_schema = 'public' AND table_name = 'user_logins';
 ```
 
-### Test first login:
-1. Open the app
-2. Click "Sign in with Google"
-3. You should see the Google consent prompt
-4. Complete authentication and registration
-5. Check Supabase dashboard under `user_logins` table - new record should appear
+**Expected Output**: Should show "user_logins" table exists.
 
-### Test returning user:
-1. Log out
-2. Click "Sign in with Google" again
-3. **No consent prompt** should appear - it should go straight through
-4. Check `user_logins` table - `last_login_at` and `login_count` should be updated
+---
 
-## Files Modified
+### SECTION 3: Create Students Table
 
-- `src/app/api/auth/callback/route.ts` - Updated to save/update user in Supabase
-- `src/components/auth/login-form.tsx` - Updated to check Supabase before OAuth
-- `supabase/migrations/01_create_user_logins_table.sql` - New migration file
+```sql
+-- ============================================
+-- SECTION 3: CREATE STUDENTS TABLE
+-- ============================================
+-- Extended student information
 
-## Troubleshooting
+CREATE TABLE IF NOT EXISTS public.students (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    user_id UUID NOT NULL REFERENCES public.user_logins(id) ON DELETE CASCADE,
+    registration_number VARCHAR(20) UNIQUE NOT NULL,
+    batch_year INTEGER,
+    branch VARCHAR(100),
+    section VARCHAR(10),
+    campus VARCHAR(50) DEFAULT 'VSP',
+    current_semester INTEGER,
+    cgpa DECIMAL(4, 2),
+    sgpa DECIMAL(4, 2),
+    
+    -- GITAM API integration
+    gitam_password_encrypted TEXT,
+    gitam_session_token TEXT,
+    gitam_session_expires_at TIMESTAMP,
+    
+    -- Preferences
+    is_premium BOOLEAN DEFAULT FALSE,
+    premium_expires_at TIMESTAMP,
+    notification_preferences JSONB DEFAULT '{"email": true, "push": true, "sms": false}',
+    
+    -- Metadata
+    last_sync_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
-### Migration fails?
-- Make sure you have the correct Supabase credentials
-- Check that `SUPABASE_SERVICE_ROLE_KEY` is set
-- Try manual SQL execution via Supabase dashboard
+-- Create indexes
+CREATE INDEX IF NOT EXISTS idx_students_user_id ON public.students(user_id);
+CREATE INDEX IF NOT EXISTS idx_students_registration ON public.students(registration_number);
+CREATE INDEX IF NOT EXISTS idx_students_branch ON public.students(branch);
+CREATE INDEX IF NOT EXISTS idx_students_semester ON public.students(current_semester);
 
-### Users still seeing consent prompt?
-- Clear browser localStorage/cookies
-- Check that table was created successfully
-- Verify Supabase connection in API logs
+-- Verify table creation
+SELECT table_name FROM information_schema.tables 
+WHERE table_schema = 'public' AND table_name = 'students';
+```
 
-### Users not being saved?
-- Check API logs for errors
-- Verify `SUPABASE_SERVICE_ROLE_KEY` is correct
-- Check Row Level Security (RLS) policies on the table
+---
 
-## Auto-Logout Feature
+### SECTION 4: Create Courses Table
 
-This works alongside the auto-logout feature:
-- After 1 minute of inactivity, user is automatically logged out
-- On next login, the system checks Supabase to see if it's a returning user
-- No consent prompt for returning users ✨
+```sql
+-- ============================================
+-- SECTION 4: CREATE COURSES TABLE
+-- ============================================
+-- Course information
+
+CREATE TABLE IF NOT EXISTS public.courses (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    course_code VARCHAR(20) UNIQUE NOT NULL,
+    course_name VARCHAR(255) NOT NULL,
+    course_type VARCHAR(50),
+    credits INTEGER DEFAULT 3,
+    semester INTEGER,
+    is_lab BOOLEAN DEFAULT FALSE,
+    syllabus_url TEXT,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create indexes
+CREATE INDEX IF NOT EXISTS idx_courses_code ON public.courses(course_code);
+CREATE INDEX IF NOT EXISTS idx_courses_semester ON public.courses(semester);
+
+-- Verify table creation
+SELECT table_name FROM information_schema.tables 
+WHERE table_schema = 'public' AND table_name = 'courses';
+```
+
+---
+
+### SECTION 5: Create Student Courses Table
+
+```sql
+-- ============================================
+-- SECTION 5: CREATE STUDENT COURSES TABLE
+-- ============================================
+-- Links students to their enrolled courses
+
+CREATE TABLE IF NOT EXISTS public.student_courses (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    student_id UUID NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
+    course_id UUID NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
+    semester INTEGER NOT NULL,
+    academic_year VARCHAR(10),
+    faculty_name VARCHAR(255),
+    faculty_id VARCHAR(50),
+    section VARCHAR(10),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(student_id, course_id, academic_year)
+);
+
+-- Create indexes
+CREATE INDEX IF NOT EXISTS idx_student_courses_student ON public.student_courses(student_id);
+CREATE INDEX IF NOT EXISTS idx_student_courses_course ON public.student_courses(course_id);
+CREATE INDEX IF NOT EXISTS idx_student_courses_year ON public.student_courses(academic_year);
+
+-- Verify table creation
+SELECT table_name FROM information_schema.tables 
+WHERE table_schema = 'public' AND table_name = 'student_courses';
+```
+
+---
+
+### SECTION 6: Create Attendance Table
+
+```sql
+-- ============================================
+-- SECTION 6: CREATE ATTENDANCE TABLE
+-- ============================================
+-- Attendance tracking for courses
+
+CREATE TABLE IF NOT EXISTS public.attendance (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    student_id UUID NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
+    course_id UUID NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
+    attendance_date DATE NOT NULL,
+    is_present BOOLEAN DEFAULT FALSE,
+    marked_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(student_id, course_id, attendance_date)
+);
+
+-- Create indexes
+CREATE INDEX IF NOT EXISTS idx_attendance_student ON public.attendance(student_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_course ON public.attendance(course_id);
+CREATE INDEX IF NOT EXISTS idx_attendance_date ON public.attendance(attendance_date);
+
+-- Verify table creation
+SELECT table_name FROM information_schema.tables 
+WHERE table_schema = 'public' AND table_name = 'attendance';
+```
+
+---
+
+### SECTION 7: Create Results Table
+
+```sql
+-- ============================================
+-- SECTION 7: CREATE RESULTS TABLE
+-- ============================================
+-- Academic results and grades
+
+CREATE TABLE IF NOT EXISTS public.results (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    student_id UUID NOT NULL REFERENCES public.students(id) ON DELETE CASCADE,
+    course_id UUID NOT NULL REFERENCES public.courses(id) ON DELETE CASCADE,
+    academic_year VARCHAR(10) NOT NULL,
+    semester INTEGER NOT NULL,
+    
+    -- Grades
+    internal_marks DECIMAL(5, 2),
+    external_marks DECIMAL(5, 2),
+    total_marks DECIMAL(5, 2),
+    grade VARCHAR(2),
+    grade_points DECIMAL(4, 2),
+    
+    -- Metadata
+    result_published_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(student_id, course_id, academic_year, semester)
+);
+
+-- Create indexes
+CREATE INDEX IF NOT EXISTS idx_results_student ON public.results(student_id);
+CREATE INDEX IF NOT EXISTS idx_results_course ON public.results(course_id);
+CREATE INDEX IF NOT EXISTS idx_results_year ON public.results(academic_year);
+
+-- Verify table creation
+SELECT table_name FROM information_schema.tables 
+WHERE table_schema = 'public' AND table_name = 'results';
+```
+
+---
+
+### SECTION 8: Create Views
+
+```sql
+-- ============================================
+-- SECTION 8: CREATE VIEWS
+-- ============================================
+-- Helpful views for querying data
+
+-- Users with roles view
+CREATE OR REPLACE VIEW public.users_with_roles AS
+SELECT 
+    id,
+    email,
+    registration_number,
+    full_name,
+    profile_photo_url,
+    role,
+    auth_provider,
+    login_count,
+    first_login_at,
+    last_login_at,
+    is_active,
+    is_banned,
+    created_at,
+    updated_at
+FROM public.user_logins
+WHERE is_active = TRUE;
+
+-- Active students view
+CREATE OR REPLACE VIEW public.active_students AS
+SELECT 
+    s.id,
+    s.registration_number,
+    s.batch_year,
+    s.branch,
+    s.campus,
+    ul.email,
+    ul.full_name,
+    ul.role
+FROM public.students s
+JOIN public.user_logins ul ON s.user_id = ul.id
+WHERE ul.is_active = TRUE AND ul.is_banned = FALSE;
+
+-- Student results summary view
+CREATE OR REPLACE VIEW public.student_results_summary AS
+SELECT 
+    s.id,
+    s.registration_number,
+    ul.full_name,
+    r.academic_year,
+    r.semester,
+    AVG(r.grade_points) as avg_gpa,
+    COUNT(*) as courses_taken
+FROM public.results r
+JOIN public.students s ON r.student_id = s.id
+JOIN public.user_logins ul ON s.user_id = ul.id
+GROUP BY s.id, s.registration_number, ul.full_name, r.academic_year, r.semester;
+
+-- Verify views creation
+SELECT viewname FROM pg_views 
+WHERE schemaname = 'public' 
+AND viewname IN ('users_with_roles', 'active_students', 'student_results_summary');
+```
+
+---
+
+### SECTION 9: Enable Row-Level Security (RLS)
+
+```sql
+-- ============================================
+-- SECTION 9: ENABLE ROW-LEVEL SECURITY
+-- ============================================
+-- Security policies for data protection
+
+-- Enable RLS on all tables
+ALTER TABLE public.user_logins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.students ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.courses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.student_courses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.attendance ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.results ENABLE ROW LEVEL SECURITY;
+
+-- Policy: Users can read their own data
+CREATE POLICY "Users can read own data"
+ON public.user_logins
+FOR SELECT
+USING (auth.uid() = id);
+
+-- Policy: Admins can read all user data
+CREATE POLICY "Admins can read all users"
+ON public.user_logins
+FOR SELECT
+USING (
+    (auth.jwt()->>'email' IN (
+        SELECT email FROM public.user_logins 
+        WHERE role IN ('admin', 'owner')
+    ))
+);
+
+-- Policy: Students can read their own student record
+CREATE POLICY "Students can read own record"
+ON public.students
+FOR SELECT
+USING (user_id = auth.uid());
+
+-- Policy: Students can read all courses
+CREATE POLICY "Students can read courses"
+ON public.courses
+FOR SELECT
+USING (TRUE);
+
+-- Policy: Students can read their enrollments
+CREATE POLICY "Students can read own enrollments"
+ON public.student_courses
+FOR SELECT
+USING (student_id IN (
+    SELECT id FROM public.students WHERE user_id = auth.uid()
+));
+
+-- Policy: Students can read their attendance
+CREATE POLICY "Students can read own attendance"
+ON public.attendance
+FOR SELECT
+USING (student_id IN (
+    SELECT id FROM public.students WHERE user_id = auth.uid()
+));
+
+-- Policy: Students can read their results
+CREATE POLICY "Students can read own results"
+ON public.results
+FOR SELECT
+USING (student_id IN (
+    SELECT id FROM public.students WHERE user_id = auth.uid()
+));
+
+-- Verify RLS is enabled
+SELECT tablename, rowsecurity 
+FROM pg_tables 
+WHERE schemaname = 'public' 
+AND tablename IN ('user_logins', 'students', 'attendance', 'results');
+```
+
+**Expected Output**: All tables should show `rowsecurity = true`
+
+---
+
+### SECTION 10: Assign Initial Roles
+
+```sql
+-- ============================================
+-- SECTION 10: ASSIGN INITIAL ROLES
+-- ============================================
+-- Set up owner and admin accounts
+-- IMPORTANT: Update email addresses!
+
+-- Replace 'your-email@gitam.in' with your actual email
+UPDATE public.user_logins 
+SET role = 'owner' 
+WHERE email = 'your-email@gitam.in';
+
+-- Optional: Add other admins (replace emails)
+-- UPDATE public.user_logins 
+-- SET role = 'admin' 
+-- WHERE email IN ('admin1@gitam.in', 'admin2@gitam.in');
+
+-- Verify role assignment
+SELECT email, role, created_at 
+FROM public.user_logins 
+ORDER BY created_at DESC;
+```
+
+**⚠️ Important**: Replace `your-email@gitam.in` with your actual email address.
+
+---
+
+### SECTION 11: Verification Queries
+
+```sql
+-- ============================================
+-- SECTION 11: VERIFICATION QUERIES
+-- ============================================
+-- Run these to verify your setup
+
+-- Check all tables exist
+SELECT table_name FROM information_schema.tables 
+WHERE table_schema = 'public' 
+ORDER BY table_name;
+
+-- Check extensions
+SELECT extname FROM pg_extension 
+WHERE extname IN ('uuid-ossp', 'pgcrypto');
+
+-- Check indexes
+SELECT indexname FROM pg_indexes 
+WHERE schemaname = 'public' 
+ORDER BY indexname;
+
+-- Check RLS status
+SELECT tablename, rowsecurity 
+FROM pg_tables 
+WHERE schemaname = 'public' 
+ORDER BY tablename;
+
+-- Check views
+SELECT viewname FROM pg_views 
+WHERE schemaname = 'public' 
+ORDER BY viewname;
+
+-- Check user roles (if any users exist)
+SELECT email, role, is_active, is_banned 
+FROM public.user_logins 
+ORDER BY created_at DESC;
+```
+
+---
+
+## ✅ Verification Checklist
+
+After running all SQL sections, verify:
+
+- [ ] **Extensions enabled**: uuid-ossp, pgcrypto
+- [ ] **Tables created**: 6 tables + 3 views
+- [ ] **Indexes created**: ~15 indexes
+- [ ] **RLS enabled**: All 6 tables have RLS
+- [ ] **Policies created**: 7 policies
+- [ ] **Role assigned**: Owner/admin account configured
+
+---
+
+## 🔧 Troubleshooting
+
+### Common Issues
+
+**Error: Extension already exists**
+- This is normal, the `IF NOT EXISTS` clause prevents duplicates
+- Continue with next section
+
+**RLS policies blocking access**
+- Verify you're logged in with correct user
+- Check policy conditions in SQL above
+
+**Service Role Key rejected**
+- Verify key is correct in `.env.local`
+- Check key starts with `eyJ`
+- Regenerate from Supabase Settings → API
+
+---
+
+## 📞 Support
+
+For help with database setup:
+- Check [INSTALLATION.md](INSTALLATION.md) for general setup
+- Review [README.md](README.md) for project overview
+- Refer to [Supabase Documentation](https://supabase.com/docs)
+
+---
+
+**Last Updated**: February 2, 2026
+
+**Database Version**: 1.0.0

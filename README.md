@@ -1,0 +1,473 @@
+# 🎓 Gitam-Repo - GITAM Student Portal
+
+> A comprehensive student management and learning platform for GITAM students, built with modern web technologies.
+
+## 📋 Table of Contents
+
+- [Overview](#overview)
+- [Tech Stack](#tech-stack)
+- [Key Features](#key-features)
+- [Project Structure](#project-structure)
+- [Quick Start](#quick-start)
+- [Installation Guide](#installation-guide)
+- [Configuration](#configuration)
+- [Database Setup](#database-setup)
+- [Edge Functions](#edge-functions)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
+
+## 🎯 Overview
+
+**Gitam-Repo** is a modern, full-stack web application designed specifically for GITAM (GITAM Deemed to be University) students. It integrates with GITAM's official systems to provide students with a unified platform for accessing their academic information, attendance, results, timetables, and more.
+
+### Core Features
+
+- **Student Authentication**: Secure Google OAuth2-based authentication
+- **Dashboard**: Personalized student dashboard with quick access to important information
+- **Attendance Tracking**: Real-time attendance tracking with algorithms to predict grades
+- **Academic Results**: View and manage academic results and CGPA/SGPA
+- **Timetable Management**: Full course timetable visualization
+- **Faculty Information**: Browse faculty profiles and contact information
+- **Leaderboard**: Compete with other students on a dynamic leaderboard
+- **User Management**: Role-based access control (RBAC) for admin and ownership functions
+- **Benefits & Calendar**: University events, benefits information, and academic calendar
+
+---
+
+## 🛠️ Tech Stack
+
+### Frontend
+- **Framework**: Next.js 16 (React 19)
+- **Styling**: Tailwind CSS 3.4
+- **UI Components**: Radix UI + shadcn/ui
+- **Animations**: Framer Motion, GSAP
+- **State Management**: Zustand
+- **Form Management**: React Hook Form
+- **API Client**: Axios
+- **Charts**: Recharts
+
+### Backend & Services
+- **Runtime**: Node.js
+- **Database**: PostgreSQL (via Supabase)
+- **ORM & Migrations**: Supabase CLI with SQL migrations
+- **Authentication**: NextAuth.js + Google OAuth2
+- **Edge Functions**: Supabase Edge Functions (Deno runtime)
+- **Storage**: Supabase Storage
+- **Web Scraping**: Cheerio, Axios
+
+### DevOps & Infrastructure
+- **Hosting**: Vercel (recommended)
+- **Database Hosting**: Supabase (PostgreSQL + Auth)
+- **Analytics**: Vercel Analytics
+- **PWA Support**: Workbox (Service Workers)
+
+### Development Tools
+- **Language**: TypeScript
+- **Build Tool**: Next.js built-in
+- **Code Quality**: ESLint
+- **Package Manager**: npm
+- **CSS Processing**: PostCSS, Autoprefixer
+
+---
+
+## ✨ Key Features
+
+### 1. **Role-Based Access Control (RBAC)**
+   - Three roles: Owner, Admin, User
+   - Granular permission system
+   - Protected API routes and UI components
+
+### 2. **Student Dashboard**
+   - Personalized user profile
+   - Quick stats and alerts
+   - Academic overview
+   - Upcoming events and deadlines
+
+### 3. **Attendance Management**
+   - Real-time attendance sync from GITAM servers
+   - Attendance prediction algorithm
+   - Grade impact calculator
+   - Historical attendance tracking
+
+### 4. **Academic Information**
+   - Results display with CGPA/SGPA
+   - Course-wise performance analysis
+   - Result history tracking
+
+### 5. **Timetable & Schedule**
+   - Full semester timetable display
+   - Calendar view integration
+   - Class notifications
+   - Faculty schedule
+
+### 6. **User & Data Security**
+   - Row-level security (RLS) policies in database
+   - Encrypted sensitive data storage
+   - Secure session management
+   - CORS and CSRF protection
+
+### 7. **Progressive Web App (PWA)**
+   - Offline support
+   - Service workers
+   - App-like experience on mobile
+   - Installation capability
+
+---
+
+## 📁 Project Structure
+
+```
+.
+├── src/
+│   ├── app/
+│   │   ├── api/                    # API routes
+│   │   │   ├── auth/              # Authentication endpoints
+│   │   │   ├── admin/             # Admin-only endpoints
+│   │   │   ├── faculty-photo/     # Faculty photo endpoint
+│   │   │   ├── student/           # Student data endpoints
+│   │   │   ├── security/          # Security endpoints
+│   │   │   └── v2/                # API v2 endpoints
+│   │   ├── dashboard/             # Dashboard routes
+│   │   ├── auth/callback/         # OAuth callback
+│   │   ├── page.tsx               # Home page
+│   │   ├── layout.tsx             # Root layout
+│   │   └── globals.css            # Global styles
+│   ├── components/
+│   │   ├── auth/                  # Authentication components
+│   │   ├── dashboard/             # Dashboard components
+│   │   ├── ui/                    # shadcn/ui components
+│   │   ├── brand/                 # Brand components
+│   │   ├── effects/               # Visual effects
+│   │   ├── security/              # Security components
+│   │   └── providers/             # Context providers
+│   ├── hooks/                     # React custom hooks
+│   ├── lib/
+│   │   ├── roles.ts              # Role management functions
+│   │   ├── role-middleware.ts    # Role-based middleware
+│   │   ├── admin-utils.ts        # Admin utilities
+│   │   ├── session.ts            # Session management
+│   │   ├── utils.ts              # General utilities
+│   │   ├── gitam/                # GITAM API integration
+│   │   ├── attendance/           # Attendance algorithms
+│   │   └── supabase/             # Supabase clients
+│   ├── types/
+│   │   ├── rbac.ts               # RBAC type definitions
+│   │   └── database.ts           # Database schema types
+│   └── data/
+│       └── academic-calendar.json # Calendar data
+├── supabase/
+│   ├── migrations/               # Database migrations
+│   └── functions/                # Edge functions (Deno)
+├── public/
+│   ├── manifest.json            # PWA manifest
+│   ├── sw.js                    # Service worker
+│   └── icons/                   # App icons
+├── docs/
+│   ├── database_schema.sql      # Full database schema
+│   └── GITAM_API_DOCUMENTATION.md
+├── scripts/
+│   └── test-gitam-api.ts        # API testing scripts
+├── next.config.mjs              # Next.js configuration
+├── tailwind.config.ts           # Tailwind configuration
+├── tsconfig.json                # TypeScript configuration
+├── package.json                 # Dependencies
+└── README.md                    # This file
+```
+
+---
+
+## 🚀 Quick Start
+
+### Prerequisites
+- Node.js 18+ and npm/yarn
+- Git
+- A Supabase account (free tier available)
+- Google OAuth credentials
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/your-username/gitam-repo.git
+cd gitam-repo
+```
+
+### 2. Install Dependencies
+
+```bash
+npm install
+```
+
+### 3. Setup Environment Variables
+
+Create a `.env.local` file in the root directory:
+
+```env
+# Supabase
+NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+
+# Google OAuth
+GOOGLE_CLIENT_ID=your-client-id
+GOOGLE_CLIENT_SECRET=your-client-secret
+
+# GITAM API (if integrating with GITAM systems)
+GITAM_API_URL=https://api.gitam.edu
+GITAM_API_KEY=your-api-key
+
+# NextAuth.js
+NEXTAUTH_URL=http://localhost:3000
+NEXTAUTH_SECRET=your-secret-key (generate with: openssl rand -base64 32)
+```
+
+### 4. Setup Database
+
+See [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for detailed database setup instructions.
+
+### 5. Start Development Server
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+---
+
+## 📦 Installation Guide
+
+For detailed step-by-step installation instructions, see [INSTALLATION.md](INSTALLATION.md).
+
+Key topics covered:
+- Node.js and npm installation
+- Repository cloning
+- Dependency installation
+- Environment configuration
+- Database setup and migrations
+- Google OAuth configuration
+- Edge function deployment
+- Development server startup
+- Production deployment to Vercel
+
+---
+
+## ⚙️ Configuration
+
+### Next.js Configuration
+
+The project uses Next.js 16 with the following configurations:
+
+- Server Actions with 2MB size limit
+- Remote image patterns for GITAM and Supabase
+- PWA support via next-pwa plugin
+
+### Tailwind CSS
+
+Custom Tailwind configuration in `tailwind.config.ts`:
+- Extended color palette
+- Custom animations
+- Plugin configurations (shadcn/ui)
+
+### TypeScript
+
+Strict mode enabled in `tsconfig.json` for better type safety.
+
+---
+
+## 🗄️ Database Setup
+
+### Supabase PostgreSQL Database
+
+The application uses PostgreSQL hosted on Supabase with the following tables:
+
+#### Main Tables
+- **user_logins**: User authentication and profile data
+- **students**: Extended student information
+- **courses**: Course metadata
+- **student_courses**: Student course enrollments
+- **attendance_records**: Attendance tracking
+- **results**: Academic results
+
+#### Migrations
+
+Run these migrations in order:
+1. `01_create_user_logins_table.sql` - User authentication
+2. `02_fix_rls_policies.sql` - Security policies
+3. `03_add_role_to_users.sql` - RBAC support
+4. `04_add_is_banned_to_users.sql` - User banning
+
+See [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for complete SQL code and setup instructions.
+
+---
+
+## 🔧 Edge Functions
+
+Supabase Edge Functions (serverless Deno functions) are used for:
+- Faculty photo retrieval
+- Results processing
+- Data synchronization
+
+See [EDGE_FUNCTION_SETUP.md](EDGE_FUNCTION_SETUP.md) for:
+- Edge function architecture
+- Deployment instructions
+- Available functions
+- Custom function development
+
+---
+
+## 📚 Available Scripts
+
+```bash
+# Development
+npm run dev              # Start dev server on port 3000
+
+# Production
+npm run build            # Build for production
+npm start                # Start production server
+
+# Database
+npm run db:push          # Push migrations to Supabase
+npm run db:generate      # Generate TypeScript types from database
+
+# Code Quality
+npm run lint             # Run ESLint
+```
+
+---
+
+## 🔐 Security Features
+
+### Authentication & Authorization
+- Google OAuth2 integration
+- NextAuth.js session management
+- Role-based access control (RBAC)
+- Protected API routes with middleware
+
+### Data Protection
+- Row-level security (RLS) on all database tables
+- Encrypted storage of sensitive data
+- Secure session tokens
+- CORS restrictions
+
+### Frontend Security
+- Dev tools protection (prevents inspection)
+- Content Security Policy (CSP)
+- CSRF protection
+- XSS prevention
+
+---
+
+## 🌐 Deployment
+
+### Vercel (Recommended)
+
+1. Push code to GitHub
+2. Connect repository to Vercel
+3. Add environment variables in Vercel dashboard
+4. Deploy automatically on push
+
+```bash
+npm run build  # Verify build locally
+```
+
+### Manual Deployment
+
+See [INSTALLATION.md](INSTALLATION.md) for Docker and other deployment options.
+
+---
+
+## 📖 Documentation Files
+
+- **[README.md](README.md)** (this file) - Project overview and features
+- **[INSTALLATION.md](INSTALLATION.md)** - Detailed installation and setup guide
+- **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)** - Database setup with SQL code
+- **[EDGE_FUNCTION_SETUP.md](EDGE_FUNCTION_SETUP.md)** - Edge function deployment guide
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please follow these steps:
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit changes (`git commit -m 'Add AmazingFeature'`)
+4. Push to branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+### Code Standards
+- Use TypeScript for type safety
+- Follow ESLint configuration
+- Write clear commit messages
+- Add tests for new features
+- Update documentation
+
+---
+
+## 📝 Environment Variables Reference
+
+| Variable | Purpose | Example |
+|----------|---------|---------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | `https://xyz.supabase.co` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key | `eyJ...` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key | `eyJ...` |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID | `123.apps.googleusercontent.com` |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth secret | `GOCSPX-...` |
+| `NEXTAUTH_URL` | NextAuth callback URL | `http://localhost:3000` |
+| `NEXTAUTH_SECRET` | NextAuth secret | (generate with openssl) |
+
+---
+
+## 🐛 Troubleshooting
+
+### Common Issues
+
+**Build fails with TypeScript errors**
+- Run `npm run db:generate` to regenerate database types
+- Check `.env.local` has all required variables
+
+**Authentication not working**
+- Verify Google OAuth credentials in Google Cloud Console
+- Check `NEXTAUTH_SECRET` is set
+- Clear browser cookies and try again
+
+**Database errors**
+- Ensure all migrations are applied
+- Check Supabase connection in `lib/supabase/client.ts`
+- Verify RLS policies are enabled
+
+**Edge functions not working**
+- Check function is deployed: `supabase functions list`
+- Verify environment variables in Supabase dashboard
+- Check function logs in Supabase console
+
+---
+
+## 📞 Support
+
+For issues and questions:
+- Open an issue on GitHub
+- Check existing documentation
+- Review API logs in Supabase dashboard
+
+---
+
+## 📄 License
+
+This project is licensed under the MIT License - see LICENSE file for details.
+
+---
+
+## 🎓 About GITAM
+
+GITAM (GITAM Deemed to be University) is a premier educational institution located in India. This project helps GITAM students better manage their academic journey with modern tools and technologies.
+
+---
+
+**Last Updated**: February 2, 2026
+
+**Project Version**: 1.0.0
+
+**Maintainer**: Gitam-Repo Development Team
