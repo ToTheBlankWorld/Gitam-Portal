@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 interface User {
   id: string;
   email: string;
+  full_name?: string;
   role: "user" | "admin" | "owner";
   is_banned?: boolean;
   login_count: number;
@@ -144,6 +145,7 @@ export default function UserManagementPage() {
             <thead>
               <tr className="border-b border-white/10">
                 <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Email</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Full Name</th>
                 <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Role</th>
                 <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Status</th>
                 <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Logins</th>
@@ -174,6 +176,11 @@ export default function UserManagementPage() {
                         <Copy className="w-3 h-3 text-gray-400" />
                       </button>
                     </div>
+                  </td>
+
+                  {/* Full Name */}
+                  <td className="px-6 py-4">
+                    <span className="text-sm text-gray-300">{user.full_name || "-"}</span>
                   </td>
 
                   {/* Role */}

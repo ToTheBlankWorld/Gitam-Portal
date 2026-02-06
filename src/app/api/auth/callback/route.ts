@@ -18,7 +18,7 @@ function encrypt(text: string, key: string): string {
 
 export async function POST(request: NextRequest) {
   try {
-    const { regdno, email } = await request.json();
+    const { regdno, email, fullName } = await request.json();
 
     if (!regdno || !email) {
       return NextResponse.json(
@@ -27,8 +27,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate registration number format (digits only)
-    if (!/^\d+$/.test(regdno)) {
+    // Validate registration number format (alphanumeric)
+    if (!/^[a-zA-Z0-9]+$/.test(regdno)) {
       return NextResponse.json(
         { error: "Invalid registration number format" },
         { status: 400 }
@@ -62,6 +62,7 @@ export async function POST(request: NextRequest) {
       const { error: updateError } = await supabase
         .from("users")
         .update({
+          full_name: fullName || existingUser.full_name,
           last_login: new Date().toISOString(),
           login_count: (existingUser.login_count || 0) + 1,
           updated_at: new Date().toISOString(),
@@ -77,6 +78,7 @@ export async function POST(request: NextRequest) {
       
       const newUserData = {
         email,
+        full_name: fullName || null,
         role: "user", // Default role for new users
         login_count: 1,
         first_login: new Date().toISOString(),

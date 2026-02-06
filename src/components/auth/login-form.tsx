@@ -20,7 +20,7 @@ const regnoSchema = z.object({
   regdno: z
     .string()
     .min(1, "Registration number is required")
-    .regex(/^\d+$/, "Enter a valid registration number"),
+    .regex(/^[a-zA-Z0-9]+$/, "Enter a valid registration number"),
 });
 
 type RegnoFormData = z.infer<typeof regnoSchema>;
@@ -111,10 +111,13 @@ export function LoginForm() {
 
           console.log("[LoginForm] Setting step to regdno");
           setUserEmail(session.user.email);
-          // Store email and photo for dashboard
+          // Store email, photo, and full name for dashboard
           localStorage.setItem("userEmail", session.user.email);
           if (session.user.user_metadata?.avatar_url) {
             localStorage.setItem("userPhoto", session.user.user_metadata.avatar_url);
+          }
+          if (session.user.user_metadata?.full_name) {
+            localStorage.setItem("userFullName", session.user.user_metadata.full_name);
           }
           setStep("regdno");
         }
@@ -147,10 +150,13 @@ export function LoginForm() {
 
         console.log("[LoginForm] Setting step to regdno from listener");
         setUserEmail(session.user.email);
-        // Store email and photo for dashboard
+        // Store email, photo, and full name for dashboard
         localStorage.setItem("userEmail", session.user.email);
         if (session.user.user_metadata?.avatar_url) {
           localStorage.setItem("userPhoto", session.user.user_metadata.avatar_url);
+        }
+        if (session.user.user_metadata?.full_name) {
+          localStorage.setItem("userFullName", session.user.user_metadata.full_name);
         }
         setStep("regdno");
       }
@@ -206,6 +212,7 @@ export function LoginForm() {
 
       // Store in cookies for compatibility with existing code
       console.log("[LoginForm] Calling API callback...");
+      const fullName = localStorage.getItem("userFullName") || "";
       const response = await fetch("/api/auth/callback", {
         method: "POST",
         headers: {
@@ -214,6 +221,7 @@ export function LoginForm() {
         body: JSON.stringify({
           regdno: data.regdno,
           email: userEmail,
+          fullName: fullName,
         }),
       });
 
@@ -281,7 +289,7 @@ export function LoginForm() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
     >
-      <div className="bg-[#1a1a1a] rounded-2xl p-6 sm:p-8 shadow-2xl border border-white/10">
+      <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 sm:p-8 shadow-2xl border border-white/20">
         {/* Logo */}
         <div className="flex justify-center mb-6">
           <Image

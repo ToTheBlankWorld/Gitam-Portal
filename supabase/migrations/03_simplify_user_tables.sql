@@ -16,6 +16,7 @@ DROP TABLE IF EXISTS admin_logs CASCADE;
 CREATE TABLE public.users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     email VARCHAR(255) UNIQUE NOT NULL,
+    full_name VARCHAR(255),
     role VARCHAR(50) DEFAULT 'user' CHECK (role IN ('user', 'admin', 'owner')),
     
     -- Login tracking
@@ -31,6 +32,7 @@ CREATE TABLE public.users (
 -- Create indexes for faster lookups
 CREATE INDEX idx_users_email ON public.users(email);
 CREATE INDEX idx_users_role ON public.users(role);
+CREATE INDEX idx_users_full_name ON public.users(full_name);
 
 -- Enable Row Level Security
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;

@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { AdvancedAuthLoader } from "@/components/effects/advanced-auth-loader";
 
 function AuthCallbackContent() {
   const router = useRouter();
@@ -45,10 +46,7 @@ function AuthCallbackContent() {
 
   return (
     <div className="min-h-screen bg-[#0d0d0d] flex items-center justify-center">
-      <div className="text-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#F7AD19] mx-auto mb-4"></div>
-        <p className="text-white">Completing authentication...</p>
-      </div>
+      <AdvancedAuthLoader />
     </div>
   );
 }
