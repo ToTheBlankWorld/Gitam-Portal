@@ -151,10 +151,13 @@ async function fetchSessionalResults(userId: string, semester: number): Promise<
   }
 }
 
-async function fetchInternalMarks(userId: string, semester: number): Promise<InternalMark[]> {
+async function fetchInternalMarks(userId: string, semester: number, isSessional: boolean): Promise<InternalMark[]> {
   try {
-    const url = `https://gstudent.gitam.edu/Home/GetInternalmarksmasterdirect?semester=Semester%20${semester}&userid=${userId}`;
-    const response = await fetch(url);
+    const endpoint = isSessional 
+      ? `https://gstudent.gitam.edu/Home/GetInternalmarksmasterdirect?semester=Semester%20${semester}&userid=${userId}`
+      : `https://gstudent.gitam.edu/Home/getinternalmarksnew?semester=Semester%20${semester}&userid=${userId}`;
+    
+    const response = await fetch(endpoint);
     
     if (!response.ok) return [];
     
@@ -183,10 +186,13 @@ async function fetchInternalMarks(userId: string, semester: number): Promise<Int
   }
 }
 
-async function fetchExternalMarks(userId: string, semester: number): Promise<ExternalMark[]> {
+async function fetchExternalMarks(userId: string, semester: number, isSessional: boolean): Promise<ExternalMark[]> {
   try {
-    const url = `https://gstudent.gitam.edu/Home/getexternalmarksnewdirect?semester=Semester%20${semester}&userid=${userId}`;
-    const response = await fetch(url);
+    const endpoint = isSessional
+      ? `https://gstudent.gitam.edu/Home/getexternalmarksnewdirect?semester=Semester%20${semester}&userid=${userId}`
+      : `https://gstudent.gitam.edu/Home/getexternalmarksnew?semester=Semester%20${semester}&userid=${userId}`;
+    
+    const response = await fetch(endpoint);
     
     if (!response.ok) return [];
     
@@ -301,11 +307,46 @@ async function fetchSupplyResults(userId: string): Promise<SupplyData | null> {
   return null;
 }
 
+// Helper: Extract year from registration number
+function getYearFromRegNo(regNo: string): number {
+  // 2025 = 1st year, 2024 = 2nd year, 2023 = 3rd year, VU22/2022 = 4th year
+  
+  // Check if it starts with VU22 (4th year)
+  if (regNo.startsWith("VU22")) {
+    return 2022;
+  }
+  
+  // Otherwise, look for 4-digit year at the start (2025, 2024, 2023, etc.)
+  const match = regNo.match(/^(\d{4})/);
+  if (match) {
+    return parseInt(match[1]);
+  }
+  
+  return 2023; // Default to 3rd year if not found
+}
+
+// Helper: Determine when sessional system starts for a student
+function getSessionalStartSem(regNo: string): number {
+  const year = getYearFromRegNo(regNo);
+  const currentYear = 2026;
+  // Formula: (2026 - year) * 2 - 1
+  // 1st year (2025): (2026-2025)*2-1 = 1
+  // 2nd year (2024): (2026-2024)*2-1 = 3
+  // 3rd year (2023): (2026-2023)*2-1 = 5
+  // 4th year (2022): (2026-2022)*2-1 = 7
+  return (currentYear - year) * 2 - 1;
+}
+
+// Helper: Check if a semester uses sessional system
+function isSessionalSemester(regNo: string, semester: number): boolean {
+  return semester >= getSessionalStartSem(regNo);
+}
+
 // Fetch current semester from profile using the dynamic-worker edge function
 async function fetchCurrentSemester(userId: string): Promise<number> {
   try {
-    // Call the quick-task edge function which has the cached profile data
-    const url = `https://iablqyjyerpumszenbqa.supabase.co/functions/v1/quick-task?endpoint=getprofile&regdno=${userId}`;
+    // Call the dynamic-worker edge function which has the cached profile data
+    const url = `https://sojrenjwwlfmbexxiqop.supabase.co/functions/v1/dynamic-worker?endpoint=getprofile&regdno=${userId}`;
     const response = await fetch(url, {
       headers: {
         "Authorization": `Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNvanJlbmp3d2xmbWJleHhpcW9wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg3NDE0OTEsImV4cCI6MjA4NDMxNzQ5MX0.69w-zuFr3kvmQB7qatApa3jCcY-q4ZAo5d1OgR3r__k`,
@@ -340,6 +381,137 @@ async function fetchCurrentSemester(userId: string): Promise<number> {
   }
 }
 
+// Fetch subjects for regular (non-sessional) semesters
+async function fetchRegularResults(userId: string, semester: number): Promise<SemesterData | null> {
+  try {
+    const url = `https://gstudent.gitam.edu/Home/getsubjectslist?semester=${semester}&userid=${userId}`;
+    const response = await fetch(url);
+    
+    if (!response.ok) return null;
+    
+    const data = await response.json();
+    
+    // Parse subjects - filter out nulls
+    const subjects: SessionalSubject[] = [];
+    if (data.lists && Array.isArray(data.lists)) {
+      for (const item of data.lists) {
+        if (item.Subject && item.SUBJECT_CODE && item.subject_grade) {
+          subjects.push({
+            subject: item.Subject,
+            code: item.SUBJECT_CODE,
+            grade: item.subject_grade,
+          });
+        }
+      }
+    }
+    
+    // Parse performance
+    let performance: SemesterPerformance | null = null;
+    if (data.performance && Array.isArray(data.performance) && data.performance.length > 0) {
+      const perf = data.performance[0];
+      if (perf.sgpa || perf.cgpa || perf.sem_credits) {
+        performance = {
+          semester: perf.SEMESTER || semester.toString(),
+          sgpa: perf.sgpa || "",
+          cgpa: perf.cgpa || "",
+          credits: perf.sem_credits || "",
+        };
+      }
+    }
+    
+    // Only return if we have data
+    if (subjects.length === 0 && !performance) return null;
+    
+    return {
+      semester,
+      subjects,
+      performance,
+    };
+  } catch (error) {
+    console.error(`Error fetching regular subjects for semester ${semester}:`, error);
+    return null;
+  }
+}
+
+// Fetch internal marks for regular (non-sessional) semesters
+async function fetchRegularInternalMarks(userId: string, semester: number): Promise<InternalMark[]> {
+  try {
+    const url = `https://gstudent.gitam.edu/Home/getinternalmarksnew?semester=Semester%20${semester}&userid=${userId}`;
+    const response = await fetch(url);
+    
+    if (!response.ok) return [];
+    
+    const data = await response.json();
+    
+    if (!Array.isArray(data)) return [];
+    
+    const results: InternalMark[] = [];
+    for (const item of data) {
+      if (item.SUBJECT_NAME && item.SUBJECT_CODE) {
+        results.push({
+          subject: item.SUBJECT_NAME,
+          code: item.SUBJECT_CODE,
+          internalMarks: item.MARKS || "",
+          internalGrade: item.Grade || "",
+          sessional1: item.S1 || "",
+          sessional2: item.S2 || "",
+        });
+      }
+    }
+    
+    return results;
+  } catch (error) {
+    console.error(`Error fetching regular internal marks for semester ${semester}:`, error);
+    return [];
+  }
+}
+
+// Fetch external marks for regular (non-sessional) semesters
+async function fetchRegularExternalMarks(userId: string, semester: number): Promise<ExternalMark[]> {
+  try {
+    const url = `https://gstudent.gitam.edu/Home/getexternalmarksnew?semester=Semester%20${semester}&userid=${userId}`;
+    const response = await fetch(url);
+    
+    if (!response.ok) return [];
+    
+    const data = await response.json();
+    
+    if (!Array.isArray(data)) return [];
+    
+    // Group by subject code
+    const subjectMap = new Map<string, ExternalMark>();
+    
+    for (const item of data) {
+      if (item.SUBJECT_NAME && item.SUBJECT_CODE) {
+        const code = item.SUBJECT_CODE;
+        
+        if (!subjectMap.has(code)) {
+          subjectMap.set(code, {
+            subject: item.SUBJECT_NAME,
+            code: code,
+            credits: item.credits || "",
+            type: item.SUBJECT_TYPE || "",
+            category: item.SUBJECT_CATEGORY || "",
+            s1Marks: item.ext_mark || "",
+            s1Grade: item.Grade || "",
+            s1Month: item.Month || "",
+            s1Year: item.Year || "",
+            s2Marks: "",
+            s2Grade: "",
+            s2Month: "",
+            s2Year: "",
+          });
+        }
+      }
+    }
+    
+    return Array.from(subjectMap.values());
+  } catch (error) {
+    console.error(`Error fetching regular external marks for semester ${semester}:`, error);
+    return [];
+  }
+}
+
 serve(async (req) => {
   // Handle CORS
   if (req.method === "OPTIONS") {
@@ -363,6 +535,10 @@ serve(async (req) => {
     const currentSemester = await fetchCurrentSemester(userId);
     console.log(`[Results] Current semester: ${currentSemester}`);
 
+    // Determine when sessional system starts for this student
+    const sessionalStartSem = getSessionalStartSem(userId);
+    console.log(`[Results] Sessional system starts at semester: ${sessionalStartSem}`);
+
     const results: ResultsResponse = {
       success: true,
       currentSemester,
@@ -373,38 +549,70 @@ serve(async (req) => {
       totalCredits: null,
     };
 
-    // Fetch semesters 1-4 (sessional results) - only up to current semester or 4
-    const maxSessionalSem = Math.min(currentSemester, 4);
-    const sessionalSemesters = Array.from({ length: maxSessionalSem }, (_, i) => i + 1);
-    const semesterPromises = sessionalSemesters.map(sem => fetchSessionalResults(userId, sem));
-    const semesterResults = await Promise.all(semesterPromises);
-    
-    for (const result of semesterResults) {
-      if (result) {
-        results.semesters.push(result);
-        // Track latest CGPA
-        if (result.performance?.cgpa) {
-          results.latestCgpa = result.performance.cgpa;
-          results.totalCredits = result.performance.credits;
-        }
-      }
-    }
-
-    // Fetch semesters 5 to current semester (internal + external marks)
-    if (currentSemester >= 5) {
-      for (let sem = 5; sem <= currentSemester; sem++) {
+    // Fetch all semesters from 1 to current semester, but ensure we at least fetch the sessional semesters if they've started
+    // For 4th year students, this extends the loop to include Sem 7 & 8 even if currentSemester is 6
+    const maxSemester = Math.max(currentSemester, sessionalStartSem + 1);
+    for (let sem = 1; sem <= maxSemester; sem++) {
+      const isSessional = isSessionalSemester(userId, sem);
+      console.log(`[Results] Sem ${sem} - Using ${isSessional ? "sessional" : "regular"} endpoints`);
+      
+      if (isSessional) {
+        // This is a sessional semester - fetch subjects and marks
+        const subjectsData = await fetchSessionalResults(userId, sem);
+        console.log(`[Sem ${sem} Sessional] Subjects data:`, subjectsData ? "found" : "null");
+        
+        if (subjectsData) {
+          results.semesters.push(subjectsData);
+          // Track latest CGPA
+          if (subjectsData.performance?.cgpa) {
+            results.latestCgpa = subjectsData.performance.cgpa;
+            results.totalCredits = subjectsData.performance.credits;
+          }
+        } 
+        
+        // Always try marks for sessional semesters as alternative/fallback
         const [internal, external] = await Promise.all([
-          fetchInternalMarks(userId, sem),
-          fetchExternalMarks(userId, sem),
+          fetchInternalMarks(userId, sem, true),
+          fetchExternalMarks(userId, sem, true),
         ]);
         
-        // Only add if we have data
+        console.log(`[Sem ${sem} Sessional] Internal marks: ${internal.length}, External marks: ${external.length}`);
+        
         if (internal.length > 0 || external.length > 0) {
-          results.sem5Plus.push({
-            semester: sem,
-            internal,
-            external,
-          });
+          // Only add if we don't already have subjects data
+          if (!subjectsData) {
+            results.sem5Plus.push({
+              semester: sem,
+              internal,
+              external,
+            });
+          }
+        }
+      } else {
+        // This is a regular semester - fetch subjects and marks
+        const subjectsData = await fetchRegularResults(userId, sem);
+        
+        if (subjectsData) {
+          results.semesters.push(subjectsData);
+          // Track latest CGPA
+          if (subjectsData.performance?.cgpa) {
+            results.latestCgpa = subjectsData.performance.cgpa;
+            results.totalCredits = subjectsData.performance.credits;
+          }
+        } else {
+          // Try to get marks even if subjects data is empty
+          const [internal, external] = await Promise.all([
+            fetchInternalMarks(userId, sem, false),
+            fetchExternalMarks(userId, sem, false),
+          ]);
+          
+          if (internal.length > 0 || external.length > 0) {
+            results.sem5Plus.push({
+              semester: sem,
+              internal,
+              external,
+            });
+          }
         }
       }
     }
