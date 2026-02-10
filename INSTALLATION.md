@@ -106,10 +106,10 @@ git config --global user.email "your-email@example.com"
 cd ~  # or your preferred location
 
 # Clone the repository
-git clone https://github.com/your-username/chitti-glearn.git
+git clone https://github.com/your-username/Gitam-repo
 
 # Navigate into project directory
-cd chitti-glearn
+cd Gitam-repo
 ```
 
 **Note**: Replace `your-username` with the actual GitHub repository URL.

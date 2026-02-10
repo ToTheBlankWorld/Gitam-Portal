@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chitti-glearn-v1';
+const CACHE_NAME = 'Gitam-repo-v1.0.0';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json'
