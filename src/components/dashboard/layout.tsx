@@ -23,6 +23,7 @@ import {
   Gift,
   Heart,
   Shield,
+  Edit3,
 } from "lucide-react";
 import { GitamRepoLogo } from "@/components/brand/chitti-logo";
 import { Button } from "@/components/ui/button";
@@ -231,6 +232,16 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
 
           {/* Footer */}
           <div className="p-3 border-t border-white/5 space-y-2">
+            <Link
+              href="/"
+              className={cn(
+                "flex items-center gap-3 px-3 py-2.5 rounded-lg w-full",
+                "text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+              )}
+            >
+              <Edit3 className="w-5 h-5" />
+              {!collapsed && <span>Change Reg No</span>}
+            </Link>
             <button
               onClick={handleLogout}
               className={cn(
