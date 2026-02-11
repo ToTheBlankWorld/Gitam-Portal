@@ -21,7 +21,12 @@ export async function GET() {
       );
     }
 
-    const isEnabled = data?.value ?? true;
+    // Convert string 'true'/'false' to boolean
+    let isEnabled = true;
+    if (data?.value !== null && data?.value !== undefined) {
+      const value = data.value;
+      isEnabled = value === true || value === 'true';
+    }
 
     return NextResponse.json(
       { status: isEnabled ? "online" : "offline", enabled: isEnabled },

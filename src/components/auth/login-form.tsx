@@ -198,7 +198,7 @@ export function LoginForm() {
             const healthResponse = await fetch("/api/health");
             const healthData = await healthResponse.json();
             
-            if (!healthData.server_enabled) {
+            if (!healthData.enabled) {
               console.log("[LoginForm] Server is off, redirecting to maintenance page");
               setShouldRender(false);
               router.push("/server-off");

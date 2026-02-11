@@ -32,7 +32,7 @@ export default function ServerOffPage() {
       try {
         const response = await fetch("/api/health");
         const data = await response.json();
-        if (data.server_enabled) {
+        if (data.enabled) {
           router.push("/");
         }
       } catch (error) {
