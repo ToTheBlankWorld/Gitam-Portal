@@ -29,6 +29,7 @@ import { GitamRepoLogo } from "@/components/brand/chitti-logo";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useInactivityLogout } from "@/hooks/use-inactivity-logout";
+import { useServerStatus } from "@/hooks/use-server-status";
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
@@ -97,6 +98,9 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
 
   // Enable inactivity logout
   useInactivityLogout();
+
+  // Check server status
+  useServerStatus();
 
   // Get user email, photo, and role from localStorage
   useEffect(() => {
@@ -204,29 +208,6 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
                   </Link>
                 );
               })}
-
-              {/* User Management (Owner Only) */}
-              {userRole === "owner" && (
-                <Link
-                  href="/dashboard/user-management"
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                    "group relative mt-4 pt-4 border-t border-white/10",
-                    pathname === "/dashboard/user-management"
-                      ? "bg-blue-600 text-white font-medium"
-                      : "text-gray-400 hover:text-white hover:bg-white/5"
-                  )}
-                >
-                  <Shield className="w-5 h-5 flex-shrink-0" />
-                  {!collapsed && <span>User Management</span>}
-                  {pathname === "/dashboard/user-management" && (
-                    <motion.div
-                      layoutId="activeNav"
-                      className="absolute left-0 w-1 h-6 bg-blue-600 rounded-r-full -ml-3"
-                    />
-                  )}
-                </Link>
-              )}
             </div>
           </nav>
 

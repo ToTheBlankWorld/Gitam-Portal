@@ -30,9 +30,56 @@ export function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [loginStatus, setLoginStatus] = useState<"idle" | "success" | "error">("idle");
   const [userEmail, setUserEmail] = useState<string>("");
+  const [shouldRender, setShouldRender] = useState(true);
   const router = useRouter();
   const { toast } = useToast();
   const supabase = createClient();
+
+  // Check if user is already logged in as owner and redirect
+  useEffect(() => {
+    const checkOwnerRedirect = async () => {
+      try {
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
+
+        if (session?.user?.email) {
+          console.log("[LoginForm] Session exists:", session.user.email);
+          
+          // Check if user chose G-Repo from choice page (and stay in G-Repo mode)
+          const ownerChosenGRepo = localStorage.getItem("ownerChosenGRepo");
+          if (ownerChosenGRepo === "true") {
+            console.log("[LoginForm] User is in G-Repo mode, showing regdno form...");
+            setUserEmail(session.user.email);
+            setStep("regdno");
+            setShouldRender(true);
+            return;
+          }
+          
+          // Check if user role is owner in localStorage
+          const userRole = localStorage.getItem("userRole");
+          if (userRole === "owner") {
+            console.log("[LoginForm] Owner detected from localStorage, redirecting to choice...");
+            setShouldRender(false);
+            router.push("/owner-choice");
+            return;
+          }
+
+          // Otherwise show regdno form
+          setUserEmail(session.user.email);
+          setStep("regdno");
+          setShouldRender(true);
+        } else {
+          setShouldRender(true);
+        }
+      } catch (error) {
+        console.error("[LoginForm] Error in checkOwnerRedirect:", error);
+        setShouldRender(true);
+      }
+    };
+
+    checkOwnerRedirect();
+  }, [supabase, router]);
 
   const {
     register,
@@ -107,6 +154,58 @@ export function LoginForm() {
             });
             await supabase.auth.signOut();
             return;
+          }
+
+          // Check if user is owner from users table
+          try {
+            const { data: userData } = await supabase
+              .from("users")
+              .select("role")
+              .eq("email", session.user.email)
+              .single();
+
+            if (userData?.role === "owner") {
+              // Check if owner chose G-Repo mode
+              const ownerChosenGRepo = localStorage.getItem("ownerChosenGRepo");
+              if (ownerChosenGRepo === "true") {
+                console.log("[LoginForm] Owner in G-Repo mode, showing regdno form");
+                setUserEmail(session.user.email);
+                setStep("regdno");
+                return;
+              }
+
+              console.log("[LoginForm] Owner detected, redirecting to owner choice");
+              setUserEmail(session.user.email);
+              localStorage.setItem("userEmail", session.user.email);
+              if (session.user.user_metadata?.avatar_url) {
+                localStorage.setItem("userPhoto", session.user.user_metadata.avatar_url);
+              }
+              if (session.user.user_metadata?.full_name) {
+                localStorage.setItem("userFullName", session.user.user_metadata.full_name);
+              }
+              localStorage.setItem("userRole", "owner");
+              setShouldRender(false);
+              router.push("/owner-choice");
+              return;
+            }
+          } catch (error) {
+            console.error("[LoginForm] Error checking user role:", error);
+          }
+
+          console.log("[LoginForm] Checking server status before showing regdno form...");
+          // Check server status
+          try {
+            const healthResponse = await fetch("/api/health");
+            const healthData = await healthResponse.json();
+            
+            if (!healthData.server_enabled) {
+              console.log("[LoginForm] Server is off, redirecting to maintenance page");
+              setShouldRender(false);
+              router.push("/server-off");
+              return;
+            }
+          } catch (error) {
+            console.error("[LoginForm] Error checking server status:", error);
           }
 
           console.log("[LoginForm] Setting step to regdno");
@@ -226,11 +325,15 @@ export function LoginForm() {
       });
 
       console.log("[LoginForm] API response status:", response.status);
+      console.log("[LoginForm] API response headers:", response.headers);
       
       const result = await response.json();
+      console.log("[LoginForm] API result object:", result);
+      console.log("[LoginForm] API result keys:", Object.keys(result));
 
       if (!response.ok) {
         console.error("[LoginForm] API error:", result);
+        console.error("[LoginForm] Error details:", result.error, result.details);
         throw new Error(result.error || "Failed to complete registration");
       }
 
@@ -265,8 +368,19 @@ export function LoginForm() {
       });
 
       setTimeout(() => {
-        console.log("[LoginForm] Redirecting to dashboard...");
-        router.push("/dashboard");
+        console.log("[LoginForm] User role:", result.role);
+        
+        // Check if owner is in G-Repo mode
+        const ownerChosenGRepo = localStorage.getItem("ownerChosenGRepo");
+        
+        // If user is owner and NOT in G-Repo mode, redirect to choice page
+        if (result.role === "owner" && ownerChosenGRepo !== "true") {
+          console.log("[LoginForm] Owner detected, redirecting to owner choice...");
+          router.push("/owner-choice");
+        } else {
+          console.log("[LoginForm] Redirecting to dashboard...");
+          router.push("/dashboard");
+        }
       }, 800);
     } catch (error) {
       console.error("[LoginForm] Submit error:", error);
@@ -283,12 +397,26 @@ export function LoginForm() {
   };
 
   return (
-    <motion.div
-      className="w-full max-w-sm mx-auto px-4"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4 }}
-    >
+    <>
+      {!shouldRender ? (
+        // Show loading screen while redirecting
+        <motion.div
+          className="w-full max-w-sm mx-auto px-4"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+        >
+          <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-8 shadow-2xl border border-white/20 flex flex-col items-center justify-center gap-4 min-h-[300px]">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-400"></div>
+            <p className="text-gray-300 text-center">Redirecting...</p>
+          </div>
+        </motion.div>
+      ) : (
+        <motion.div
+          className="w-full max-w-sm mx-auto px-4"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+        >
       <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 sm:p-8 shadow-2xl border border-white/20">
         {/* Logo */}
         <div className="flex justify-center mb-6">
@@ -442,6 +570,8 @@ export function LoginForm() {
           </motion.form>
         )}
       </div>
-    </motion.div>
+        </motion.div>
+      )}
+    </>
   );
 }

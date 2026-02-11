@@ -18,7 +18,9 @@ function encrypt(text: string, key: string): string {
 
 export async function POST(request: NextRequest) {
   try {
+    console.log("[Auth Callback] 🚀 Request received");
     const { regdno, email, fullName } = await request.json();
+    console.log("[Auth Callback] Request params - regdno:", regdno, "| email:", email);
 
     if (!regdno || !email) {
       return NextResponse.json(
@@ -40,82 +42,35 @@ export async function POST(request: NextRequest) {
     const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Check if user exists in users table
-    console.log("[Auth Callback] Checking if user exists in database:", email);
+    // Check user's role from users table by email
+    console.log("[Auth Callback] Fetching user role from users table:", email);
     
-    const { data: existingUser, error: fetchError } = await supabase
+    const { data: userRecord, error: userFetchError } = await supabase
       .from("users")
       .select("*")
       .eq("email", email)
       .single();
 
-    if (fetchError && fetchError.code !== "PGRST116") {
-      console.error("[Auth Callback] Error fetching user:", fetchError);
+    if (userFetchError) {
+      console.error("[Auth Callback] Error fetching user from users table:", userFetchError.message);
     }
 
-    let isFirstLogin = !existingUser;
+    const userRole = userRecord?.role || "user";
+    const isBanned = userRecord?.is_banned || false;
 
-    if (existingUser) {
-      // Update existing user's login info
-      console.log("[Auth Callback] User exists, updating login info");
-      
-      const { error: updateError } = await supabase
-        .from("users")
-        .update({
-          full_name: fullName || existingUser.full_name,
-          last_login: new Date().toISOString(),
-          login_count: (existingUser.login_count || 0) + 1,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("email", email);
-
-      if (updateError) {
-        console.error("[Auth Callback] Error updating user:", updateError);
-      }
-    } else {
-      // Create new user record (first login)
-      console.log("[Auth Callback] First login, creating new user record");
-      
-      const newUserData = {
-        email,
-        full_name: fullName || null,
-        role: "user", // Default role for new users
-        login_count: 1,
-        first_login: new Date().toISOString(),
-        last_login: new Date().toISOString(),
-      };
-
-      console.log("[Auth Callback] Inserting data:", newUserData);
-
-      const { data: insertData, error: insertError } = await supabase
-        .from("users")
-        .insert([newUserData])
-        .select();
-
-      if (insertError) {
-        console.error("[Auth Callback] ❌ Error creating user:", insertError);
-        console.error("[Auth Callback] Error code:", insertError.code);
-        console.error("[Auth Callback] Error message:", insertError.message);
-        console.error("[Auth Callback] Error details:", insertError);
-        // Throw error so it gets caught by outer try-catch
-        throw new Error(`Failed to create user: ${insertError.message}`);
-      } else {
-        console.log("[Auth Callback] ✅ User created successfully:", insertData);
-      }
-    }
+    console.log("[Auth Callback] User role found:", userRole, "| is_banned:", isBanned);
 
     // Store user info in cookies for compatibility with existing code
     const cookieStore = await cookies();
     const encryptionKey = process.env.SESSION_SECRET || "default-key-change-this";
     
-    // Create session data similar to old login flow
+    // Create session data
     const sessionData = {
       userId: regdno,
       studentId: regdno,
-      studentName: "Student",
+      studentName: fullName || "Student",
       email: email,
-      role: existingUser?.role || "user", // Include user role
-      isFirstLogin,
+      role: userRole,
       expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
     };
 
@@ -146,25 +101,28 @@ export async function POST(request: NextRequest) {
       path: "/",
     });
 
-    console.log("[Auth Callback] Session created for:", regdno, "| First login:", isFirstLogin);
+    console.log("[Auth Callback] Session created for:", regdno);
 
-    return NextResponse.json({
+    const responseBody = {
       success: true,
-      isFirstLogin,
-      role: existingUser?.role || "user", // Return user role
-      is_banned: existingUser?.is_banned || false, // Return ban status
+      role: userRole,
+      is_banned: isBanned,
       student: {
         id: regdno,
         registrationNumber: regdno,
         email: email,
       },
-    });
+    };
+
+    console.log("[Auth Callback] Sending success response:", JSON.stringify(responseBody));
+
+    return NextResponse.json(responseBody);
   } catch (error) {
     console.error("[Auth Callback] Error:", error);
     const errorMessage = error instanceof Error ? error.message : "Internal server error";
     console.error("[Auth Callback] Error message:", errorMessage);
     return NextResponse.json(
-      { error: errorMessage, details: error },
+      { error: errorMessage },
       { status: 500 }
     );
   }

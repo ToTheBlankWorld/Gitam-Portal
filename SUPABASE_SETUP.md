@@ -161,11 +161,69 @@ WHERE table_schema = 'public' AND table_name = 'user_logins';
 
 ---
 
-### SECTION 3: Create Students Table
+### SECTION 3: Create Server Settings Table (NEW)
 
 ```sql
 -- ============================================
--- SECTION 3: CREATE STUDENTS TABLE
+-- SECTION 3: CREATE SERVER SETTINGS TABLE
+-- ============================================
+-- Global platform settings for owner/admin management
+-- Stores key-value pairs for server configuration
+
+CREATE TABLE IF NOT EXISTS public.server_settings (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    key VARCHAR(255) UNIQUE NOT NULL,
+    value TEXT,
+    description TEXT,
+    updated_by VARCHAR(255),
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create indexes for performance
+CREATE INDEX IF NOT EXISTS idx_server_settings_key ON public.server_settings(key);
+CREATE INDEX IF NOT EXISTS idx_server_settings_updated_at ON public.server_settings(updated_at);
+
+-- Add comments
+COMMENT ON TABLE public.server_settings IS 'Global platform settings managed by owners/admins';
+COMMENT ON COLUMN public.server_settings.key IS 'Setting key: server_enabled, server_offline_message, etc.';
+COMMENT ON COLUMN public.server_settings.value IS 'Setting value (stored as text, can be boolean string or message)';
+COMMENT ON COLUMN public.server_settings.description IS 'Description of what this setting controls';
+COMMENT ON COLUMN public.server_settings.updated_by IS 'Email of user who made the last change';
+
+-- Initialize with default settings
+INSERT INTO public.server_settings (key, value, description, updated_by)
+VALUES 
+    ('server_enabled', 'true', 'Global server on/off toggle for all users', 'system'),
+    ('server_offline_message', 'We''re conducting scheduled maintenance. Please check back shortly.', 'Custom message displayed when server is offline', 'system')
+ON CONFLICT (key) DO NOTHING;
+
+-- Verify table creation
+SELECT table_name FROM information_schema.tables 
+WHERE table_schema = 'public' AND table_name = 'server_settings';
+```
+
+**Important Details**:
+- **key**: Unique identifier for each setting (e.g., 'server_enabled', 'server_offline_message')
+- **value**: Text field that stores both booleans ('true'/'false') and messages
+- **updated_by**: Tracks who made changes (useful for audit logs)
+- **Default Settings**:
+  - `server_enabled = 'true'` - Server starts online
+  - `server_offline_message` - Always has a default message
+
+**Use Cases**:
+- Toggle server on/off from admin panel
+- Display custom maintenance messages to users
+- Track who made configuration changes
+- Extensible for adding more settings in the future
+
+---
+
+### SECTION 4: Create Students Table
+
+```sql
+-- ============================================
+-- SECTION 4: CREATE STUDENTS TABLE
 -- ============================================
 -- Extended student information
 
@@ -214,7 +272,7 @@ WHERE table_schema = 'public' AND table_name = 'students';
 
 ```sql
 -- ============================================
--- SECTION 4: CREATE COURSES TABLE
+-- SECTION 5: CREATE COURSES TABLE
 -- ============================================
 -- Course information
 
@@ -245,7 +303,7 @@ WHERE table_schema = 'public' AND table_name = 'courses';
 
 ```sql
 -- ============================================
--- SECTION 5: CREATE STUDENT COURSES TABLE
+-- SECTION 6: CREATE STUDENT COURSES TABLE
 -- ============================================
 -- Links students to their enrolled courses
 
@@ -278,7 +336,7 @@ WHERE table_schema = 'public' AND table_name = 'student_courses';
 
 ```sql
 -- ============================================
--- SECTION 6: CREATE ATTENDANCE TABLE
+-- SECTION 7: CREATE ATTENDANCE TABLE
 -- ============================================
 -- Attendance tracking for courses
 
@@ -309,7 +367,7 @@ WHERE table_schema = 'public' AND table_name = 'attendance';
 
 ```sql
 -- ============================================
--- SECTION 7: CREATE RESULTS TABLE
+-- SECTION 8: CREATE RESULTS TABLE
 -- ============================================
 -- Academic results and grades
 
@@ -350,7 +408,7 @@ WHERE table_schema = 'public' AND table_name = 'results';
 
 ```sql
 -- ============================================
--- SECTION 8: CREATE VIEWS
+-- SECTION 9: CREATE VIEWS
 -- ============================================
 -- Helpful views for querying data
 
@@ -416,7 +474,7 @@ AND viewname IN ('users_with_roles', 'active_students', 'student_results_summary
 
 ```sql
 -- ============================================
--- SECTION 9: ENABLE ROW-LEVEL SECURITY
+-- SECTION 10: ENABLE ROW-LEVEL SECURITY
 -- ============================================
 -- Security policies for data protection
 
@@ -427,6 +485,7 @@ ALTER TABLE public.courses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.student_courses ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.attendance ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.results ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.server_settings ENABLE ROW LEVEL SECURITY;
 
 -- Policy: Users can read their own data
 CREATE POLICY "Users can read own data"
@@ -481,11 +540,34 @@ USING (student_id IN (
     SELECT id FROM public.students WHERE user_id = auth.uid()
 ));
 
+-- Policy: Everyone can read server settings (needed for /api/health)
+CREATE POLICY "Everyone can read server settings"
+ON public.server_settings
+FOR SELECT
+USING (TRUE);
+
+-- Policy: Only admins can write to server settings (enforced via API)
+CREATE POLICY "Only admins and owners can update settings"
+ON public.server_settings
+FOR UPDATE
+USING (
+    auth.jwt()->>'email' IN (
+        SELECT email FROM public.user_logins 
+        WHERE role IN ('admin', 'owner')
+    )
+)
+WITH CHECK (
+    auth.jwt()->>'email' IN (
+        SELECT email FROM public.user_logins 
+        WHERE role IN ('admin', 'owner')
+    )
+);
+
 -- Verify RLS is enabled
 SELECT tablename, rowsecurity 
 FROM pg_tables 
 WHERE schemaname = 'public' 
-AND tablename IN ('user_logins', 'students', 'attendance', 'results');
+AND tablename IN ('user_logins', 'students', 'attendance', 'results', 'server_settings');
 ```
 
 **Expected Output**: All tables should show `rowsecurity = true`
@@ -496,7 +578,7 @@ AND tablename IN ('user_logins', 'students', 'attendance', 'results');
 
 ```sql
 -- ============================================
--- SECTION 10: ASSIGN INITIAL ROLES
+-- SECTION 11: ASSIGN INITIAL ROLES
 -- ============================================
 -- Set up owner and admin accounts
 -- IMPORTANT: Update email addresses!
@@ -525,7 +607,7 @@ ORDER BY created_at DESC;
 
 ```sql
 -- ============================================
--- SECTION 11: VERIFICATION QUERIES
+-- SECTION 12: VERIFICATION QUERIES
 -- ============================================
 -- Run these to verify your setup
 
@@ -533,6 +615,11 @@ ORDER BY created_at DESC;
 SELECT table_name FROM information_schema.tables 
 WHERE table_schema = 'public' 
 ORDER BY table_name;
+
+-- Check server_settings values
+SELECT key, value, updated_by, updated_at 
+FROM public.server_settings 
+ORDER BY key;
 
 -- Check extensions
 SELECT extname FROM pg_extension 
@@ -567,11 +654,94 @@ ORDER BY created_at DESC;
 After running all SQL sections, verify:
 
 - [ ] **Extensions enabled**: uuid-ossp, pgcrypto
-- [ ] **Tables created**: 6 tables + 3 views
+- [ ] **Tables created**: 7 tables (including server_settings) + 3 views
+- [ ] **server_settings values**: Initialized with server_enabled='true' and default offline_message
 - [ ] **Indexes created**: ~15 indexes
-- [ ] **RLS enabled**: All 6 tables have RLS
-- [ ] **Policies created**: 7 policies
+- [ ] **RLS enabled**: All 7 tables have RLS
+- [ ] **Policies created**: 9 policies (including server_settings policies)
 - [ ] **Role assigned**: Owner/admin account configured
+
+---
+
+## 🔧 Server Management Configuration
+
+### Understanding server_settings Table
+
+The `server_settings` table stores key-value pairs for global platform configuration:
+
+#### Current Settings
+
+| Key | Default Value | Purpose |
+|-----|---|---------|
+| `server_enabled` | `'true'` | Controls if platform is accessible to users |
+| `server_offline_message` | *"We're conducting..."* | Message shown during maintenance |
+
+### Managing Server Status
+
+#### Toggle Server On/Off
+
+```sql
+-- Turn server OFF (maintenance mode)
+UPDATE public.server_settings 
+SET value = 'false', updated_by = 'admin@email.com', updated_at = CURRENT_TIMESTAMP
+WHERE key = 'server_enabled';
+
+-- Turn server ON (resume operations)
+UPDATE public.server_settings 
+SET value = 'true', updated_by = 'admin@email.com', updated_at = CURRENT_TIMESTAMP
+WHERE key = 'server_enabled';
+```
+
+#### Change Offline Message
+
+```sql
+-- Update custom offline message
+UPDATE public.server_settings 
+SET value = 'Custom message here', updated_by = 'admin@email.com', updated_at = CURRENT_TIMESTAMP
+WHERE key = 'server_offline_message';
+```
+
+#### View Current Settings
+
+```sql
+SELECT key, value, updated_by, updated_at FROM public.server_settings;
+```
+
+### Via Admin API (Recommended)
+
+Instead of direct database updates, use the `/api/admin/server-settings` endpoint:
+
+**Toggle Server Status:**
+```bash
+curl -X POST http://localhost:3000/api/admin/server-settings \
+  -H "Content-Type: application/json" \
+  -d '{"server_enabled": "false"}'
+```
+
+**Update Offline Message:**
+```bash
+curl -X POST http://localhost:3000/api/admin/server-settings \
+  -H "Content-Type: application/json" \
+  -d '{"server_offline_message": "Upgrading database. Back online at 3 PM."}'
+```
+
+**Get Current Settings:**
+```bash
+curl http://localhost:3000/api/health
+```
+
+### Extending Configuration
+
+To add more global settings:
+
+```sql
+-- Add new setting
+INSERT INTO public.server_settings (key, value, description, updated_by)
+VALUES ('your_new_setting', 'default_value', 'Description of setting', 'system')
+ON CONFLICT (key) DO NOTHING;
+
+-- Update code to use new setting via API
+```
 
 ---
 

@@ -78,37 +78,55 @@
    - Three roles: Owner, Admin, User
    - Granular permission system
    - Protected API routes and UI components
+   - Owner choice interface for selective G-Repo access
 
-### 2. **Student Dashboard**
+### 2. **Owner Management Portal**
+   - Automatic owner detection after Google sign-in
+   - Choice page displaying:
+     - **Admin Panel** - Full server management capabilities
+     - **G-Repo** - Standard student portal access
+   - Server on/off toggle for platform maintenance
+   - Custom offline message editor
+   - Maintenance page with server status
+   - Real-time server health checks
+
+### 3. **Server Management**
+   - Global server on/off toggle for deployment maintenance
+   - Custom offline message configuration
+   - Automatic maintenance page display when offline
+   - Auto-refresh detection on client-side (5-second intervals)
+   - Graceful handling of server downtime
+
+### 4. **Student Dashboard**
    - Personalized user profile
    - Quick stats and alerts
    - Academic overview
    - Upcoming events and deadlines
 
-### 3. **Attendance Management**
+### 5. **Attendance Management**
    - Real-time attendance sync from GITAM servers
    - Attendance prediction algorithm
    - Grade impact calculator
    - Historical attendance tracking
 
-### 4. **Academic Information**
+### 6. **Academic Information**
    - Results display with CGPA/SGPA
    - Course-wise performance analysis
    - Result history tracking
 
-### 5. **Timetable & Schedule**
+### 7. **Timetable & Schedule**
    - Full semester timetable display
    - Calendar view integration
    - Class notifications
    - Faculty schedule
 
-### 6. **User & Data Security**
+### 8. **User & Data Security**
    - Row-level security (RLS) policies in database
    - Encrypted sensitive data storage
    - Secure session management
    - CORS and CSRF protection
 
-### 7. **Progressive Web App (PWA)**
+### 9. **Progressive Web App (PWA)**
    - Offline support
    - Service workers
    - App-like experience on mobile
@@ -185,6 +203,7 @@
 - Git
 - A Supabase account (free tier available)
 - Google OAuth credentials
+- Admin/Owner account setup in the users table
 
 ### 1. Clone the Repository
 
@@ -224,15 +243,39 @@ NEXTAUTH_SECRET=your-secret-key (generate with: openssl rand -base64 32)
 
 ### 4. Setup Database
 
-See [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for detailed database setup instructions.
+See [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for detailed database setup instructions. This includes:
+- Running migrations to create tables
+- Setting up RLS policies
+- Creating admin/owner users
+- Initializing server settings
 
-### 5. Start Development Server
+### 5. Configure Admin/Owner Users
+
+After migration, add your account as an owner/admin:
+
+1. Navigate to Supabase dashboard → SQL Editor
+2. Execute:
+```sql
+UPDATE users SET role = 'owner' WHERE email = 'your-email@gmail.com';
+```
+
+### 6. Start Development Server
 
 ```bash
 npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+### 7. Owner Authentication Flow
+
+1. Click **Sign in with Google**
+2. Authenticate with your Google account
+3. **If you're an owner**, you'll see the **Owner Choice Page**:
+   - **Admin Panel** → Access server management dashboard
+   - **G-Repo** → Access the student portal as a regular user
+4. **Server Status Check**: App automatically verifies server is online before allowing access
+5. **If server is offline** → See maintenance page with custom offline message
 
 ---
 
@@ -280,25 +323,30 @@ Strict mode enabled in `tsconfig.json` for better type safety.
 
 ### Supabase PostgreSQL Database
 
-The application uses PostgreSQL hosted on Supabase with the following tables:
+The application uses PostgreSQL hosted on Supabase with the following key tables:
 
-#### Main Tables
-- **user_logins**: User authentication and profile data
+#### Core Tables
+- **users**: User authentication, profile data, roles (owner/admin/user), ban status
+- **server_settings**: Global platform settings (key-value pair storage)
+  - `server_enabled`: Boolean toggle for platform on/off state
+  - `server_offline_message`: Custom message displayed when server is offline
+- **user_logins**: Legacy authentication records (retained for compatibility)
 - **students**: Extended student information
 - **courses**: Course metadata
-- **student_courses**: Student course enrollments
-- **attendance_records**: Attendance tracking
-- **results**: Academic results
+- **results**: Academic results and performance data
+- **attendance_records**: Attendance tracking data
 
 #### Migrations
 
-Run these migrations in order:
-1. `01_create_user_logins_table.sql` - User authentication
-2. `02_fix_rls_policies.sql` - Security policies
-3. `03_add_role_to_users.sql` - RBAC support
-4. `04_add_is_banned_to_users.sql` - User banning
+All database schema is managed through SQL migrations in `supabase/migrations/`. Run them in order:
 
-See [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for complete SQL code and setup instructions.
+1. `01_create_user_logins_table.sql` - User authentication foundation
+2. `02_fix_rls_policies.sql` - Security and row-level policies
+3. `03_add_role_to_users.sql` - RBAC support (owner/admin/user)
+4. `04_add_is_banned_to_users.sql` - User ban management
+5. `05_create_server_settings.sql` - Server management and maintenance features
+
+See [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for complete SQL code and detailed setup instructions.
 
 ---
 
@@ -382,8 +430,10 @@ See [INSTALLATION.md](INSTALLATION.md) for Docker and other deployment options.
 
 - **[README.md](README.md)** (this file) - Project overview and features
 - **[INSTALLATION.md](INSTALLATION.md)** - Detailed installation and setup guide
-- **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)** - Database setup with SQL code
-- **[EDGE_FUNCTION_SETUP.md](EDGE_FUNCTION_SETUP.md)** - Edge function deployment guide
+- **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)** - Database setup with SQL code and server management configuration
+- **[OWNER_AUTHENTICATION.md](OWNER_AUTHENTICATION.md)** - Owner authentication flow, server management, and related APIs
+- **[EDGE_FUNCTION_SETUP.md](EDGE_FUNCTION_SETUP.md)** - Edge function deployment and development guide
+- **[DOCUMENTATION.md](DOCUMENTATION.md)** - Comprehensive technical documentation
 
 ---
 
@@ -422,26 +472,53 @@ Contributions are welcome! Please follow these steps:
 
 ## 🐛 Troubleshooting
 
+### Authentication & Owner Flow Issues
+
+**"I signed in but don't see the owner choice page"**
+- Verify your email has `role = 'owner'` in the users table
+- Check Supabase dashboard → SQL Editor
+- Run: `SELECT email, role FROM users WHERE email = 'your-email';`
+- Update if needed: `UPDATE users SET role = 'owner' WHERE email = 'your-email';`
+
+**"I'm sent to the maintenance page but server is supposed to be on"**
+- Check server_settings in database: `SELECT * FROM server_settings;`
+- Verify `server_enabled` is set to `'true'` (string, not boolean)
+- Ensure `/api/health` endpoint is responding
+
+**"Admin panel not accessible"**
+- Verify role is 'admin' or 'owner' in users table
+- Check you completed the server status check
+- Clear browser cache and localStorage
+
 ### Common Issues
 
 **Build fails with TypeScript errors**
 - Run `npm run db:generate` to regenerate database types
 - Check `.env.local` has all required variables
+- Ensure all migrations are applied
 
 **Authentication not working**
 - Verify Google OAuth credentials in Google Cloud Console
 - Check `NEXTAUTH_SECRET` is set
 - Clear browser cookies and try again
+- Verify Google OAuth redirect URIs include localhost:3000 and your production domain
 
 **Database errors**
-- Ensure all migrations are applied
+- Ensure all migrations are applied in order: `supabase migration list`
 - Check Supabase connection in `lib/supabase/client.ts`
 - Verify RLS policies are enabled
+- Check service role key is set in `.env.local`
 
-**Edge functions not working**
-- Check function is deployed: `supabase functions list`
-- Verify environment variables in Supabase dashboard
-- Check function logs in Supabase console
+**Server status not updating in admin panel**
+- Verify `/api/admin/server-settings` endpoint is working
+- Check browser console for network errors
+- Ensure you have admin/owner role
+- Try manual page refresh
+
+**Maintenance page showing when server should be online**
+- Check `/api/health` endpoint directly in browser
+- Verify database has server_settings values: `SELECT * FROM server_settings;`
+- Check if server_enabled value is exactly `'true'` (case-sensitive)
 
 ---
 
