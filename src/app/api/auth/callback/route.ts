@@ -43,11 +43,11 @@ export async function POST(request: NextRequest) {
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     // Check user's role from users table by email
-    console.log("[Auth Callback] Fetching user role from users table:", email);
+    console.log("[Auth Callback] Checking if user exists in users table:", email);
     
     const { data: userRecord, error: userFetchError } = await supabase
       .from("users")
-      .select("*")
+      .select("id, email, role, is_banned")
       .eq("email", email)
       .single();
 
@@ -55,35 +55,38 @@ export async function POST(request: NextRequest) {
       console.error("[Auth Callback] Error fetching user from users table:", userFetchError.message);
     }
 
-    let userRole = userRecord?.role || "user";
-    let isBanned = userRecord?.is_banned || false;
+    let userRole = "user";
+    let isBanned = false;
 
-    // If user doesn't exist in users table, create a new record
+    // If user doesn't exist in users table, create them
     if (!userRecord) {
-      console.log("[Auth Callback] New user detected, creating entry in users table:", email);
+      console.log("[Auth Callback] User not found, creating new record:", email);
       
       const { data: newUser, error: insertError } = await supabase
         .from("users")
-        .insert([
-          {
-            email: email,
-            full_name: fullName || null,
-            role: "user", // Default role for new users
-            is_banned: false,
-            registration_number: regdno || null,
-          },
-        ])
-        .select()
+        .insert({
+          email: email,
+          full_name: fullName || null,
+          role: "user",
+          is_banned: false,
+        })
+        .select("id, email, role, is_banned")
         .single();
 
       if (insertError) {
-        console.error("[Auth Callback] Error creating new user:", insertError.message);
-        // Continue anyway, use defaults
+        console.error("[Auth Callback] Error creating user:", insertError.message, "Details:", insertError);
+        // Continue with defaults
+        userRole = "user";
+        isBanned = false;
       } else {
-        console.log("[Auth Callback] New user created successfully:", email);
+        console.log("[Auth Callback] New user created:", email);
         userRole = newUser?.role || "user";
         isBanned = newUser?.is_banned || false;
       }
+    } else {
+      console.log("[Auth Callback] User found in database:", email);
+      userRole = userRecord.role || "user";
+      isBanned = userRecord.is_banned || false;
     }
 
     console.log("[Auth Callback] User role found:", userRole, "| is_banned:", isBanned);
