@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     
     const { data: userRecord, error: userFetchError } = await supabase
       .from("users")
-      .select("id, email, role, is_banned")
+      .select("id, email, role, is_banned, login_count")
       .eq("email", email)
       .single();
 
@@ -69,6 +69,9 @@ export async function POST(request: NextRequest) {
           full_name: fullName || null,
           role: "user",
           is_banned: false,
+          first_login: new Date().toISOString(),
+          last_login: new Date().toISOString(),
+          login_count: 1,
         })
         .select("id, email, role, is_banned")
         .single();
@@ -87,6 +90,21 @@ export async function POST(request: NextRequest) {
       console.log("[Auth Callback] User found in database:", email);
       userRole = userRecord.role || "user";
       isBanned = userRecord.is_banned || false;
+
+      // Update last_login and increment login_count
+      const { error: updateError } = await supabase
+        .from("users")
+        .update({
+          last_login: new Date().toISOString(),
+          login_count: (userRecord as any).login_count ? (userRecord as any).login_count + 1 : 1,
+        })
+        .eq("email", email);
+
+      if (updateError) {
+        console.error("[Auth Callback] Error updating login stats:", updateError.message);
+      } else {
+        console.log("[Auth Callback] Updated login stats for:", email);
+      }
     }
 
     console.log("[Auth Callback] User role found:", userRole, "| is_banned:", isBanned);
