@@ -10,14 +10,14 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // GitamRepo Brand Colors
+        // GitamRepo Brand Colors - using CSS variables for theme support
         chitti: {
           yellow: "#3b82f6",
           "yellow-dark": "#1d4ed8",
           "yellow-light": "#60a5fa",
-          dark: "#121212",
-          "dark-light": "#1a1a1a",
-          "dark-lighter": "#2a2a2a",
+          dark: "var(--chitti-dark, #121212)",
+          "dark-light": "var(--chitti-dark-light, #1a1a1a)",
+          "dark-lighter": "var(--chitti-dark-lighter, #2a2a2a)",
         },
         // Shadcn UI colors
         background: "hsl(var(--background))",
@@ -115,7 +115,12 @@ const config: Config = {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    function ({ addVariant }: { addVariant: Function }) {
+      addVariant("light", ".light &");
+    },
+  ],
 };
 
 export default config;

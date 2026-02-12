@@ -63,10 +63,10 @@ export function BlurredContactDetails({
         <div
           className={`font-medium transition-all duration-300 ${
             !canViewDetails
-              ? "text-gray-400 select-none"
+              ? "text-gray-400 dark:text-gray-400 light:text-gray-600 select-none"
               : showDetails
-                ? "text-white"
-                : "text-gray-400 select-none"
+                ? "text-white dark:text-white light:text-gray-900"
+                : "text-gray-400 dark:text-gray-400 light:text-gray-600 select-none"
           }`}
           style={{
             filter: !canViewDetails ? "blur(12px)" : showDetails ? "blur(0px)" : "blur(6px)",
@@ -104,10 +104,10 @@ export function BlurredContactDetails({
           <div
             className={`font-medium transition-all duration-300 ${
               !canViewDetails
-                ? "text-gray-400 select-none"
+                ? "text-gray-400 dark:text-gray-400 light:text-gray-600 select-none"
                 : showDetails
-                  ? "text-white"
-                  : "text-gray-400 select-none"
+                  ? "text-white dark:text-white light:text-gray-900"
+                  : "text-gray-400 dark:text-gray-400 light:text-gray-600 select-none"
             }`}
             style={{
               filter: !canViewDetails ? "blur(12px)" : showDetails ? "blur(0px)" : "blur(6px)",

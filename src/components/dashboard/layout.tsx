@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { GitamRepoLogo } from "@/components/brand/chitti-logo";
 import { Button } from "@/components/ui/button";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { cn } from "@/lib/utils";
 import { useInactivityLogout } from "@/hooks/use-inactivity-logout";
 import { useServerStatus } from "@/hooks/use-server-status";
@@ -135,7 +136,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
   };
 
   return (
-    <div className="min-h-screen bg-chitti-dark">
+    <div className="min-h-screen bg-chitti-dark dark:bg-chitti-dark light:bg-white">
       {/* Mobile sidebar backdrop */}
       <AnimatePresence>
         {sidebarOpen && (
@@ -152,7 +153,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed top-0 left-0 z-50 h-full bg-chitti-dark-light border-r border-white/5",
+          "fixed top-0 left-0 z-50 h-full bg-chitti-dark-light dark:bg-chitti-dark-light light:bg-gray-50 border-r border-white/5 dark:border-white/5 light:border-gray-200",
           "transition-all duration-300 ease-in-out",
           "lg:translate-x-0",
           sidebarOpen ? "translate-x-0" : "-translate-x-full",
@@ -162,13 +163,13 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
       >
         <div className="flex flex-col h-full">
           {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-white/5">
+          <div className="flex items-center justify-between p-4 border-b border-white/5 dark:border-white/5 light:border-gray-200">
             <Link href="/dashboard">
               <GitamRepoLogo size="sm" showText={!collapsed} />
             </Link>
             <button
               onClick={() => setSidebarOpen(false)}
-              className="lg:hidden p-2 text-gray-400 hover:text-white"
+              className="lg:hidden p-2 text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900"
             >
               <X className="w-5 h-5" />
             </button>
@@ -189,7 +190,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
                       "group relative",
                       isActive
                         ? "bg-blue-600 text-white font-medium"
-                        : "text-gray-400 hover:text-white hover:bg-white/5"
+                        : "text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 hover:bg-white/5 dark:hover:bg-white/5 light:hover:bg-gray-100"
                     )}
                   >
                     <item.icon
@@ -212,12 +213,12 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
           </nav>
 
           {/* Footer */}
-          <div className="p-3 border-t border-white/5 space-y-2">
+          <div className="p-3 border-t border-white/5 dark:border-white/5 light:border-gray-200 space-y-2">
             <Link
               href="/"
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg w-full",
-                "text-gray-400 hover:text-white hover:bg-white/5 transition-colors"
+                "text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 hover:bg-white/5 dark:hover:bg-white/5 light:hover:bg-gray-100 transition-colors"
               )}
             >
               <Edit3 className="w-5 h-5" />
@@ -227,7 +228,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
               onClick={handleLogout}
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg w-full",
-                "text-red-400 hover:text-red-300 hover:bg-red-500/10 transition-colors"
+                "text-red-400 dark:text-red-400 light:text-red-600 hover:text-red-300 dark:hover:text-red-300 light:hover:text-red-700 hover:bg-red-500/10 dark:hover:bg-red-500/10 light:hover:bg-red-50 transition-colors"
               )}
             >
               <LogOut className="w-5 h-5" />
@@ -242,8 +243,8 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
           className={cn(
             "hidden lg:flex absolute -right-3 top-20",
             "w-6 h-6 items-center justify-center",
-            "bg-chitti-dark-light border border-white/10 rounded-full",
-            "text-gray-400 hover:text-white transition-colors"
+            "bg-chitti-dark-light dark:bg-chitti-dark-light light:bg-gray-100 border border-white/10 dark:border-white/10 light:border-gray-300 rounded-full",
+            "text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 transition-colors"
           )}
         >
           <ChevronRight
@@ -258,24 +259,24 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
       {/* Main Content */}
       <div
         className={cn(
-          "min-h-screen transition-all duration-300",
+          "min-h-screen bg-chitti-dark dark:bg-chitti-dark light:bg-white transition-all duration-300",
           collapsed ? "lg:ml-20" : "lg:ml-64"
         )}
       >
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 bg-chitti-dark/80 backdrop-blur-xl border-b border-white/5">
+        <header className="sticky top-0 z-30 bg-chitti-dark/80 dark:bg-chitti-dark/80 light:bg-white/90 backdrop-blur-xl border-b border-white/5 dark:border-white/5 light:border-gray-200">
           <div className="flex items-center justify-between px-4 lg:px-6 h-16">
             {/* Mobile menu button */}
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 text-gray-400 hover:text-white"
+              className="lg:hidden p-2 text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900"
             >
               <Menu className="w-6 h-6" />
             </button>
 
             {/* Breadcrumb / Title */}
             <div className="hidden lg:block">
-              <h1 className="text-lg font-semibold text-white">
+              <h1 className="text-lg font-semibold text-white dark:text-white light:text-gray-900">
                 {navItems.find((item) => item.href === pathname)?.title ||
                   secondaryNavItems.find((item) => item.href === pathname)?.title ||
                   "Dashboard"}
@@ -283,9 +284,12 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
             </div>
 
             {/* Right side */}
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              {/* Animated Theme Toggler */}
+              <AnimatedThemeToggler />
+
               {/* Notifications */}
-              <button className="relative p-2 text-gray-400 hover:text-white transition-colors">
+              <button className="relative p-2 text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 transition-colors">
                 <Bell className="w-5 h-5" />
                 <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full" />
               </button>
@@ -295,13 +299,13 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
                 <img
                   src={userPhoto || `https://api.dicebear.com/7.x/initials/svg?seed=${userEmail}`}
                   alt="Profile"
-                  className="w-8 h-8 rounded-full object-cover border border-white/10"
+                  className="w-8 h-8 rounded-full object-cover border border-white/10 dark:border-white/10 light:border-gray-300"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src =
                       "https://api.dicebear.com/7.x/initials/svg?seed=" + userEmail;
                   }}
                 />
-                <span className="hidden md:block text-sm text-gray-300">
+                <span className="hidden md:block text-sm text-gray-300 dark:text-gray-300 light:text-gray-700">
                   {userEmail}
                 </span>
               </div>
@@ -310,7 +314,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
         </header>
 
         {/* Page Content */}
-        <main className="p-4 lg:p-6">{children}</main>
+        <main className="p-4 lg:p-6 bg-chitti-dark dark:bg-chitti-dark light:bg-gray-50">{children}</main>
       </div>
     </div>
   );

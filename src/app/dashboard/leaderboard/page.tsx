@@ -37,7 +37,7 @@ export default function LeaderboardPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
-          className="text-3xl font-bold text-white mb-3"
+          className="text-3xl font-bold text-white dark:text-white light:text-gray-900 mb-3"
         >
           Coming Soon
         </motion.h1>

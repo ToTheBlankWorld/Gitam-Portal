@@ -71,12 +71,12 @@ export function AttendanceCard() {
             <Calendar className="w-5 h-5 text-blue-400" />
           </div>
           <div>
-            <h3 className="font-semibold text-white">Attendance Overview</h3>
+            <h3 className="font-semibold text-white dark:text-white light:text-gray-900">Attendance Overview</h3>
             <p className="text-sm text-gray-400">Track your attendance</p>
           </div>
         </div>
         <Link href="/dashboard/attendance">
-          <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white">
+          <Button variant="ghost" size="sm" className="text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900">
             View All
             <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
@@ -128,7 +128,7 @@ export function AttendanceCard() {
             >
               <div className="flex items-center justify-between mb-1">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-white truncate">
+                  <p className="text-sm font-medium text-white dark:text-white light:text-gray-900 truncate">
                     {course.name}
                   </p>
                   <p className="text-xs text-gray-500">{course.code}</p>

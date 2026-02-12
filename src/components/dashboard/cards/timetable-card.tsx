@@ -161,8 +161,8 @@ export function TimetableCard() {
             <Clock className="w-5 h-5 text-blue-500" />
           </div>
           <div>
-            <h3 className="font-semibold text-white">Today&apos;s Timetable</h3>
-            <p className="text-sm text-gray-400">
+            <h3 className="font-semibold text-white dark:text-white light:text-gray-900">Today's Timetable</h3>
+            <p className="text-sm text-gray-400 dark:text-gray-400 light:text-gray-600">
               {currentTime.toLocaleDateString("en-IN", {
                 weekday: "long",
                 day: "numeric",
@@ -172,7 +172,7 @@ export function TimetableCard() {
           </div>
         </div>
         <Link href="/dashboard/timetable">
-          <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white">
+          <Button variant="ghost" size="sm" className="text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900">
             Full Schedule
             <ChevronRight className="w-4 h-4 ml-1" />
           </Button>
@@ -204,10 +204,10 @@ export function TimetableCard() {
                 >
                   {/* Time */}
                   <div className="w-16 flex-shrink-0 text-right">
-                    <p className="text-sm font-medium text-white">
+                    <p className="text-sm font-medium text-white dark:text-white light:text-gray-900">
                       {slot.time.split(/to|-/)[0].trim()}
                     </p>
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-gray-500 dark:text-gray-500 light:text-gray-400">
                       {slot.time.split(/to|-/)[1]?.trim() || ""}
                     </p>
                   </div>
@@ -233,15 +233,15 @@ export function TimetableCard() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-white truncate">
+                        <p className="text-sm font-medium text-white dark:text-white light:text-gray-900 truncate">
                           {slot.courseName || slot.courseCode}
                         </p>
-                        <p className="text-xs text-gray-400">{slot.courseCode}</p>
+                        <p className="text-xs text-gray-400 dark:text-gray-400 light:text-gray-600\">{slot.courseCode}</p>
                       </div>
                       {getStatusBadge(status)}
                     </div>
 
-                    <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
+                    <div className="flex items-center gap-4 mt-2 text-xs text-gray-500 dark:text-gray-500 light:text-gray-400">
                       {slot.faculty && (
                         <span className="flex items-center gap-1">
                           <User className="w-3 h-3" />

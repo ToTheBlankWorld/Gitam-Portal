@@ -60,7 +60,7 @@ const quickActions = [
 export function QuickActionsCard() {
   return (
     <div className="glass rounded-xl p-6">
-      <h3 className="font-semibold text-white mb-4">Quick Actions</h3>
+      <h3 className="font-semibold text-white dark:text-white light:text-gray-900 mb-4">Quick Actions</h3>
 
       <div className="grid grid-cols-3 gap-3">
         {quickActions.map((action, index) => (
@@ -86,7 +86,7 @@ export function QuickActionsCard() {
               >
                 <action.icon className={cn("w-5 h-5", action.color)} />
               </div>
-              <span className="text-xs text-center text-gray-400 group-hover:text-white transition-colors">
+              <span className="text-xs text-center text-gray-400 dark:text-gray-400 light:text-gray-600 group-hover:text-white dark:group-hover:text-white light:group-hover:text-gray-900 transition-colors\">
                 {action.title}
               </span>
             </Link>

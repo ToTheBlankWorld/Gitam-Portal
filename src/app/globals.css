@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+/* View Transition API styles for theme switching */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 @layer base {
   :root {
     --background: 0 0% 7%;
@@ -30,11 +37,33 @@
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
   }
+
+  html.light {
+    --background: 0 0% 98%;
+    --foreground: 0 0% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 8%;
+    --primary: 217 91% 60%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 0 0% 92%;
+    --secondary-foreground: 0 0% 8%;
+    --muted: 0 0% 80%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 217 91% 60%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 88%;
+    --input: 0 0% 92%;
+    --ring: 217 91% 60%;
+  }
 }
 
 @layer base {
   * {
-    @apply border-border;
+    @apply border-border cursor-none;
   }
   
   body {
@@ -66,13 +95,25 @@
   .glass {
     @apply bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl;
   }
+
+  html.light .glass {
+    @apply bg-black/5 border-black/10;
+  }
   
   .glass-card {
     @apply bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl;
   }
+
+  html.light .glass-card {
+    @apply bg-black/5 border-black/10;
+  }
   
   .glass-dark {
     @apply bg-black/20 backdrop-blur-xl border border-white/5 rounded-xl;
+  }
+
+  html.light .glass-dark {
+    @apply bg-white/80 border-black/10;
   }
   
   /* CHITTI Yellow glow effect */
@@ -162,12 +203,20 @@
     @apply glass rounded-xl p-6 transition-all duration-300;
     @apply hover:bg-white/10;
   }
+
+  html.light .stat-card:hover {
+    @apply hover:bg-black/10;
+  }
   
   /* Loading skeleton */
   .skeleton {
     @apply bg-gradient-to-r from-chitti-dark-lighter via-chitti-dark-light to-chitti-dark-lighter;
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
+  }
+
+  html.light .skeleton {
+    @apply bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200;
   }
   
   @keyframes shimmer {
@@ -234,6 +283,47 @@
 /* CHITTI Logo animation */
 .chitti-logo {
   animation: float 3s ease-in-out infinite;
+}
+
+/* Light mode adjustments */
+html.light {
+  color-scheme: light;
+}
+
+html.light aside {
+  @apply bg-gray-50 border-gray-200;
+}
+
+html.light header {
+  @apply bg-white/90 border-gray-200;
+}
+
+html.light .text-gray-400 {
+  @apply text-gray-600;
+}
+
+html.light .text-gray-300 {
+  @apply text-gray-700;
+}
+
+html.light .border-white\/5 {
+  @apply border-gray-200;
+}
+
+html.light .bg-white\/5 {
+  @apply bg-gray-100;
+}
+
+/* SVG lines visibility in light mode */
+html.light svg {
+  opacity: 0.4;
+}
+
+/* Light mode background conversions */
+html.light {
+  --chitti-dark: #ffffff;
+  --chitti-dark-light: #f3f4f6;
+  --chitti-dark-lighter: #e5e7eb;
 }
 
 /* Page transition */

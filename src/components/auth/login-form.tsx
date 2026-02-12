@@ -407,7 +407,7 @@ export function LoginForm() {
         >
           <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-8 shadow-2xl border border-white/20 flex flex-col items-center justify-center gap-4 min-h-[300px]">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-400"></div>
-            <p className="text-gray-300 text-center">Redirecting...</p>
+            <p className="text-gray-300 dark:text-gray-300 light:text-gray-700 text-center">Redirecting...</p>
           </div>
         </motion.div>
       ) : (
@@ -490,7 +490,7 @@ export function LoginForm() {
 
             {/* Registration Number */}
             <div className="space-y-2">
-              <Label htmlFor="regdno" className="text-gray-300 text-sm">
+              <Label htmlFor="regdno" className="text-gray-300 dark:text-gray-300 light:text-gray-700 text-sm">
                 Registration Number
               </Label>
               <Input
@@ -499,7 +499,7 @@ export function LoginForm() {
                 inputMode="numeric"
                 placeholder="e.g., 2021012345"
                 className={cn(
-                  "bg-white/5 border-white/10 text-white placeholder:text-gray-500 h-11",
+                  "bg-white/5 dark:bg-white/5 light:bg-gray-100 border-white/10 dark:border-white/10 light:border-gray-200 text-white dark:text-white light:text-gray-900 placeholder:text-gray-500 dark:placeholder:text-gray-500 light:placeholder:text-gray-400 h-11",
                   "focus:border-[#F7AD19] focus:ring-[#F7AD19]/20",
                   errors.regdno && "border-red-500"
                 )}
@@ -520,7 +520,7 @@ export function LoginForm() {
               disabled={isLoading}
               className={cn(
                 "w-full h-11 font-semibold mt-2",
-                "bg-blue-500 hover:bg-blue-600 text-white",
+                "bg-blue-500 dark:bg-blue-500 light:bg-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600 light:hover:bg-blue-700 text-white dark:text-white light:text-white",
                 loginStatus === "success" && "bg-green-500 hover:bg-green-600"
               )}
             >
@@ -563,7 +563,7 @@ export function LoginForm() {
                 setStep("google-signin");
                 setUserEmail("");
               }}
-              className="w-full text-sm text-gray-400 hover:text-gray-300 py-2"
+              className="w-full text-sm text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-gray-300 dark:hover:text-gray-300 light:hover:text-gray-700 py-2"
             >
               Sign out
             </button>

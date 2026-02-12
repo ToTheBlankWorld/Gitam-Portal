@@ -167,7 +167,7 @@ export default function AttendancePage() {
       {/* Header */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Attendance Tracker</h1>
+          <h1 className="text-2xl font-bold text-white dark:text-white light:text-gray-900">Attendance Tracker</h1>
           <p className="text-gray-400 mt-1">
             Monitor and predict your attendance across all courses
           </p>
@@ -318,11 +318,11 @@ export default function AttendancePage() {
                           </span>
                         )}
                       </div>
-                      <h3 className="text-lg font-semibold text-white mt-2">
+                      <h3 className="text-lg font-semibold text-white dark:text-white light:text-gray-900 mt-2">
                         {course.name}
                       </h3>
                       {course.faculty && (
-                        <p className="text-sm text-gray-500">{course.faculty}</p>
+                        <p className="text-sm text-gray-500 dark:text-gray-500 light:text-gray-400\">{course.faculty}</p>
                       )}
                     </div>
 
@@ -376,10 +376,10 @@ export default function AttendancePage() {
                   >
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                       <div>
-                        <h3 className="text-lg font-semibold text-white">
+                        <h3 className="text-lg font-semibold text-white dark:text-white light:text-gray-900">
                           {course.name}
                         </h3>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-sm text-gray-500 dark:text-gray-500 light:text-gray-400">
                           {course.code}
                         </p>
                       </div>
@@ -446,10 +446,10 @@ export default function AttendancePage() {
                       {course.percentage}%
                     </span>
                   </div>
-                  <h3 className="font-semibold text-white">{course.name}</h3>
-                  <p className="text-sm text-gray-500 mt-1">{course.faculty}</p>
+                  <h3 className="font-semibold text-white dark:text-white light:text-gray-900">{course.name}</h3>
+                  <p className="text-sm text-gray-500 dark:text-gray-500 light:text-gray-400 mt-1">{course.faculty}</p>
                   <div className="mt-4 flex items-center justify-between text-sm">
-                    <span className="text-gray-400">
+                    <span className="text-gray-400 dark:text-gray-400 light:text-gray-600">
                       {course.present}/{course.total} classes
                     </span>
                     {course.percentage === 100 && (
@@ -465,7 +465,7 @@ export default function AttendancePage() {
           <div className="glass rounded-xl p-6">
             <div className="flex items-center gap-3 mb-6">
               <Calculator className="w-6 h-6 text-chitti-yellow" />
-              <h3 className="text-xl font-semibold text-white">
+              <h3 className="text-xl font-semibold text-white dark:text-white light:text-gray-900\">
                 What-If Calculator
               </h3>
             </div>

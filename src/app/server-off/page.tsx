@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { AlertTriangle, RefreshCw, LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -62,9 +63,14 @@ export default function ServerOffPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black flex items-center justify-center px-4">
+    <div className="min-h-screen bg-black dark:bg-black light:bg-white flex items-center justify-center px-4">
+      {/* Theme Toggle */}
+      <div className="absolute top-4 right-4 z-50">
+        <AnimatedThemeToggler />
+      </div>
+
       <div className="w-full max-w-md">
-        <div className="rounded-xl border border-white/10 bg-chitti-dark-light p-8 space-y-6 text-center">
+        <div className="rounded-xl border border-white/10 dark:border-white/10 light:border-gray-300 bg-chitti-dark-light dark:bg-chitti-dark-light light:bg-gray-100 p-8 space-y-6 text-center">
           {/* Icon */}
           <div className="flex justify-center">
             <div className="p-4 bg-red-500/20 rounded-full">
@@ -74,19 +80,19 @@ export default function ServerOffPage() {
 
           {/* Title */}
           <div className="space-y-2">
-            <h1 className="text-3xl font-bold text-white">Server Maintenance</h1>
-            <p className="text-gray-400">
+            <h1 className="text-3xl font-bold text-white dark:text-white light:text-gray-900">Server Maintenance</h1>
+            <p className="text-gray-400 dark:text-gray-400 light:text-gray-600">
               The server has been temporarily turned off.
             </p>
           </div>
 
           {/* Message */}
-          <div className="p-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
-            <p className="text-sm text-yellow-200">
+          <div className="p-4 bg-yellow-500/10 dark:bg-yellow-500/10 light:bg-yellow-100 border border-yellow-500/30 dark:border-yellow-500/30 light:border-yellow-300 rounded-lg">
+            <p className="text-sm text-yellow-200 dark:text-yellow-200 light:text-yellow-800">
               {offlineMessage}
             </p>
-            <p className="text-xs text-gray-400 mt-3 pt-3 border-t border-yellow-500/20">
-              Turned off by <span className="text-yellow-200 font-semibold">Owner</span>
+            <p className="text-xs text-gray-400 dark:text-gray-400 light:text-gray-600 mt-3 pt-3 border-t border-yellow-500/20 dark:border-yellow-500/20 light:border-yellow-300">
+              Turned off by <span className="text-yellow-200 dark:text-yellow-200 light:text-yellow-800 font-semibold">Owner</span>
             </p>
           </div>
 
@@ -109,7 +115,7 @@ export default function ServerOffPage() {
             </Button>
           </div>
 
-          <p className="text-xs text-gray-500">
+          <p className="text-xs text-gray-500 dark:text-gray-500 light:text-gray-600">
             Page will automatically refresh when server is back online
           </p>
         </div>

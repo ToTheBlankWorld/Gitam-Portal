@@ -68,15 +68,15 @@ export function NotificationsCard() {
           <div className="relative p-2 bg-red-500/10 rounded-lg">
             <Bell className="w-5 h-5 text-red-500" />
             {notices.length > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center">
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 text-white dark:text-white light:text-white text-xs font-bold rounded-full flex items-center justify-center">
                 {notices.length}
               </span>
             )}
           </div>
-          <h3 className="font-semibold text-white">Notices</h3>
+          <h3 className="font-semibold text-white dark:text-white light:text-gray-900">Notices</h3>
         </div>
         <Link href="/dashboard/notices">
-          <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white">
+          <Button variant="ghost" size="sm" className="text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900">
             <ChevronRight className="w-4 h-4" />
           </Button>
         </Link>
@@ -100,13 +100,13 @@ export function NotificationsCard() {
                   <Megaphone className="w-4 h-4 text-blue-400" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-medium text-white text-sm truncate">
+                  <p className="font-medium text-white dark:text-white light:text-gray-900 text-sm truncate">
                     {notice.title}
                   </p>
-                  <p className="text-xs text-gray-400 mt-0.5 line-clamp-2">
+                  <p className="text-xs text-gray-400 dark:text-gray-400 light:text-gray-600 mt-0.5 line-clamp-2">
                     {notice.content}
                   </p>
-                  <p className="text-xs text-gray-500 mt-1">
+                  <p className="text-xs text-gray-500 dark:text-gray-500 light:text-gray-400 mt-1">
                     {formatDate(notice.date)}
                   </p>
                 </div>
@@ -114,7 +114,7 @@ export function NotificationsCard() {
             </motion.div>
           ))
         ) : (
-          <div className="text-center py-6 text-gray-400">
+          <div className="text-center py-6 text-gray-400 dark:text-gray-400 light:text-gray-600">
             <Bell className="w-10 h-10 mx-auto mb-2 opacity-50" />
             <p className="text-sm">No notices available</p>
           </div>
@@ -126,7 +126,7 @@ export function NotificationsCard() {
         <Link href="/dashboard/notices">
           <Button
             variant="ghost"
-            className="w-full mt-4 text-gray-400 hover:text-white hover:bg-white/5"
+            className="w-full mt-4 text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 hover:bg-white/5 dark:hover:bg-white/5 light:hover:bg-gray-100"
           >
             View All Notices
             <ChevronRight className="w-4 h-4 ml-1" />

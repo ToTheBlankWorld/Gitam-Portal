@@ -129,7 +129,7 @@ export default function UserManagementPage() {
           placeholder="Search by email..."
           value={searchEmail}
           onChange={(e) => setSearchEmail(e.target.value)}
-          className="w-full px-4 py-2 bg-white/10 border border-white/20 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-blue-500"
+          className="w-full px-4 py-2 bg-white/10 dark:bg-white/10 light:bg-gray-200 border border-white/20 dark:border-white/20 light:border-gray-300 rounded-lg text-white dark:text-white light:text-gray-900 placeholder-gray-500 dark:placeholder-gray-500 light:placeholder-gray-400 focus:outline-none focus:border-blue-500"
         />
       </motion.div>
 
@@ -144,13 +144,13 @@ export default function UserManagementPage() {
           <table className="w-full">
             <thead>
               <tr className="border-b border-white/10">
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Email</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Full Name</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Role</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Status</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Logins</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Joined</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300">Actions</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Email</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Full Name</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Role</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Status</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Logins</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Joined</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -180,7 +180,7 @@ export default function UserManagementPage() {
 
                   {/* Full Name */}
                   <td className="px-6 py-4">
-                    <span className="text-sm text-gray-300">{user.full_name || "-"}</span>
+                    <span className="text-sm text-gray-300 dark:text-gray-300 light:text-gray-700">{user.full_name || "-"}</span>
                   </td>
 
                   {/* Role */}

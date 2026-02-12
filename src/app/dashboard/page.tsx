@@ -288,7 +288,7 @@ export default function DashboardPage() {
               )}
             </div>
             <div className="mt-2 sm:mt-3">
-              <p className="text-xl sm:text-2xl font-bold text-white">{stat.value}</p>
+              <p className="text-xl sm:text-2xl font-bold text-white dark:text-white light:text-gray-900">{stat.value}</p>
               <p className="text-xs sm:text-sm text-gray-400">{stat.title}</p>
             </div>
           </motion.div>

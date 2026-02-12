@@ -68,10 +68,10 @@ export function ResultsCard() {
           <div className="p-2 bg-green-500/10 rounded-lg">
             <GraduationCap className="w-5 h-5 text-green-500" />
           </div>
-          <h3 className="font-semibold text-white">Results</h3>
+          <h3 className="font-semibold text-white dark:text-white light:text-gray-900">Results</h3>
         </div>
         <Link href="/dashboard/results">
-          <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white">
+          <Button variant="ghost" size="sm" className="text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900">
             <ChevronRight className="w-4 h-4" />
           </Button>
         </Link>
@@ -80,7 +80,7 @@ export function ResultsCard() {
       {/* CGPA Display */}
       <div className="text-center mb-6">
         <div className="inline-flex items-center gap-2">
-          <span className="text-4xl font-bold text-white">
+          <span className="text-4xl font-bold text-white dark:text-white light:text-gray-900">
             {cgpa > 0 ? cgpa.toFixed(2) : "--"}
           </span>
           {trend !== 0 && (
@@ -147,8 +147,8 @@ export function ResultsCard() {
       {/* Stats */}
       <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-white/10">
         <div>
-          <p className="text-xs text-gray-400">Latest SGPA</p>
-          <p className="text-lg font-semibold text-white">
+          <p className="text-xs text-gray-400 dark:text-gray-400 light:text-gray-600">Latest SGPA</p>
+          <p className="text-lg font-semibold text-white dark:text-white light:text-gray-900">
             {latestSgpa > 0 ? latestSgpa.toFixed(2) : "--"}
           </p>
         </div>
