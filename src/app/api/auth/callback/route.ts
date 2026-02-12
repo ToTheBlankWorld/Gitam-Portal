@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
     
     const { data: userRecord, error: userFetchError } = await supabase
       .from("users")
-      .select("id, email, role, is_banned, login_count")
+      .select("id, email, role, is_banned, login_count, first_login")
       .eq("email", email)
       .single();
 
@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
           last_login: new Date().toISOString(),
           login_count: 1,
         })
-        .select("id, email, role, is_banned")
+        .select("id, email, role, is_banned, first_login, last_login, login_count")
         .single();
 
       if (insertError) {
@@ -92,12 +92,20 @@ export async function POST(request: NextRequest) {
       isBanned = userRecord.is_banned || false;
 
       // Update last_login and increment login_count
+      const updateData: any = {
+        last_login: new Date().toISOString(),
+        login_count: (userRecord as any).login_count ? (userRecord as any).login_count + 1 : 1,
+      };
+
+      // If first_login is not set, set it now
+      if (!(userRecord as any).first_login) {
+        updateData.first_login = new Date().toISOString();
+        console.log("[Auth Callback] Setting first_login for existing user:", email);
+      }
+
       const { error: updateError } = await supabase
         .from("users")
-        .update({
-          last_login: new Date().toISOString(),
-          login_count: (userRecord as any).login_count ? (userRecord as any).login_count + 1 : 1,
-        })
+        .update(updateData)
         .eq("email", email);
 
       if (updateError) {
