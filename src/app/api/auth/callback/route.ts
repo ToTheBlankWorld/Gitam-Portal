@@ -51,12 +51,40 @@ export async function POST(request: NextRequest) {
       .eq("email", email)
       .single();
 
-    if (userFetchError) {
+    if (userFetchError && userFetchError.code !== "PGRST116") {
       console.error("[Auth Callback] Error fetching user from users table:", userFetchError.message);
     }
 
-    const userRole = userRecord?.role || "user";
-    const isBanned = userRecord?.is_banned || false;
+    let userRole = userRecord?.role || "user";
+    let isBanned = userRecord?.is_banned || false;
+
+    // If user doesn't exist in users table, create a new record
+    if (!userRecord) {
+      console.log("[Auth Callback] New user detected, creating entry in users table:", email);
+      
+      const { data: newUser, error: insertError } = await supabase
+        .from("users")
+        .insert([
+          {
+            email: email,
+            full_name: fullName || null,
+            role: "user", // Default role for new users
+            is_banned: false,
+            registration_number: regdno || null,
+          },
+        ])
+        .select()
+        .single();
+
+      if (insertError) {
+        console.error("[Auth Callback] Error creating new user:", insertError.message);
+        // Continue anyway, use defaults
+      } else {
+        console.log("[Auth Callback] New user created successfully:", email);
+        userRole = newUser?.role || "user";
+        isBanned = newUser?.is_banned || false;
+      }
+    }
 
     console.log("[Auth Callback] User role found:", userRole, "| is_banned:", isBanned);
 
