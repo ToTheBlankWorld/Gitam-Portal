@@ -24,6 +24,7 @@ import {
   Heart,
   Shield,
   Edit3,
+  MessageCircle,
 } from "lucide-react";
 import { GitamRepoLogo } from "@/components/brand/chitti-logo";
 import { Button } from "@/components/ui/button";
@@ -83,6 +84,11 @@ const navItems: NavItem[] = [
     title: "Student Profile",
     href: "/dashboard/profile",
     icon: Users,
+  },
+  {
+    title: "SMS History",
+    href: "/dashboard/sms-history",
+    icon: MessageCircle,
   },
 ];
 

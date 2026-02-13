@@ -270,3 +270,51 @@ export function getTotalFeesPaid(fees: FeesResponse | null): number {
   const others = fees.others?.reduce((sum, t) => sum + (parseInt(t.total_fare) || 0), 0) || 0;
   return tuition + hostel + evaluation + others;
 }
+
+// =============================================================================
+// SMS History - Fetch from sms-history edge function
+// =============================================================================
+
+export interface SMSMessage {
+  date_and_time: string;
+  sms_description: string;
+}
+
+export async function getSMSHistory(regdno: string, semester: number): Promise<SMSMessage[]> {
+  try {
+    const url = `https://iablqyjyerpumszenbqa.supabase.co/functions/v1/quick-endpoint?regno=${encodeURIComponent(regdno)}&semester=${semester}`;
+    
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      console.error(`[SMS History] HTTP ${response.status}`);
+      return [];
+    }
+
+    const data = await response.json();
+
+    if (data.success && Array.isArray(data.data)) {
+      // Sort by date (newest first)
+      return data.data.sort((a: SMSMessage, b: SMSMessage) => {
+        try {
+          return new Date(b.date_and_time).getTime() - new Date(a.date_and_time).getTime();
+        } catch {
+          return 0;
+        }
+      });
+    }
+
+    return [];
+  } catch (error) {
+    console.error("[SMS History] Error:", error);
+    return [];
+  }
+}
+
+
