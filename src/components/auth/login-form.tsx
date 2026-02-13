@@ -100,11 +100,10 @@ export function LoginForm() {
       // Step 1: Always start with account picker
       console.log("[LoginForm] Starting OAuth with account picker...");
       
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${appUrl}/auth/callback`,
+          redirectTo: `${window.location.origin}/auth/callback`,
           queryParams: {
             access_type: "offline",
             // Always use select_account first to show account picker
@@ -127,7 +126,6 @@ export function LoginForm() {
       setIsLoading(false);
     }
   };
-
 
   // Check if user is authenticated with Google
   useEffect(() => {
@@ -456,8 +454,6 @@ export function LoginForm() {
             exit={{ opacity: 0 }}
             className="space-y-4"
           >
-            {/* Sign In Method Tabs */}
-            {/* Google Sign In Button */}
             <Button
               onClick={handleGoogleSignIn}
               disabled={isLoading}
