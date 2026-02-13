@@ -66,10 +66,11 @@ function QRLoginContent() {
   const handleGoogleSignIn = async () => {
     setStep("signing");
     try {
+      const appUrl = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/qr-callback?session=${sessionId}`,
+          redirectTo: `${appUrl}/auth/qr-callback?session=${sessionId}`,
           queryParams: {
             access_type: "offline",
             prompt: "select_account",
