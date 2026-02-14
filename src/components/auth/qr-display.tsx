@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Loader2, Copy, CheckCircle2 } from "lucide-react";
-import QRCode from "qrcode.react";
+import QRCodeStyling from "qr-code-styling";
 import { useToast } from "@/hooks/use-toast";
 
 interface QRDisplayProps {
@@ -16,6 +16,7 @@ export function QRDisplay({ onAuthSuccess, onError }: QRDisplayProps) {
   const [isLoading, setIsLoading] = useState(true);
   const [isPolling, setIsPolling] = useState(false);
   const [copied, setCopied] = useState(false);
+  const qrRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
 
   // Generate QR token on mount
@@ -46,6 +47,50 @@ export function QRDisplay({ onAuthSuccess, onError }: QRDisplayProps) {
     generateQRToken();
   }, [onError]);
 
+  // Render QR code when payload is ready
+  useEffect(() => {
+    if (!qrPayload || !qrRef.current) return;
+
+    try {
+      const qrCode = new QRCodeStyling({
+        width: 280,
+        height: 280,
+        type: "canvas",
+        data: qrPayload,
+        margin: 10,
+        qrOptions: {
+          typeNumber: 0,
+          mode: "Byte",
+          errorCorrectionLevel: "H",
+        },
+        dotsOptions: {
+          type: "dots",
+          color: "#3b82f6",
+        },
+        cornersSquareOptions: {
+          type: "square",
+          color: "#1e40af",
+        },
+        cornersDotOptions: {
+          type: "dot",
+          color: "#1e40af",
+        },
+        backgroundOptions: {
+          color: "#ffffff",
+        },
+      });
+
+      // Clear previous content
+      if (qrRef.current.hasChildNodes()) {
+        qrRef.current.innerHTML = "";
+      }
+
+      qrCode.append(qrRef.current);
+    } catch (error) {
+      console.error("[QRDisplay] QR rendering error:", error);
+    }
+  }, [qrPayload]);
+
   const pollForCompletion = async (qrToken: string) => {
     const pollInterval = setInterval(async () => {
       try {
@@ -64,7 +109,7 @@ export function QRDisplay({ onAuthSuccess, onError }: QRDisplayProps) {
       } catch (error) {
         console.error("[QRDisplay] Poll error:", error);
       }
-    }, 1000); // Poll every second
+    }, 1000);
 
     // Stop polling after 10 minutes
     setTimeout(() => {
@@ -99,52 +144,49 @@ export function QRDisplay({ onAuthSuccess, onError }: QRDisplayProps) {
   }
 
   return (
-    <div className="space-y-4">
-      {/* QR Code Display */}
+    <div className="space-y-6">
+      {/* QR Code Container */}
       <div className="flex justify-center">
-        <div className="bg-white p-4 rounded-lg">
-          {qrPayload && (
-            <QRCode
-              value={qrPayload}
-              size={256}
-              level="H"
-              includeMargin={true}
-            />
-          )}
+        <div className="bg-white p-4 rounded-lg shadow-lg">
+          <div ref={qrRef} className="w-72 h-72 flex items-center justify-center" />
         </div>
       </div>
 
       {/* Token Display */}
-      <div className="flex items-center justify-between bg-white/5 p-3 rounded-lg">
-        <code className="text-sm font-mono text-gray-300">{token}</code>
-        <button
-          onClick={copyToken}
-          className="ml-2 p-2 hover:bg-white/10 rounded transition-colors"
-          title="Copy token"
-        >
-          {copied ? (
-            <CheckCircle2 className="w-4 h-4 text-green-400" />
-          ) : (
-            <Copy className="w-4 h-4 text-gray-400" />
-          )}
-        </button>
-      </div>
-
-      {/* Instructions */}
-      <div className="text-center space-y-2">
-        <p className="text-sm text-gray-300">
-          Scan this QR code with your phone or visit:
-        </p>
-        <p className="text-xs text-gray-500 break-all">{qrPayload}</p>
-      </div>
-
-      {/* Polling Status */}
-      {isPolling && (
-        <div className="flex items-center justify-center gap-2 text-sm text-blue-400">
-          <div className="w-2 h-2 bg-blue-400 rounded-full animate-pulse" />
-          Waiting for mobile authorization...
+      <div className="bg-[#2a2a2a] rounded-lg p-4 w-full">
+        <p className="text-xs text-gray-500 mb-2">Token</p>
+        <div className="flex items-center gap-2">
+          <code className="flex-1 bg-black px-3 py-2 rounded text-xs text-green-400 font-mono break-all">
+            {token}
+          </code>
+          <button
+            onClick={copyToken}
+            className="p-2 hover:bg-[#3a3a3a] rounded transition-colors"
+            title="Copy token"
+          >
+            {copied ? (
+              <CheckCircle2 className="w-4 h-4 text-green-400" />
+            ) : (
+              <Copy className="w-4 h-4 text-gray-400" />
+            )}
+          </button>
         </div>
-      )}
+      </div>
+
+      {/* Status */}
+      <div className="text-center">
+        {isPolling && (
+          <div className="flex items-center justify-center gap-2 text-blue-400 text-sm">
+            <Loader2 className="w-4 h-4 animate-spin" />
+            <span>Waiting for phone authentication...</span>
+          </div>
+        )}
+        {!isPolling && (
+          <p className="text-xs text-gray-500">
+            Scan this QR code with your phone to sign in
+          </p>
+        )}
+      </div>
     </div>
   );
 }
