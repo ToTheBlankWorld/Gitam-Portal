@@ -45,11 +45,18 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate QR payload URL (mobile will scan this)
-    // Use request headers to get the actual app URL
-    const headersList = await headers();
-    const host = headersList.get("x-forwarded-host") || headersList.get("host") || "localhost:3000";
-    const protocol = headersList.get("x-forwarded-proto") || "https";
-    const appUrl = `${protocol}://${host}`;
+    // Priority: NEXT_PUBLIC_APP_URL > x-forwarded headers > Host header
+    let appUrl: string;
+    
+    if (process.env.NEXT_PUBLIC_APP_URL) {
+      appUrl = process.env.NEXT_PUBLIC_APP_URL;
+    } else {
+      const headersList = await headers();
+      const host = headersList.get("x-forwarded-host") || headersList.get("host") || "localhost:3000";
+      const protocol = headersList.get("x-forwarded-proto") || "http";
+      appUrl = `${protocol}://${host}`;
+    }
+    
     const qrPayload = `${appUrl}/auth/qr-login?token=${token}`;
 
     console.log("[QR Generate] Token created successfully:", {
