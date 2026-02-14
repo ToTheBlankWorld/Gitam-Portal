@@ -35,8 +35,11 @@ function QRLoginContent() {
       // Always use the current origin since mobile is already on the app
       const redirectUrl = `${window.location.origin}/api/auth/qr-callback?token=${token}`;
 
-      console.log("[QRLogin] Starting Google OAuth with redirect:", redirectUrl);
-      console.log("[QRLogin] Current origin:", window.location.origin);
+      console.log("[QRLogin] Starting Google OAuth");
+      console.log("[QRLogin] window.location.href:", window.location.href);
+      console.log("[QRLogin] window.location.origin:", window.location.origin);
+      console.log("[QRLogin] Redirect URL:", redirectUrl);
+      console.log("[QRLogin] Token:", token);
 
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",

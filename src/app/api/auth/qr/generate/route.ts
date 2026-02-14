@@ -50,14 +50,17 @@ export async function POST(request: NextRequest) {
     
     if (process.env.NEXT_PUBLIC_APP_URL) {
       appUrl = process.env.NEXT_PUBLIC_APP_URL;
+      console.log("[QR Generate] Using NEXT_PUBLIC_APP_URL:", appUrl);
     } else {
       const headersList = await headers();
       const host = headersList.get("x-forwarded-host") || headersList.get("host") || "localhost:3000";
       const protocol = headersList.get("x-forwarded-proto") || "http";
       appUrl = `${protocol}://${host}`;
+      console.log("[QR Generate] Using request headers:", appUrl);
     }
     
     const qrPayload = `${appUrl}/auth/qr-login?token=${token}`;
+    console.log("[QR Generate] QR Payload:", qrPayload);
 
     console.log("[QR Generate] Token created successfully:", {
       token: token.substring(0, 8) + "...",
