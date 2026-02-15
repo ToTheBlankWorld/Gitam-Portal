@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
     let appUrl: string;
     
     if (process.env.NEXT_PUBLIC_APP_URL) {
-      appUrl = process.env.NEXT_PUBLIC_APP_URL;
+      appUrl = process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, ""); // Remove trailing slash
       console.log("[QR Generate] Using NEXT_PUBLIC_APP_URL:", appUrl);
     } else {
       const headersList = await headers();
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
     }
     
     const qrPayload = `${appUrl}/auth/qr-login?token=${token}`;
-    console.log("[QR Generate] QR Payload:", qrPayload);
+    console.log("[QR Generate] Final QR Payload URL:", qrPayload);
 
     console.log("[QR Generate] Token created successfully:", {
       token: token.substring(0, 8) + "...",

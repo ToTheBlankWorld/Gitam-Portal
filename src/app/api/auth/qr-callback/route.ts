@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient } from "@/lib/supabase/server";import { headers } from "next/headers";
 
 /**
  * GET /api/auth/qr-callback
@@ -7,6 +7,15 @@ import { createClient } from "@/lib/supabase/server";
  * Exchanges the auth code for a session server-to-server
  */
 export async function GET(request: NextRequest) {
+  // Build base URL outside try-catch so it's available for error handling
+  const baseUrl = (() => {
+    if (process.env.NEXT_PUBLIC_APP_URL) {
+      return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
+    }
+    return request.nextUrl.origin;
+  })();
+  console.log("[QR API Callback] Using base URL:", baseUrl);
+
   try {
     const url = new URL(request.url);
     const code = url.searchParams.get("code");
@@ -24,21 +33,21 @@ export async function GET(request: NextRequest) {
 
     if (error) {
       console.error("[QR API Callback] OAuth error:", error, error_description);
-      const redirectUrl = new URL("/", process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
+      const redirectUrl = new URL("/", baseUrl);
       redirectUrl.searchParams.set("error", error);
       return NextResponse.redirect(redirectUrl);
     }
 
     if (!code) {
       console.error("[QR API Callback] No authorization code received");
-      const redirectUrl = new URL("/", process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
+      const redirectUrl = new URL("/", baseUrl);
       redirectUrl.searchParams.set("error", "no_code");
       return NextResponse.redirect(redirectUrl);
     }
 
     if (!token) {
       console.error("[QR API Callback] No QR token provided");
-      const redirectUrl = new URL("/", process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
+      const redirectUrl = new URL("/", baseUrl);
       redirectUrl.searchParams.set("error", "no_token");
       return NextResponse.redirect(redirectUrl);
     }
@@ -57,7 +66,7 @@ export async function GET(request: NextRequest) {
 
     if (exchangeError || !user) {
       console.error("[QR API Callback] Failed to exchange code:", exchangeError?.message);
-      const redirectUrl = new URL("/", process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
+      const redirectUrl = new URL("/", baseUrl);
       redirectUrl.searchParams.set("error", "code_exchange_failed");
       return NextResponse.redirect(redirectUrl);
     }
@@ -72,7 +81,7 @@ export async function GET(request: NextRequest) {
 
     if (!session) {
       console.error("[QR API Callback] No session after exchange:", sessionError?.message);
-      const redirectUrl = new URL("/", process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
+      const redirectUrl = new URL("/", baseUrl);
       redirectUrl.searchParams.set("error", "no_session");
       return NextResponse.redirect(redirectUrl);
     }
@@ -94,15 +103,12 @@ export async function GET(request: NextRequest) {
       const signoutSupabase = await createClient();
       await signoutSupabase.auth.signOut();
       
-      const redirectUrl = new URL("/", process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
+      const redirectUrl = new URL("/", baseUrl);
       redirectUrl.searchParams.set("error", "invalid_domain");
       return NextResponse.redirect(redirectUrl);
     }
 
     console.log("[QR API Callback] Valid GITAM user, completing QR auth...");
-
-    // Send session to desktop via complete endpoint
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin;
     const completeResponse = await fetch(
       `${baseUrl}/api/auth/qr/complete`,
       {
@@ -122,7 +128,7 @@ export async function GET(request: NextRequest) {
     if (!completeResponse.ok) {
       const errorText = await completeResponse.text();
       console.error("[QR API Callback] Failed to complete QR auth:", errorText);
-      const redirectUrl = new URL("/", process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
+      const redirectUrl = new URL("/", baseUrl);
       redirectUrl.searchParams.set("error", "qr_complete_failed");
       return NextResponse.redirect(redirectUrl);
     }
@@ -130,10 +136,12 @@ export async function GET(request: NextRequest) {
     console.log("[QR API Callback] QR auth completed successfully");
 
     // Create response to redirect to success page with session cookies
+    console.log("[QR API Callback] Redirecting to success page with baseUrl:", baseUrl);
     const redirectUrl = new URL(
       `/auth/qr-login?step=success&token=${token}`,
-      process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+      baseUrl
     );
+    console.log("[QR API Callback] Final redirect URL:", redirectUrl.toString());
 
     const response = NextResponse.redirect(redirectUrl);
 
@@ -143,7 +151,7 @@ export async function GET(request: NextRequest) {
     return response;
   } catch (error) {
     console.error("[QR API Callback] Unexpected error:", error);
-    const redirectUrl = new URL("/", process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000");
+    const redirectUrl = new URL("/", baseUrl);
     redirectUrl.searchParams.set("error", "callback_error");
     return NextResponse.redirect(redirectUrl);
   }
