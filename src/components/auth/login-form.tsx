@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, AlertCircle, CheckCircle2, Mail, QrCode } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,7 +15,6 @@ import { cn } from "@/lib/utils";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/client";
 import { LayoutTextFlip } from "@/components/ui/layout-text-flip";
-import { QRDisplay } from "@/components/auth/qr-display";
 
 const regnoSchema = z.object({
   regdno: z
@@ -27,8 +26,7 @@ const regnoSchema = z.object({
 type RegnoFormData = z.infer<typeof regnoSchema>;
 
 export function LoginForm() {
-  const [step, setStep] = useState<"google-signin" | "qr-signin" | "regdno">("google-signin");
-  const [signinMethod, setSigninMethod] = useState<"google" | "qr">("google");
+  const [step, setStep] = useState<"google-signin" | "regdno">("google-signin");
   const [isLoading, setIsLoading] = useState(false);
   const [loginStatus, setLoginStatus] = useState<"idle" | "success" | "error">("idle");
   const [userEmail, setUserEmail] = useState<string>("");
@@ -102,11 +100,10 @@ export function LoginForm() {
       // Step 1: Always start with account picker
       console.log("[LoginForm] Starting OAuth with account picker...");
       
-      const appUrl = process.env.NEXT_PUBLIC_APP_URL || window.location.origin;
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${appUrl}/auth/callback`,
+          redirectTo: `${window.location.origin}/auth/callback`,
           queryParams: {
             access_type: "offline",
             // Always use select_account first to show account picker
@@ -128,63 +125,6 @@ export function LoginForm() {
       });
       setIsLoading(false);
     }
-  };
-
-  const handleQRAuthSuccess = async (session: any, email: string) => {
-    console.log("[LoginForm] QR Auth Success for:", email);
-    try {
-      // Sign out any existing session
-      await supabase.auth.signOut();
-      await new Promise(resolve => setTimeout(resolve, 300));
-
-      // Set the session from QR
-      const { error: setSessionError } = await supabase.auth.setSession({
-        access_token: session.access_token,
-        refresh_token: session.refresh_token,
-      });
-
-      if (setSessionError) {
-        console.error("[LoginForm] Error setting session:", setSessionError);
-        toast({
-          title: "Login failed",
-          description: "Failed to establish login session",
-          variant: "destructive",
-        });
-        handleQRAuthError("Session setup failed");
-        return;
-      }
-
-      // Store user data
-      setUserEmail(email);
-      localStorage.setItem("userEmail", email);
-      if (session.user?.user_metadata?.avatar_url) {
-        localStorage.setItem("userPhoto", session.user.user_metadata.avatar_url);
-      }
-      if (session.user?.user_metadata?.full_name) {
-        localStorage.setItem("userFullName", session.user.user_metadata.full_name);
-      }
-
-      console.log("[LoginForm] Moving to registration number step");
-      setStep("regdno");
-    } catch (error) {
-      console.error("[LoginForm] QR Auth error:", error);
-      toast({
-        title: "Login failed",
-        description: error instanceof Error ? error.message : "Authentication failed",
-        variant: "destructive",
-      });
-      handleQRAuthError("Failed to complete authentication");
-    }
-  };
-
-  const handleQRAuthError = (error: string) => {
-    console.error("[LoginForm] QR Auth Error:", error);
-    setSigninMethod("google");
-    toast({
-      title: "QR Sign In failed",
-      description: error,
-      variant: "destructive",
-    });
   };
 
   // Check if user is authenticated with Google
@@ -505,83 +445,30 @@ export function LoginForm() {
           </p>
         </div>
 
-        {/* Step 1: Google/QR Sign In */}
+        {/* Step 1: Google Sign In */}
         {step === "google-signin" && (
           <motion.div
-            key="signin"
+            key="google"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="space-y-4"
           >
-            {/* Tab Selector */}
-            <div className="flex gap-2 bg-white/5 p-1 rounded-lg mb-4">
-              <button
-                onClick={() => setSigninMethod("google")}
-                className={cn(
-                  "flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all flex items-center justify-center gap-2",
-                  signinMethod === "google"
-                    ? "bg-white/20 text-white"
-                    : "text-gray-400 hover:text-white"
-                )}
-              >
-                <Mail className="w-4 h-4" />
-                Google
-              </button>
-              <button
-                onClick={() => setSigninMethod("qr")}
-                className={cn(
-                  "flex-1 py-2 px-3 rounded-md text-sm font-medium transition-all flex items-center justify-center gap-2",
-                  signinMethod === "qr"
-                    ? "bg-white/20 text-white"
-                    : "text-gray-400 hover:text-white"
-                )}
-              >
-                <QrCode className="w-4 h-4" />
-                QR Code
-              </button>
-            </div>
+            <Button
+              onClick={handleGoogleSignIn}
+              disabled={isLoading}
+              className={cn(
+                "w-full h-11 font-semibold flex items-center justify-center gap-2",
+                "bg-white text-black hover:bg-gray-100"
+              )}
+            >
+              <Mail className="w-4 h-4" />
+              {isLoading ? "Signing in..." : "Sign in with Google"}
+            </Button>
 
-            {/* Google Sign In Method */}
-            {signinMethod === "google" && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="space-y-4"
-              >
-                <Button
-                  onClick={handleGoogleSignIn}
-                  disabled={isLoading}
-                  className={cn(
-                    "w-full h-11 font-semibold flex items-center justify-center gap-2",
-                    "bg-white text-black hover:bg-gray-100"
-                  )}
-                >
-                  <Mail className="w-4 h-4" />
-                  {isLoading ? "Signing in..." : "Sign in with Google"}
-                </Button>
-
-                <p className="text-center text-[10px] text-gray-500 mt-4">
-                  We only accept @gitam.in and @student.gitam.edu email addresses
-                </p>
-              </motion.div>
-            )}
-
-            {/* QR Code Sign In Method */}
-            {signinMethod === "qr" && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                className="space-y-4"
-              >
-                <QRDisplay
-                  onAuthSuccess={handleQRAuthSuccess}
-                  onError={handleQRAuthError}
-                />
-              </motion.div>
-            )}
+            <p className="text-center text-[10px] text-gray-500 mt-4">
+              We only accept @gitam.in and @student.gitam.edu email addresses
+            </p>
           </motion.div>
         )}
 
