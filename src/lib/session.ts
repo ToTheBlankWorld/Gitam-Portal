@@ -32,7 +32,10 @@ export interface SessionData {
   userId: string;
   studentId: string;
   studentName: string;
-  gapiSessionId: string;
+  userEmail?: string;
+  email?: string;
+  role?: string;
+  gapiSessionId?: string;
   credentials?: string;
   expiresAt: number;
 }
@@ -103,6 +106,9 @@ export async function getFreshGapiSession(
   if (!credentials) {
     console.log("[Session] No credentials found, using stored session");
     // Fallback to stored session if no credentials
+    if (!session.gapiSessionId) {
+      throw new Error("No credentials and no stored GAPI session ID available");
+    }
     return { sessionId: session.gapiSessionId, needsUpdate: false };
   }
 
@@ -117,6 +123,9 @@ export async function getFreshGapiSession(
 
   console.log("[Session] Login failed, using stored session");
   // Fallback to stored session
+  if (!session.gapiSessionId) {
+    throw new Error("Login failed and no stored GAPI session ID available");
+  }
   return { sessionId: session.gapiSessionId, needsUpdate: false };
 }
 

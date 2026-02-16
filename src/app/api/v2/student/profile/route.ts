@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getProfile } from "@/lib/gitam/mobile-api";
 import { getSession } from "@/lib/session";
+import { logSearchHistoryServer } from "@/lib/search-history-server";
 
 export async function GET() {
   try {
@@ -21,12 +22,25 @@ export async function GET() {
     // getProfile now returns a single ProfileResponse or null
     const profile = await getProfile(regdno);
     
+    let profileName = profile?.name || session.studentName || "Student";
+
+    // Log the search in the background (don't block response)
+    const userEmail = (session.email || session.userEmail || "").toLowerCase();
+    if (userEmail && userEmail.includes("@")) {
+      console.log(`🔍 [Auto-Log] Logging search: ${regdno} by ${userEmail}`);
+      logSearchHistoryServer(userEmail, regdno, profileName).catch((err) => {
+        console.error("[API] Background logging error:", err);
+      });
+    } else {
+      console.warn(`⚠️  [Auto-Log] Email not found in session for ${regdno}`);
+    }
+    
     if (!profile) {
       return NextResponse.json({
         success: true,
         profile: {
           registrationNumber: regdno,
-          name: session.studentName || "Student",
+          name: profileName,
           photoUrl: `/api/student/photo?regdno=${regdno}`,
         },
       });

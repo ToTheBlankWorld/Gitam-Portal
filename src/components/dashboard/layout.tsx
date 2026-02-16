@@ -220,6 +220,18 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
 
           {/* Footer */}
           <div className="p-3 border-t border-white/5 dark:border-white/5 light:border-gray-200 space-y-2">
+            {(userRole === "admin" || userRole === "owner") && (
+              <Link
+                href="/admin"
+                className={cn(
+                  "flex items-center gap-3 px-3 py-2.5 rounded-lg w-full",
+                  "text-purple-400 dark:text-purple-400 light:text-purple-600 hover:text-purple-300 dark:hover:text-purple-300 light:hover:text-purple-700 hover:bg-purple-500/10 dark:hover:bg-purple-500/10 light:hover:bg-purple-50 transition-colors"
+                )}
+              >
+                <Shield className="w-5 h-5" />
+                {!collapsed && <span>Admin Panel</span>}
+              </Link>
+            )}
             <Link
               href="/"
               className={cn(

@@ -1,0 +1,475 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import {
+  History,
+  Loader2,
+  ChevronDown,
+  ChevronUp,
+  Search,
+  Download,
+  RefreshCw,
+  Trash2,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { format, formatDistanceToNow } from "date-fns";
+
+interface UserSearchLog {
+  user_email: string;
+  full_name?: string;
+  search_count: number;
+  last_search: string;
+  searches: Array<{
+    id: string;
+    searched_reg_no: string;
+    searched_name?: string;
+    created_at: string;
+  }>;
+}
+
+/**
+ * Admin page to view search history organized by user
+ */
+export default function AdminSearchLogsByUserPage() {
+  const [users, setUsers] = useState<UserSearchLog[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [expandedUser, setExpandedUser] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ userEmail: string; searchId: string } | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  useEffect(() => {
+    fetchUserSearchLogs();
+  }, []);
+
+  const fetchUserSearchLogs = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const response = await fetch("/api/admin/search-history-by-user", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      });
+
+      console.log("[Search Logs] Response status:", response.status);
+
+      if (!response.ok) {
+        let errorMessage = `HTTP ${response.status}`;
+        try {
+          const errorData = await response.json();
+          console.log("[Search Logs] Error data:", errorData);
+          errorMessage = errorData.error || errorData.message || errorMessage;
+        } catch (e) {
+          console.log("[Search Logs] Could not parse error JSON");
+        }
+        setError(errorMessage);
+        console.error("[Search Logs] API Error:", errorMessage);
+        setUsers([]);
+        return;
+      }
+
+      const data = await response.json();
+      console.log("[Search Logs] Success! Fetched data:", data);
+      
+      if (data.userSearchLogs && Array.isArray(data.userSearchLogs)) {
+        setUsers(data.userSearchLogs);
+      } else {
+        console.warn("[Search Logs] Unexpected response structure:", data);
+        setUsers([]);
+      }
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "Unknown error";
+      console.error("[Search Logs] Fetch error:", errorMsg);
+      setError(errorMsg);
+      setUsers([]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const filteredUsers = users.filter((user) =>
+    user.user_email.toLowerCase().includes(searchQuery.toLowerCase()) ||
+    user.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const exportCSV = () => {
+    const rows = [["Email", "Full Name", "Registration No Searched", "Search Date"]];
+
+    filteredUsers.forEach((user) => {
+      user.searches.forEach((search, idx) => {
+        rows.push([
+          idx === 0 ? user.user_email : "",
+          idx === 0 ? user.full_name || "N/A" : "",
+          search.searched_reg_no,
+          format(new Date(search.created_at), "yyyy-MM-dd HH:mm:ss"),
+        ]);
+      });
+    });
+
+    const csv = rows.map((row) => row.map((cell) => `"${cell}"`).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `search-logs-by-user-${new Date().toISOString()}.csv`;
+    a.click();
+  };
+
+  const deleteSearchRecord = (userEmail: string, searchId: string) => {
+    setDeleteConfirm({ userEmail, searchId });
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteConfirm) return;
+
+    try {
+      setIsDeleting(true);
+      const response = await fetch("/api/admin/search-history-by-user", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          user_email: deleteConfirm.userEmail,
+          search_id: deleteConfirm.searchId,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to delete record");
+      }
+
+      // Refresh the list
+      await fetchUserSearchLogs();
+      setDeleteConfirm(null);
+    } catch (error) {
+      console.error("Error deleting record:", error);
+      alert("Failed to delete record");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <Loader2 className="w-8 h-8 animate-spin text-blue-500 mr-3" />
+        <span>Loading search logs...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-card p-6 rounded-xl"
+        >
+          <div className="flex items-center gap-3 mb-2">
+            <History className="w-8 h-8 text-blue-500" />
+            <h1 className="text-3xl font-bold">Search History by User</h1>
+          </div>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="glass-card p-6 rounded-xl border-l-4 border-red-500 bg-red-500/10"
+        >
+          <h2 className="text-lg font-bold text-red-400 mb-2">Error Loading Search Logs</h2>
+          <p className="text-red-300 mb-4">{error}</p>
+          <Button
+            onClick={fetchUserSearchLogs}
+            className="gap-2"
+          >
+            <RefreshCw className="w-4 h-4" />
+            Try Again
+          </Button>
+        </motion.div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="glass-card p-6 rounded-xl"
+      >
+        <div className="flex items-center gap-3 mb-2">
+          <History className="w-8 h-8 text-blue-500" />
+          <h1 className="text-3xl font-bold">Search History by User</h1>
+        </div>
+        <p className="text-gray-400">
+          View all users and their searched registration numbers
+        </p>
+      </motion.div>
+
+      {/* Search and Export */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="flex gap-3 flex-col sm:flex-row"
+      >
+        <Input
+          placeholder="Search by email or name..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="flex-1 bg-white/10"
+        />
+        <Button
+          onClick={fetchUserSearchLogs}
+          variant="outline"
+          className="gap-2 whitespace-nowrap"
+        >
+          <RefreshCw className="w-4 h-4" />
+          Refresh
+        </Button>
+        <Button
+          onClick={exportCSV}
+          className="gap-2 bg-green-600 hover:bg-green-700 whitespace-nowrap"
+        >
+          <Download className="w-4 h-4" />
+          Export CSV
+        </Button>
+      </motion.div>
+
+      {/* Users List */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.2 }}
+        className="space-y-3"
+      >
+        {filteredUsers.length > 0 ? (
+          filteredUsers.map((user, idx) => (
+            <motion.div
+              key={user.user_email}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: idx * 0.05 }}
+              className="glass-card rounded-xl overflow-hidden"
+            >
+              {/* User Header */}
+              <button
+                onClick={() =>
+                  setExpandedUser(
+                    expandedUser === user.user_email ? null : user.user_email
+                  )
+                }
+                className="w-full p-6 flex items-center justify-between hover:bg-white/5 transition-colors"
+              >
+                <div className="flex-1 text-left">
+                  <div className="flex items-center gap-3 mb-2">
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center text-white font-bold">
+                      {user.user_email.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-lg">
+                        {user.full_name || "Unknown User"}
+                      </h3>
+                      <p className="text-sm text-gray-400">{user.user_email}</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Stats and Toggle */}
+                <div className="flex items-center gap-4">
+                  <div className="text-right hidden sm:block">
+                    <p className="text-2xl font-bold text-blue-400">
+                      {user.search_count}
+                    </p>
+                    <p className="text-xs text-gray-500">searches</p>
+                  </div>
+                  {expandedUser === user.user_email ? (
+                    <ChevronUp className="w-5 h-5 text-gray-400" />
+                  ) : (
+                    <ChevronDown className="w-5 h-5 text-gray-400" />
+                  )}
+                </div>
+              </button>
+
+              {/* User Details - Expanded */}
+              <AnimatePresence>
+                {expandedUser === user.user_email && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    transition={{ duration: 0.3 }}
+                    className="border-t border-white/10 bg-white/5"
+                  >
+                    <div className="p-6 space-y-4">
+                      {/* User Info */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-white/10">
+                        <div>
+                          <p className="text-sm text-gray-400 mb-1">Email</p>
+                          <p className="font-mono text-blue-400">
+                            {user.user_email}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-400 mb-1">Full Name</p>
+                          <p className="font-semibold">
+                            {user.full_name || "—"}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-400 mb-1">
+                            Total Searches
+                          </p>
+                          <p className="text-xl font-bold text-green-400">
+                            {user.search_count}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-gray-400 mb-1">
+                            Last Searched
+                          </p>
+                          <p className="text-sm">
+                            {formatDistanceToNow(new Date(user.last_search), {
+                              addSuffix: true,
+                            })}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Searched Reg Nos */}
+                      <div>
+                        <h4 className="font-semibold mb-3 text-gray-200">
+                          Registration Numbers Searched
+                        </h4>
+                        <div className="space-y-2 max-h-96 overflow-y-auto">
+                          {user.searches.map((search) => (
+                            <motion.div
+                              key={search.id}
+                              initial={{ opacity: 0, x: -10 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              className="flex items-center justify-between p-3 bg-white/5 rounded border border-white/10 hover:border-blue-500/30 transition-colors group"
+                            >
+                              <div>
+                                <Badge className="bg-blue-600/30 text-blue-300 font-mono mb-1">
+                                  {search.searched_reg_no}
+                                </Badge>
+                                {search.searched_name && (
+                                  <p className="text-xs text-gray-400 mt-1">
+                                    {search.searched_name}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-3">
+                                <p className="text-xs text-gray-500">
+                                  {format(
+                                    new Date(search.created_at),
+                                    "MMM dd, HH:mm"
+                                  )}
+                                </p>
+                                <button
+                                  onClick={() => deleteSearchRecord(user.user_email, search.id)}
+                                  className="p-2 hover:bg-red-500/20 rounded opacity-0 group-hover:opacity-100 transition-all text-red-400 hover:text-red-300"
+                                  title="Delete this search record"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </motion.div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          ))
+        ) : (
+          <div className="glass-card p-8 rounded-xl text-center text-gray-400">
+            <History className="w-12 h-12 mx-auto mb-3 opacity-50" />
+            <p>No users found</p>
+          </div>
+        )}
+      </motion.div>
+
+      {/* Info */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.3 }}
+        className="glass-card p-4 rounded-xl border-l-4 border-blue-500"
+      >
+        <p className="text-sm text-gray-400">
+          💡 <strong>Info:</strong> Showing {filteredUsers.length} user(s) with{" "}
+          {filteredUsers.reduce((sum, u) => sum + u.search_count, 0)} total searches.
+          Click on a user to see all their searched registration numbers.
+        </p>
+      </motion.div>
+
+      {/* Delete Confirmation Modal */}
+      <AnimatePresence>
+        {deleteConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50"
+            onClick={() => !isDeleting && setDeleteConfirm(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 rounded-2xl border border-purple-500/30 p-8 max-w-md w-full mx-4 shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-center w-12 h-12 rounded-full bg-red-500/20 mb-4">
+                <Trash2 className="w-6 h-6 text-red-500" />
+              </div>
+              
+              <h3 className="text-xl font-bold text-white mb-2">Delete Search Record</h3>
+              <p className="text-gray-400 mb-6">
+                Are you sure you want to delete this search record? This action cannot be undone.
+              </p>
+
+              <div className="flex gap-3">
+                <Button
+                  onClick={() => setDeleteConfirm(null)}
+                  disabled={isDeleting}
+                  variant="outline"
+                  className="flex-1 border-gray-600 text-gray-300 hover:bg-gray-800"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={confirmDelete}
+                  disabled={isDeleting}
+                  className="flex-1 bg-red-600 hover:bg-red-700 text-white font-semibold"
+                >
+                  {isDeleting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                      Deleting...
+                    </>
+                  ) : (
+                    <>Delete</>
+                  )}
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

@@ -365,6 +365,7 @@ export function LoginForm() {
       toast({
         title: "Welcome! 👋",
         description: `Logged in as ${userEmail}`,
+        variant: "success",
       });
 
       setTimeout(() => {
@@ -519,9 +520,10 @@ export function LoginForm() {
               type="submit"
               disabled={isLoading}
               className={cn(
-                "w-full h-11 font-semibold mt-2",
-                "bg-blue-500 dark:bg-blue-500 light:bg-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600 light:hover:bg-blue-700 text-white dark:text-white light:text-white",
-                loginStatus === "success" && "bg-green-500 hover:bg-green-600"
+                "w-full h-11 font-semibold mt-2 text-white dark:text-white light:text-white",
+                loginStatus === "success" 
+                  ? "bg-green-500 hover:bg-green-600 dark:bg-green-500 dark:hover:bg-green-600 light:bg-green-600 light:hover:bg-green-700"
+                  : "bg-blue-500 dark:bg-blue-500 light:bg-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600 light:hover:bg-blue-700"
               )}
             >
               <AnimatePresence mode="wait">

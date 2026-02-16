@@ -12,6 +12,7 @@ import {
   X,
   ChevronRight,
   Zap,
+  History,
 } from "lucide-react";
 import { GitamRepoLogo } from "@/components/brand/chitti-logo";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,11 @@ const navItems = [
     title: "Server Settings",
     href: "/admin/server-settings",
     icon: Settings,
+  },
+  {
+    title: "Search Logs",
+    href: "/admin/search-logs-by-user",
+    icon: History,
   },
 ];
 
