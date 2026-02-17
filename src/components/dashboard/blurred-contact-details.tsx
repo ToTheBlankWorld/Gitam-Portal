@@ -1,19 +1,21 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, EyeOff, Mail, Phone, Lock } from "lucide-react";
+import { Eye, EyeOff, Phone, Lock, User as UserIcon } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 
 interface BlurredContactDetailsProps {
-  email?: string;
+  fatherName?: string;
+  mobile?: string;
   parentMobile?: string;
   campus?: string;
   isAdmin: boolean;
 }
 
 export function BlurredContactDetails({
-  email,
+  fatherName,
+  mobile,
   parentMobile,
   campus,
   isAdmin,
@@ -38,45 +40,89 @@ export function BlurredContactDetails({
         </div>
       )}
 
-      {/* Email */}
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <Label className="text-muted-foreground text-sm flex items-center gap-2">
-            <Mail className="w-4 h-4" />
-            Email
-          </Label>
-          {canViewDetails && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setShowDetails(!showDetails)}
-              className="h-6 w-6 p-0"
-            >
-              {showDetails ? (
-                <Eye className="w-4 h-4" />
-              ) : (
-                <EyeOff className="w-4 h-4" />
-              )}
-            </Button>
-          )}
+      {/* Father Name */}
+      {fatherName && (
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <Label className="text-muted-foreground text-sm flex items-center gap-2">
+              <UserIcon className="w-4 h-4" />
+              Father Name
+            </Label>
+            {canViewDetails && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowDetails(!showDetails)}
+                className="h-6 w-6 p-0"
+              >
+                {showDetails ? (
+                  <Eye className="w-4 h-4" />
+                ) : (
+                  <EyeOff className="w-4 h-4" />
+                )}
+              </Button>
+            )}
+          </div>
+          <div
+            className={`font-medium transition-all duration-300 ${
+              !canViewDetails
+                ? "text-gray-400 dark:text-gray-400 light:text-gray-600 select-none"
+                : showDetails
+                  ? "text-white dark:text-white light:text-gray-900"
+                  : "text-gray-400 dark:text-gray-400 light:text-gray-600 select-none"
+            }`}
+            style={{
+              filter: !canViewDetails ? "blur(12px)" : showDetails ? "blur(0px)" : "blur(6px)",
+              userSelect: "none",
+              pointerEvents: !canViewDetails ? "none" : "auto",
+            }}
+          >
+            {fatherName || "--"}
+          </div>
         </div>
-        <div
-          className={`font-medium transition-all duration-300 ${
-            !canViewDetails
-              ? "text-gray-400 dark:text-gray-400 light:text-gray-600 select-none"
-              : showDetails
-                ? "text-white dark:text-white light:text-gray-900"
-                : "text-gray-400 dark:text-gray-400 light:text-gray-600 select-none"
-          }`}
-          style={{
-            filter: !canViewDetails ? "blur(12px)" : showDetails ? "blur(0px)" : "blur(6px)",
-            userSelect: "none",
-            pointerEvents: !canViewDetails ? "none" : "auto",
-          }}
-        >
-          {email || "--"}
+      )}
+
+      {/* Student Mobile */}
+      {mobile && (
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <Label className="text-muted-foreground text-sm flex items-center gap-2">
+              <Phone className="w-4 h-4" />
+              Mobile
+            </Label>
+            {canViewDetails && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowDetails(!showDetails)}
+                className="h-6 w-6 p-0"
+              >
+                {showDetails ? (
+                  <Eye className="w-4 h-4" />
+                ) : (
+                  <EyeOff className="w-4 h-4" />
+                )}
+              </Button>
+            )}
+          </div>
+          <div
+            className={`font-medium transition-all duration-300 ${
+              !canViewDetails
+                ? "text-gray-400 dark:text-gray-400 light:text-gray-600 select-none"
+                : showDetails
+                  ? "text-white dark:text-white light:text-gray-900"
+                  : "text-gray-400 dark:text-gray-400 light:text-gray-600 select-none"
+            }`}
+            style={{
+              filter: !canViewDetails ? "blur(12px)" : showDetails ? "blur(0px)" : "blur(6px)",
+              userSelect: "none",
+              pointerEvents: !canViewDetails ? "none" : "auto",
+            }}
+          >
+            {mobile || "--"}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Parent Mobile */}
       {parentMobile && (
@@ -115,7 +161,7 @@ export function BlurredContactDetails({
               pointerEvents: !canViewDetails ? "none" : "auto",
             }}
           >
-            {parentMobile}
+            {parentMobile || "--"}
           </div>
         </div>
       )}

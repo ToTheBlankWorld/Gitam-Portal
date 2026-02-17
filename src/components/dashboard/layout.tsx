@@ -220,7 +220,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
 
           {/* Footer */}
           <div className="p-3 border-t border-white/5 dark:border-white/5 light:border-gray-200 space-y-2">
-            {(userRole === "admin" || userRole === "owner") && (
+            {userRole === "owner" && (
               <Link
                 href="/admin"
                 className={cn(

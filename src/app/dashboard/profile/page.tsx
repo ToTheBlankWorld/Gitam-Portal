@@ -34,6 +34,8 @@ interface ProfileData {
   registrationNumber?: string;
   name?: string;
   email?: string;
+  mobile?: string;
+  fatherName?: string;
   photoUrl?: string;
   campus?: string;
   college?: string;
@@ -402,6 +404,11 @@ export default function ProfilePage() {
                   <p className="font-medium">{profile?.college || "GITAM University"}</p>
                 </div>
               </div>
+              
+              <div>
+                <Label className="text-muted-foreground text-sm">Email</Label>
+                <p className="font-medium">{profile?.email || "--"}</p>
+              </div>
             </div>
           </motion.div>
 
@@ -418,7 +425,8 @@ export default function ProfilePage() {
             </h3>
             
             <BlurredContactDetails
-              email={email}
+              fatherName={profile?.fatherName}
+              mobile={profile?.mobile}
               parentMobile={profile?.parentMobile}
               campus={profile?.campus}
               isAdmin={loggedInUserRole === "admin" || loggedInUserRole === "owner"}
