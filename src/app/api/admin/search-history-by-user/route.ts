@@ -246,11 +246,40 @@ export async function DELETE(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { user_email, search_id } = body;
+    const { user_email, search_id, delete_all } = body;
 
-    if (!user_email || !search_id) {
+    if (!user_email) {
       return NextResponse.json(
-        { error: "Missing user_email or search_id" },
+        { error: "Missing user_email" },
+        { status: 400 }
+      );
+    }
+
+    // Handle delete all logs for user
+    if (delete_all) {
+      const { error } = await supabase
+        .from("search_history")
+        .delete()
+        .eq("user_email", user_email);
+
+      if (error) {
+        console.error("[Admin Delete All Searches] Error deleting all records:", error);
+        return NextResponse.json(
+          { error: "Failed to delete all search records" },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json(
+        { success: true, message: "All search records deleted successfully" },
+        { status: 200 }
+      );
+    }
+
+    // Handle delete single search record
+    if (!search_id) {
+      return NextResponse.json(
+        { error: "Missing search_id or delete_all flag" },
         { status: 400 }
       );
     }

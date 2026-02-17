@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 import { ThemeProvider } from "@/components/providers/theme-provider";
+import { ServerStatusChecker } from "@/components/providers/server-status-checker";
 import { PWARegister } from "@/components/pwa-register";
 import { DevToolsProtection } from "@/components/security/devtools-protection";
 import { SmoothCursor } from "@/components/ui/smooth-cursor";
@@ -81,6 +82,7 @@ export default function RootLayout({
           enableSystem={false}
           disableTransitionOnChange={false}
         >
+          <ServerStatusChecker />
           <SmoothCursor />
           <DevToolsProtection />
           <PWARegister />

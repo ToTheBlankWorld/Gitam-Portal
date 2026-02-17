@@ -16,7 +16,36 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { format, formatDistanceToNow } from "date-fns";
+import { format, formatDistanceToNow, parseISO } from "date-fns";
+
+// IST Timezone helper functions
+const IST_OFFSET = 5.5 * 60 * 60 * 1000; // 5:30 hours in milliseconds
+
+// Helper function to format dates in IST timezone
+const formatInIST = (dateString: string, formatStr: string) => {
+  try {
+    const date = parseISO(dateString);
+    // Convert UTC to IST by adding offset
+    const istDate = new Date(date.getTime() + IST_OFFSET);
+    return format(istDate, formatStr);
+  } catch (e) {
+    console.error("Date formatting error:", e);
+    return dateString;
+  }
+};
+
+// Helper function for relative time in IST
+const formatDistanceToNowIST = (dateString: string, options?: any) => {
+  try {
+    const date = parseISO(dateString);
+    // Convert UTC to IST
+    const istDate = new Date(date.getTime() + IST_OFFSET);
+    return formatDistanceToNow(istDate, options);
+  } catch (e) {
+    console.error("Distance to now formatting error:", e);
+    return dateString;
+  }
+};
 
 interface UserSearchLog {
   user_email: string;
@@ -41,7 +70,7 @@ export default function AdminSearchLogsByUserPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedUser, setExpandedUser] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [deleteConfirm, setDeleteConfirm] = useState<{ userEmail: string; searchId: string } | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<{ userEmail: string; searchId?: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
@@ -143,7 +172,7 @@ export default function AdminSearchLogsByUserPage() {
           idx === 0 ? user.user_email : "",
           idx === 0 ? user.full_name || "N/A" : "",
           search.searched_reg_no,
-          format(new Date(search.created_at), "yyyy-MM-dd HH:mm:ss"),
+          formatInIST(search.created_at, 'yyyy-MM-dd HH:mm:ss'),
         ]);
       });
     });
@@ -166,19 +195,40 @@ export default function AdminSearchLogsByUserPage() {
 
     try {
       setIsDeleting(true);
-      const response = await fetch("/api/admin/search-history-by-user", {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          user_email: deleteConfirm.userEmail,
-          search_id: deleteConfirm.searchId,
-        }),
-      });
+      
+      // Check if deleting all logs or single record
+      if (deleteConfirm.searchId) {
+        // Delete single search record
+        const response = await fetch("/api/admin/search-history-by-user", {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            user_email: deleteConfirm.userEmail,
+            search_id: deleteConfirm.searchId,
+          }),
+        });
 
-      if (!response.ok) {
-        throw new Error("Failed to delete record");
+        if (!response.ok) {
+          throw new Error("Failed to delete record");
+        }
+      } else {
+        // Delete all logs for user
+        const response = await fetch("/api/admin/search-history-by-user", {
+          method: "DELETE",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            user_email: deleteConfirm.userEmail,
+            delete_all: true,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to delete all logs");
+        }
       }
 
       // Refresh the list
@@ -369,15 +419,25 @@ export default function AdminSearchLogsByUserPage() {
                             {user.search_count}
                           </p>
                         </div>
-                        <div>
-                          <p className="text-sm text-gray-400 mb-1">
-                            Last Searched
-                          </p>
-                          <p className="text-sm">
-                            {formatDistanceToNow(new Date(user.last_search), {
-                              addSuffix: true,
-                            })}
-                          </p>
+                        <div className="flex items-end justify-between">
+                          <div>
+                            <p className="text-sm text-gray-400 mb-1">
+                              Last Searched
+                            </p>
+                            <p className="text-sm">
+                              {formatDistanceToNowIST(user.last_search, {
+                                addSuffix: true,
+                              })}
+                            </p>
+                          </div>
+                          <Button
+                            onClick={() => setDeleteConfirm({ userEmail: user.user_email })}
+                            className="gap-2 bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-500/30 whitespace-nowrap"
+                            title="Delete all logs for this user"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                            Delete All Logs
+                          </Button>
                         </div>
                       </div>
 
@@ -406,8 +466,8 @@ export default function AdminSearchLogsByUserPage() {
                               </div>
                               <div className="flex items-center gap-3">
                                 <p className="text-xs text-gray-500">
-                                  {format(
-                                    new Date(search.created_at),
+                                  {formatInIST(
+                                    search.created_at,
                                     "MMM dd, HH:mm"
                                   )}
                                 </p>
@@ -472,9 +532,14 @@ export default function AdminSearchLogsByUserPage() {
                 <Trash2 className="w-6 h-6 text-red-500" />
               </div>
               
-              <h3 className="text-xl font-bold text-white mb-2">Delete Search Record</h3>
+              <h3 className="text-xl font-bold text-white mb-2">
+                {deleteConfirm.searchId ? "Delete Search Record" : "Delete All Logs"}
+              </h3>
               <p className="text-gray-400 mb-6">
-                Are you sure you want to delete this search record? This action cannot be undone.
+                {deleteConfirm.searchId 
+                  ? "Are you sure you want to delete this search record? This action cannot be undone."
+                  : `Are you sure you want to delete ALL search logs for this user? This will permanently remove all ${users.find(u => u.user_email === deleteConfirm.userEmail)?.search_count || 0} search records. This action cannot be undone.`
+                }
               </p>
 
               <div className="flex gap-3">
