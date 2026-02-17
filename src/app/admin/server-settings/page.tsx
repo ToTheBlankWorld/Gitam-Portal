@@ -1,21 +1,58 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Power, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export default function ServerSettingsPage() {
+  const router = useRouter();
   const [serverEnabled, setServerEnabled] = useState(true);
   const [offlineMessage, setOfflineMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
+  const [userRole, setUserRole] = useState<string>("");
 
   useEffect(() => {
-    fetchServerSettings();
-  }, []);
+    // Check access first
+    const checkAccess = async () => {
+      try {
+        const email = localStorage.getItem("userEmail") || "";
+        if (!email) {
+          router.push("/");
+          return;
+        }
+
+        const response = await fetch("/api/admin/check-access", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+
+        if (!response.ok) {
+          router.push("/dashboard");
+          return;
+        }
+
+        const data = await response.json();
+        if (!data.hasAccess) {
+          router.push("/dashboard");
+          return;
+        }
+
+        setUserRole(data.role);
+        fetchServerSettings();
+      } catch (error) {
+        console.error("Error checking access:", error);
+        router.push("/dashboard");
+      }
+    };
+
+    checkAccess();
+  }, [router]);
 
   const fetchServerSettings = async () => {
     try {

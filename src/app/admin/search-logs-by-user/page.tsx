@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   History,
@@ -34,6 +35,7 @@ interface UserSearchLog {
  * Admin page to view search history organized by user
  */
 export default function AdminSearchLogsByUserPage() {
+  const router = useRouter();
   const [users, setUsers] = useState<UserSearchLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -43,8 +45,41 @@ export default function AdminSearchLogsByUserPage() {
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
-    fetchUserSearchLogs();
-  }, []);
+    // Check access first
+    const checkAccess = async () => {
+      try {
+        const email = localStorage.getItem("userEmail") || "";
+        if (!email) {
+          router.push("/");
+          return;
+        }
+
+        const response = await fetch("/api/admin/check-access", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+
+        if (!response.ok) {
+          router.push("/dashboard");
+          return;
+        }
+
+        const data = await response.json();
+        if (!data.hasAccess) {
+          router.push("/dashboard");
+          return;
+        }
+
+        fetchUserSearchLogs();
+      } catch (error) {
+        console.error("Error checking access:", error);
+        router.push("/dashboard");
+      }
+    };
+
+    checkAccess();
+  }, [router]);
 
   const fetchUserSearchLogs = async () => {
     try {

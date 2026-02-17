@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Zap,
   History,
+  AlertTriangle,
 } from "lucide-react";
 import { GitamRepoLogo } from "@/components/brand/chitti-logo";
 import { cn } from "@/lib/utils";
@@ -44,14 +45,53 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [userEmail, setUserEmail] = useState<string>("");
+  const [userRole, setUserRole] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+  const [hasAccess, setHasAccess] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
 
   useInactivityLogout();
 
+  // Check user role on mount
   useEffect(() => {
-    const email = localStorage.getItem("userEmail") || "";
-    setUserEmail(email);
+    const checkUserRole = async () => {
+      try {
+        const email = localStorage.getItem("userEmail") || "";
+        setUserEmail(email);
+
+        if (!email) {
+          setHasAccess(false);
+          setLoading(false);
+          return;
+        }
+
+        // Fetch user role from API
+        const response = await fetch("/api/admin/check-access", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+
+        if (!response.ok) {
+          setHasAccess(false);
+          setUserRole("user");
+          setLoading(false);
+          return;
+        }
+
+        const data = await response.json();
+        setUserRole(data.role);
+        setHasAccess(data.role === "owner");
+      } catch (error) {
+        console.error("Error checking user role:", error);
+        setHasAccess(false);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    checkUserRole();
   }, []);
 
   useEffect(() => {
@@ -69,6 +109,64 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       console.error("Logout error:", error);
     }
   };
+
+  // Show loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-chitti-dark flex items-center justify-center">
+        <div className="text-center space-y-4">
+          <div className="w-12 h-12 border-4 border-purple-600/30 border-t-purple-600 rounded-full animate-spin mx-auto" />
+          <p className="text-gray-400">Verifying access...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show access denied message
+  if (!hasAccess) {
+    return (
+      <div className="min-h-screen bg-chitti-dark flex items-center justify-center p-4">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.3 }}
+          className="max-w-md w-full"
+        >
+          <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-8 text-center space-y-4">
+            <div className="flex justify-center">
+              <div className="p-4 bg-red-500/20 rounded-full">
+                <AlertTriangle className="w-8 h-8 text-red-400" />
+              </div>
+            </div>
+            <h2 className="text-2xl font-bold text-white">Access Denied</h2>
+            <p className="text-gray-300">
+              ⚠️ <span className="font-semibold">Only Owners can access the Admin Panel.</span>
+            </p>
+            <p className="text-sm text-gray-400">
+              Your current role: <span className="font-semibold text-yellow-400 capitalize">{userRole}</span>
+            </p>
+            <p className="text-xs text-gray-500 pt-2">
+              If you believe this is an error, please contact the system administrator.
+            </p>
+            <div className="pt-4 space-y-2">
+              <button
+                onClick={() => router.push("/dashboard")}
+                className="w-full px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors font-semibold"
+              >
+                Go to Dashboard
+              </button>
+              <button
+                onClick={handleLogout}
+                className="w-full px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 rounded-lg transition-colors text-sm"
+              >
+                Logout
+              </button>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-chitti-dark">

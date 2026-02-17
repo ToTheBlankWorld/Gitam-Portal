@@ -1,12 +1,64 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Users, Settings, BarChart3 } from "lucide-react";
+import { Users, Settings, BarChart3, AlertTriangle } from "lucide-react";
 
 export default function AdminPage() {
   const router = useRouter();
+  const [userRole, setUserRole] = useState<string>("");
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const checkAccess = async () => {
+      try {
+        const email = localStorage.getItem("userEmail") || "";
+        if (!email) {
+          router.push("/");
+          return;
+        }
+
+        const response = await fetch("/api/admin/check-access", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email }),
+        });
+
+        if (!response.ok) {
+          router.push("/dashboard");
+          return;
+        }
+
+        const data = await response.json();
+        if (!data.hasAccess) {
+          router.push("/dashboard");
+          return;
+        }
+
+        setUserRole(data.role);
+      } catch (error) {
+        console.error("Error checking access:", error);
+        router.push("/dashboard");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    checkAccess();
+  }, [router]);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="text-center space-y-4">
+          <div className="w-12 h-12 border-4 border-purple-600/30 border-t-purple-600 rounded-full animate-spin mx-auto" />
+          <p className="text-gray-400">Loading...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
