@@ -61,7 +61,7 @@ export function LoginForm() {
           if (userRole === "owner") {
             console.log("[LoginForm] Owner detected from localStorage, redirecting to choice...");
             setShouldRender(false);
-            router.push("/owner-choice");
+            router.push("/choice-page");
             return;
           }
 
@@ -185,7 +185,7 @@ export function LoginForm() {
               }
               localStorage.setItem("userRole", "owner");
               setShouldRender(false);
-              router.push("/owner-choice");
+              router.push("/choice-page");
               return;
             }
           } catch (error) {
@@ -377,7 +377,7 @@ export function LoginForm() {
         // If user is owner and NOT in G-Repo mode, redirect to choice page
         if (result.role === "owner" && ownerChosenGRepo !== "true") {
           console.log("[LoginForm] Owner detected, redirecting to owner choice...");
-          router.push("/owner-choice");
+          router.push("/choice-page");
         } else {
           console.log("[LoginForm] Redirecting to dashboard...");
           router.push("/dashboard");

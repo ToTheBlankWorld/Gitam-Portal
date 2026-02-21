@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
     
     const { data: existingUser, error: fetchError } = await supabase
       .from("users")
-      .select("id, email, role, login_count")
+      .select("id, email, role, full_name, login_count")
       .eq("email", email)
       .single();
 
@@ -42,6 +42,7 @@ export async function POST(request: NextRequest) {
       isReturningUser,
       email,
       role: existingUser?.role || "user", // Return user role from users table
+      fullName: existingUser?.full_name || email.split("@")[0],
     });
   } catch (error) {
     console.error("[Check User] Error:", error);

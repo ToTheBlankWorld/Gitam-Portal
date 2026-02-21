@@ -18,7 +18,7 @@ export function ServerStatusChecker() {
       "/",                // Home/Login page
       "/server-off",      // Offline page
       "/auth",            // All auth pages
-      "/owner-choice",    // Owner selection page
+      "/choice-page",     // Owner selection page
     ];
     
     // Always allow these pages - login and auth flow must work for everyone

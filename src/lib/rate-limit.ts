@@ -25,6 +25,32 @@ function getServiceRoleClient() {
 }
 
 /**
+ * Check if rate limiting is enabled in server settings
+ */
+async function isRateLimitingEnabled(): Promise<boolean> {
+  try {
+    const supabase = getServiceRoleClient();
+    const { data } = await supabase
+      .from("server_settings")
+      .select("value")
+      .eq("key", "rate_limit_enabled")
+      .single();
+
+    if (!data) {
+      // Default to enabled if not set
+      return true;
+    }
+
+    // Handle both string 'true'/'false' and boolean
+    return data.value === 'true' || data.value === true;
+  } catch (error) {
+    console.error("[Rate Limit] Error checking if enabled:", error);
+    // Default to enabled on error
+    return true;
+  }
+}
+
+/**
  * Get next midnight in Indian Standard Time (IST)
  * Returns a UTC timestamp representing midnight IST tomorrow
  */
@@ -57,8 +83,22 @@ interface RateLimitCheckResult {
  */
 export async function checkDailySearchLimit(userEmail: string): Promise<RateLimitCheckResult> {
   try {
-    const role = await getUserRole(userEmail);
+    // Check if rate limiting is enabled
+    const rateLimitingEnabled = await isRateLimitingEnabled();
     const limit = DAILY_LIMIT;
+
+    // If rate limiting is disabled, allow all searches
+    if (!rateLimitingEnabled) {
+      return {
+        allowed: true,
+        count: 0,
+        limit,
+        remaining: limit,
+        message: "Rate limiting is disabled",
+      };
+    }
+
+    const role = await getUserRole(userEmail);
 
     // Admins and owners have no limit
     if (role === "admin" || role === "owner") {
@@ -153,6 +193,14 @@ export async function checkDailySearchLimit(userEmail: string): Promise<RateLimi
  */
 export async function incrementSearchCount(userEmail: string): Promise<boolean> {
   try {
+    // Check if rate limiting is enabled
+    const rateLimitingEnabled = await isRateLimitingEnabled();
+
+    // Skip counting if rate limiting is disabled
+    if (!rateLimitingEnabled) {
+      return true;
+    }
+
     const role = await getUserRole(userEmail);
 
     // Skip for admins/owners

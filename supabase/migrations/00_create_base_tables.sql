@@ -71,8 +71,7 @@ CREATE INDEX IF NOT EXISTS idx_server_settings_key ON server_settings(key);
 INSERT INTO server_settings (key, value, description, updated_by)
 VALUES 
     ('server_enabled', 'true', 'Global server on/off toggle', 'system'),
-    ('server_offline_message', 'We''re conducting scheduled maintenance. Please check back shortly.', 'Custom offline message', 'system'),
-    ('daily_search_limit', '5', 'Daily search limit for regular users', 'system')
+    ('server_offline_message', 'We''re conducting scheduled maintenance. Please check back shortly.', 'Custom offline message', 'system')
 ON CONFLICT (key) DO NOTHING;
 
 -- ============================================

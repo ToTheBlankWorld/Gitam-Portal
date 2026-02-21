@@ -29,15 +29,27 @@ function AuthCallbackContent() {
         if (error) console.log("[AuthCallback] Session error:", error);
 
         if (session?.user?.email) {
-          console.log("[AuthCallback] Authenticated! Redirecting to home...");
-          router.push("/");
+          const email = session.user.email;
+          const fullName = session.user.user_metadata?.full_name || session.user.user_metadata?.name || email.split("@")[0];
+          const photoUrl = session.user.user_metadata?.picture || "";
+
+          console.log("[AuthCallback] User data:", { email, fullName, photoUrl });
+
+          // Save to localStorage for immediate access
+          localStorage.setItem("userEmail", email);
+          localStorage.setItem("userFullName", fullName);
+          localStorage.setItem("userPhoto", photoUrl);
+          localStorage.setItem("userRole", "user"); // Default role, will be fetched from DB on choice-page
+
+          console.log("[AuthCallback] Saved to localStorage, redirecting to choice page...");
+          router.push("/choice-page");
         } else {
-          console.log("[AuthCallback] No session found, redirecting to home");
-          router.push("/");
+          console.log("[AuthCallback] No session found, redirecting to choice page");
+          router.push("/choice-page");
         }
       } catch (error) {
         console.error("[AuthCallback] Error:", error);
-        router.push("/");
+        router.push("/choice-page");
       }
     };
 

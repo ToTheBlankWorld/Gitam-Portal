@@ -65,8 +65,7 @@ interface FeeData {
 }
 
 export default function ProfilePage() {
-  const [activeTab, setActiveTab] = useState<"personal" | "academic" | "fees" | "settings">("personal");
-  const [isDark, setIsDark] = useState(true);
+  const [activeTab, setActiveTab] = useState<"personal" | "academic" | "fees">("personal");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [profile, setProfile] = useState<ProfileData | null>(null);
@@ -74,14 +73,6 @@ export default function ProfilePage() {
   const [cgpa, setCgpa] = useState<number>(0);
   const [fees, setFees] = useState<FeeData | null>(null);
   const [loggedInUserRole, setLoggedInUserRole] = useState<string>("user");
-  const [notifications, setNotifications] = useState({
-    attendance: true,
-    results: true,
-    assignments: true,
-    announcements: false,
-    email: true,
-    push: false,
-  });
 
   useEffect(() => {
     // First fetch the logged-in user's role
@@ -241,15 +232,6 @@ export default function ProfilePage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setIsDark(!isDark)}
-              className="border-gray-700 bg-black/30 backdrop-blur-sm"
-              title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
-            >
-              {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
               onClick={handleRefresh}
               disabled={refreshing}
               className="border-gray-700 bg-black/30 backdrop-blur-sm"
@@ -351,7 +333,6 @@ export default function ProfilePage() {
           { id: "personal", label: "Personal Details", icon: User },
           { id: "academic", label: "Academic Info", icon: GraduationCap },
           ...(loggedInUserRole === "admin" || loggedInUserRole === "owner" ? [{ id: "fees", label: "Fee History", icon: Receipt }] : []),
-          { id: "settings", label: "Preferences", icon: Shield },
         ].map((tab) => (
           <Button
             key={tab.id}
@@ -591,68 +572,7 @@ export default function ProfilePage() {
         </motion.div>
       )}
 
-      {activeTab === "settings" && (
-        <div className="grid md:grid-cols-2 gap-6">
-          {/* Appearance */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="glass-card p-6 space-y-4"
-          >
-            <h3 className="font-semibold flex items-center gap-2">
-              <Moon className="w-5 h-5 text-chitti-yellow" />
-              Appearance
-            </h3>
-            
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="font-medium">Dark Mode</p>
-                <p className="text-sm text-muted-foreground">Toggle dark/light theme</p>
-              </div>
-              <Button
-                variant="outline"
-                size="icon"
-                onClick={() => setIsDark(!isDark)}
-                className="h-10 w-10"
-              >
-                {isDark ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
-              </Button>
-            </div>
-          </motion.div>
 
-          {/* Notifications */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="glass-card p-6 space-y-4"
-          >
-            <h3 className="font-semibold flex items-center gap-2">
-              <Bell className="w-5 h-5 text-chitti-yellow" />
-              Notifications
-            </h3>
-            
-            <div className="space-y-3">
-              {Object.entries(notifications).map(([key, value]) => (
-                <div key={key} className="flex items-center justify-between">
-                  <span className="capitalize text-sm">{key.replace(/([A-Z])/g, ' $1').trim()}</span>
-                  <Button
-                    variant={value ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setNotifications(prev => ({ ...prev, [key]: !value }))}
-                    className={cn(
-                      "h-8 w-16",
-                      value && "bg-chitti-yellow text-black hover:bg-chitti-yellow/90"
-                    )}
-                  >
-                    {value ? "On" : "Off"}
-                  </Button>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-        </div>
-      )}
     </div>
   );
 }

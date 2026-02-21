@@ -11,8 +11,10 @@ export default function ServerSettingsPage() {
   const router = useRouter();
   const [serverEnabled, setServerEnabled] = useState(true);
   const [offlineMessage, setOfflineMessage] = useState("");
+  const [rateLimitEnabled, setRateLimitEnabled] = useState(true);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [savingRateLimit, setSavingRateLimit] = useState(false);
   const [message, setMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
   const [userRole, setUserRole] = useState<string>("");
 
@@ -71,6 +73,8 @@ export default function ServerSettingsPage() {
       setServerEnabled(isEnabled);
       const DEFAULT_MESSAGE = "We're conducting scheduled maintenance. Please check back shortly.";
       setOfflineMessage(result.offlineMessage || DEFAULT_MESSAGE);
+      const isRateLimitEnabled = result.rateLimitEnabled === 'true' || result.rateLimitEnabled === true;
+      setRateLimitEnabled(isRateLimitEnabled);
       
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Failed to load settings";
@@ -124,6 +128,51 @@ export default function ServerSettingsPage() {
       setMessage({ type: "error", text: errorMessage });
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleRateLimitToggle = async () => {
+    setSavingRateLimit(true);
+    setMessage(null);
+
+    try {
+      const userEmail = localStorage.getItem("userEmail") || "admin";
+      const newValue = !rateLimitEnabled;
+      
+      console.log("[ServerSettings] Toggling rate limit to:", newValue);
+      
+      const response = await fetch("/api/admin/server-settings", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-email": userEmail,
+        },
+        body: JSON.stringify({
+          rateLimitEnabled: newValue ? 'true' : 'false',
+        }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.error || "Failed to update settings");
+      }
+
+      console.log("[ServerSettings] Rate limit update successful");
+      setRateLimitEnabled(newValue);
+      setMessage({ 
+        type: "success", 
+        text: `Rate limiting turned ${newValue ? "ON" : "OFF"} successfully` 
+      });
+
+      // Clear message after 3 seconds
+      setTimeout(() => setMessage(null), 3000);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to update rate limit";
+      console.error("[ServerSettings] Error updating rate limit:", errorMessage);
+      setMessage({ type: "error", text: errorMessage });
+    } finally {
+      setSavingRateLimit(false);
     }
   };
 
@@ -281,14 +330,65 @@ export default function ServerSettingsPage() {
         </div>
       </Card>
 
+      {/* Rate Limiting Card */}
+      <Card className="bg-chitti-dark-light border-white/10 p-8">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <h2 className="text-2xl font-bold text-white">Rate Limiting</h2>
+            <p className="text-gray-400">
+              {rateLimitEnabled 
+                ? "Rate limiting is ENABLED - Users can search 5 times per day"
+                : "Rate limiting is DISABLED - Users can search unlimited times"
+              }
+            </p>
+          </div>
+
+          {/* Status Badge */}
+          <div className={cn(
+            "flex items-center gap-2 px-4 py-2 rounded-lg border",
+            rateLimitEnabled
+              ? "bg-blue-500/10 border-blue-500/30"
+              : "bg-yellow-500/10 border-yellow-500/30"
+          )}>
+            <div className={cn(
+              "w-3 h-3 rounded-full animate-pulse",
+              rateLimitEnabled ? "bg-blue-400" : "bg-yellow-400"
+            )} />
+            <span className={cn(
+              "font-semibold",
+              rateLimitEnabled ? "text-blue-300" : "text-yellow-300"
+            )}>
+              {rateLimitEnabled ? "ENABLED" : "DISABLED"}
+            </span>
+          </div>
+        </div>
+
+        {/* Toggle Button */}
+        <Button
+          onClick={handleRateLimitToggle}
+          disabled={savingRateLimit}
+          className={cn(
+            "mt-8 w-full h-12 text-base font-medium flex items-center justify-center gap-2",
+            rateLimitEnabled
+              ? "bg-yellow-600 hover:bg-yellow-700"
+              : "bg-blue-600 hover:bg-blue-700"
+          )}
+        >
+          {savingRateLimit && <Loader2 className="w-5 h-5 animate-spin" />}
+          <Power className="w-5 h-5" />
+          {savingRateLimit ? "Updating..." : rateLimitEnabled ? "Disable Rate Limiting" : "Enable Rate Limiting"}
+        </Button>
+      </Card>
+
       {/* Info Card */}
       <Card className="bg-blue-500/10 border-blue-500/30 p-6">
         <h3 className="text-lg font-semibold text-blue-300 mb-2">⚠️ Important</h3>
         <ul className="space-y-2 text-sm text-blue-200">
           <li>• When server is OFF, all users (except admins) will be shown a maintenance page</li>
+          <li>• When rate limiting is ON, regular users can search 5 times per day (resets daily at midnight IST)</li>
+          <li>• Admin/Owner accounts are never subject to rate limiting or server offline restrictions</li>
           <li>• Current users will be logged out after their session expires</li>
-          <li>• Use this for maintenance, updates, or emergency situations</li>
-          <li>• Changes take effect immediately</li>
+          <li>• All changes take effect immediately</li>
         </ul>
       </Card>
     </div>

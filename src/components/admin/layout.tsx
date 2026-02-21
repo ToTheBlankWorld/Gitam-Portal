@@ -249,7 +249,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           {/* Footer */}
           <div className="p-3 border-t border-white/5 space-y-2">
             <Link
-              href="/owner-choice"
+              href="/choice-page"
               className={cn(
                 "flex items-center gap-3 px-3 py-2.5 rounded-lg w-full",
                 "text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 hover:bg-white/5 dark:hover:bg-white/5 light:hover:bg-gray-100 transition-colors"
