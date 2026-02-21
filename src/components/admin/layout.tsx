@@ -13,6 +13,7 @@ import {
   ChevronRight,
   History,
   AlertTriangle,
+  Zap,
 } from "lucide-react";
 import { GitamRepoLogo } from "@/components/brand/chitti-logo";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,11 @@ const navItems = [
     title: "Users",
     href: "/admin/users",
     icon: Users,
+  },
+  {
+    title: "Rate Limit Control",
+    href: "/admin/rate-limit-control",
+    icon: Zap,
   },
   {
     title: "Server Settings",
