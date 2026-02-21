@@ -253,3 +253,28 @@ export async function getDailySearchStats(userEmail: string) {
     };
   }
 }
+
+/**
+ * Reset a user's search quota (admin function)
+ */
+export async function resetUserQuota(userEmail: string): Promise<boolean> {
+  try {
+    const supabase = getServiceRoleClient();
+
+    // Delete the user's quota entry so a fresh one gets created
+    const { error } = await supabase
+      .from("daily_search_quotas")
+      .delete()
+      .eq("user_email", userEmail);
+
+    if (error) {
+      console.error("[Rate Limit] Reset error:", error);
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error("[Rate Limit] Reset quota error:", error);
+    return false;
+  }
+}
