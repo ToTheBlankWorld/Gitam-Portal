@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import gsap from "gsap";
 import {
@@ -25,6 +26,7 @@ interface QuickStats {
 }
 
 export default function DashboardPage() {
+  const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const [greeting, setGreeting] = useState("");
   const [studentName, setStudentName] = useState<string>("");
@@ -41,6 +43,24 @@ export default function DashboardPage() {
     if (hour < 12) setGreeting("Good morning");
     else if (hour < 17) setGreeting("Good afternoon");
     else setGreeting("Good evening");
+
+    // Check rate limit first
+    const userEmail = localStorage.getItem("userEmail");
+    if (userEmail) {
+      fetch("/api/student/rate-limit", {
+        method: "GET",
+        headers: { "x-user-email": userEmail },
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (!data.allowed) {
+            // Redirect to rate limit page
+            router.push("/rate-limit");
+            return;
+          }
+        })
+        .catch(err => console.error("[Dashboard] Rate limit check failed:", err));
+    }
 
     // Try loading name from cache first
     try {

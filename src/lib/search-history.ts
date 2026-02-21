@@ -18,12 +18,8 @@ export async function logSearchHistory(
     const userEmail = localStorage.getItem("userEmail");
     
     if (!userEmail) {
-      console.warn("❌ [Search History] User email not found in localStorage");
-      console.warn("Available localStorage keys:", Object.keys(localStorage));
       return false;
     }
-    
-    console.log(`📝 [Search History] Logging search for ${searchedRegNo} by ${userEmail}`);
 
     const response = await fetch("/api/student/search-history", {
       method: "POST",
@@ -43,7 +39,7 @@ export async function logSearchHistory(
       return false;
     }
 
-    console.log("✅ [Search History] Search logged successfully!");
+    return true;
   } catch (error) {
     console.error("Error logging search history:", error);
     return false;

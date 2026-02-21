@@ -272,7 +272,7 @@ export function LoginForm() {
 
     try {
       // SPECIAL CHECK: Block the legendary registration number
-      if (data.regdno === "2023001127") {
+      if(["2023001127","2023001427"].includes(data.regdno)){
         toast({
           title: "⚠️ Access Denied",
           description: "U CAN'T SEE THE LEGENDS INFO",

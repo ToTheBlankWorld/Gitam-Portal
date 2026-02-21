@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { GAPIProfileData, getStudentPhotoUrl, gapiAuthenticatedRequest } from "@/lib/gitam/gapi";
 import { getSession, getCredentials } from "@/lib/session";
+import { logSearchHistoryServer } from "@/lib/search-history-server";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const session = await getSession();
 
@@ -11,6 +12,27 @@ export async function GET() {
     }
 
     const credentials = getCredentials(session);
+    
+    // Get regdno from query parameter or use current user's
+    const searchRegdno = request.nextUrl.searchParams.get("regdno");
+    const targetRegdno = searchRegdno || session.studentId || session.userId;
+    const userEmail = (session.email || session.userEmail || "").toLowerCase();
+
+    // If searching for another student, log the search
+    if (searchRegdno && userEmail && userEmail.includes("@")) {
+      try {
+        const logSuccess = await logSearchHistoryServer(userEmail, searchRegdno);
+        if (!logSuccess) {
+          return NextResponse.json({
+            success: false,
+            error: "Daily search limit reached (5 per day). Try again tomorrow!",
+            code: "RATE_LIMIT_EXCEEDED"
+          }, { status: 429 });
+        }
+      } catch (err) {
+        console.error("[Search] Background logging error:", err);
+      }
+    }
     
     // Only try to fetch profile if we have credentials
     if (credentials) {

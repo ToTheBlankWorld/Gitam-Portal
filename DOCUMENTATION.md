@@ -34,6 +34,13 @@ Depending on what you want to do, start here:
 - Example functions
 - Monitoring and debugging
 
+### ⏰ **I want to understand rate limiting**
+→ Read [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md)
+- How the daily search quota system works
+- API endpoints and usage
+- Configuration guide
+- Troubleshooting
+
 ---
 
 ## 📋 Documentation Overview
@@ -44,6 +51,7 @@ Depending on what you want to do, start here:
 | [INSTALLATION.md](INSTALLATION.md) | Step-by-step setup guide | 15 KB | Getting started |
 | [SUPABASE_SETUP.md](SUPABASE_SETUP.md) | Database setup with SQL | 17 KB | Database configuration |
 | [EDGE_FUNCTION_SETUP.md](EDGE_FUNCTION_SETUP.md) | Serverless functions guide | 17 KB | Function deployment |
+| [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md) | Rate limiting system guide | 12 KB | Search quota management |
 
 ---
 
@@ -56,25 +64,26 @@ Depending on what you want to do, start here:
    - Clone repository
    - Install dependencies
    - Configure environment
-   - Setup database
+   - Setup database (including rate limiting)
 
 2. **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)** - Follow SQL sections 1-11
    - Enable extensions
    - Create tables
    - Setup RLS
-   - Verify setup
+   - Apply rate limiting migration
 
 3. **Start development**
    ```bash
    npm run dev
    ```
 
-### Path 2: Deep Understanding (60 minutes)
+### Path 2: Deep Understanding (90 minutes)
 
-1. **[README.md](README.md)** - Read entire document
+1. **[README.md](README.md)** - Read entire document (includes rate limiting overview)
 2. **[INSTALLATION.md](INSTALLATION.md)** - Read all sections
 3. **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)** - Study database schema
-4. **[EDGE_FUNCTION_SETUP.md](EDGE_FUNCTION_SETUP.md)** - Review function patterns
+4. **[RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md)** - Understand quota system
+5. **[EDGE_FUNCTION_SETUP.md](EDGE_FUNCTION_SETUP.md)** - Review function patterns
 
 ### Path 3: Production Deployment (45 minutes)
 
@@ -105,6 +114,11 @@ Depending on what you want to do, start here:
 - [README.md](README.md#database-setup) - Database overview
 - [SUPABASE_SETUP.md](SUPABASE_SETUP.md#database-schema) - Schema reference
 
+### Rate Limiting & Quotas
+- [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md) - Complete rate limiting guide
+- [README.md](README.md#rate-limiting) - Rate limiting overview
+- [SUPABASE_SETUP.md](SUPABASE_SETUP.md#rate-limiting-setup) - Database setup for rate limits
+
 ### Development
 - [README.md](README.md#project-structure) - Project structure
 - [INSTALLATION.md](INSTALLATION.md#development-server) - Dev server
@@ -119,6 +133,7 @@ Depending on what you want to do, start here:
 - [INSTALLATION.md](INSTALLATION.md#troubleshooting) - General issues
 - [SUPABASE_SETUP.md](SUPABASE_SETUP.md#troubleshooting) - Database issues
 - [EDGE_FUNCTION_SETUP.md](EDGE_FUNCTION_SETUP.md#troubleshooting) - Function issues
+- [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md#troubleshooting) - Rate limiting issues
 
 ---
 
@@ -127,10 +142,12 @@ Depending on what you want to do, start here:
 - [ ] Read [README.md](README.md) (5 min)
 - [ ] Follow [INSTALLATION.md](INSTALLATION.md) sections 1-7 (20 min)
 - [ ] Run [SUPABASE_SETUP.md](SUPABASE_SETUP.md) SQL sections 1-11 (10 min)
+- [ ] Apply rate limiting migration from [SUPABASE_SETUP.md#rate-limiting-setup](SUPABASE_SETUP.md#-rate-limiting-setup) (2 min)
 - [ ] Start dev server: `npm run dev` (1 min)
 - [ ] Test authentication by signing in (2 min)
 - [ ] Verify database setup (2 min)
 - [ ] Review project structure in [README.md](README.md#project-structure) (3 min)
+- [ ] Read rate limiting overview in [README.md#rate-limiting](README.md#-rate-limiting) (2 min)
 - [ ] You're ready to develop! 🎉
 
 ---
@@ -141,6 +158,7 @@ Depending on what you want to do, start here:
 - Environment Variables Reference - [Table](README.md#-environment-variables-reference)
 - Tech Stack - [Details](README.md#-tech-stack)
 - Key Features - [List](README.md#-key-features)
+- Rate Limiting - [Overview](README.md#-rate-limiting)
 
 ### From INSTALLATION.md
 - Environment Setup - [Guide](INSTALLATION.md#-environment-configuration)
@@ -152,6 +170,14 @@ Depending on what you want to do, start here:
 - SQL Code - [Sections 1-11](SUPABASE_SETUP.md#-sql-setup-code)
 - Database Schema - [Diagram](SUPABASE_SETUP.md#-database-schema)
 - Row-Level Security - [Policies](SUPABASE_SETUP.md#-row-level-security)
+- Rate Limiting Setup - [Configuration](SUPABASE_SETUP.md#-rate-limiting-setup)
+
+### From RATE_LIMIT_DOCUMENTATION.md
+- API Endpoints - [Examples](RATE_LIMIT_DOCUMENTATION.md#-api-endpoints)
+- How It Works - [Explanation](RATE_LIMIT_DOCUMENTATION.md#-how-it-works)
+- Database Schema - [Details](RATE_LIMIT_DOCUMENTATION.md#-database-schema)
+- Configuration - [Guide](RATE_LIMIT_DOCUMENTATION.md#-configuration)
+- Troubleshooting - [Solutions](RATE_LIMIT_DOCUMENTATION.md#-troubleshooting)
 
 ### From EDGE_FUNCTION_SETUP.md
 - Function Examples - [Code templates](EDGE_FUNCTION_SETUP.md#-function-development)
@@ -169,6 +195,9 @@ Depending on what you want to do, start here:
 
 **Database Issues?**
 → See [SUPABASE_SETUP.md - Troubleshooting](SUPABASE_SETUP.md#-troubleshooting)
+
+**Rate Limiting Issues?**
+→ See [RATE_LIMIT_DOCUMENTATION.md - Troubleshooting](RATE_LIMIT_DOCUMENTATION.md#-troubleshooting)
 
 **Function/Deployment Issues?**
 → See [EDGE_FUNCTION_SETUP.md - Troubleshooting](EDGE_FUNCTION_SETUP.md#-troubleshooting)
@@ -235,6 +264,22 @@ Depending on what you want to do, start here:
 4. Verify all migrations were applied
 5. Check Supabase dashboard
 
+### Test the rate limiting system
+1. Read [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md) for overview
+2. Open browser DevTools (F12)
+3. Perform a student profile search in the app
+4. Check Network tab to see quota remaining
+5. Perform 4 more searches (total 5)
+6. On the 6th search attempt, should see "Daily limit reached" message
+7. For admins: Verify unlimited searches work
+8. Check database: `SELECT * FROM daily_search_quotas;` in Supabase SQL Editor
+
+### Configure rate limiting settings
+1. Edit [src/lib/rate-limit.ts](src/lib/rate-limit.ts)
+2. Modify `DAILY_LIMIT` constant (line 5)
+3. Rebuild and test: `npm run dev`
+4. Verify new limit is enforced after next search
+
 ---
 
 ## 📊 Documentation Statistics
@@ -269,6 +314,7 @@ Choose your path:
 - **👶 Brand new?** → Start with [INSTALLATION.md](INSTALLATION.md)
 - **📚 Want to learn?** → Start with [README.md](README.md)
 - **🗄️ Setting up DB?** → Go to [SUPABASE_SETUP.md](SUPABASE_SETUP.md)
+- **⏰ Understanding quotas?** → Check [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md)
 - **⚡ Adding functions?** → Check [EDGE_FUNCTION_SETUP.md](EDGE_FUNCTION_SETUP.md)
 
 ---

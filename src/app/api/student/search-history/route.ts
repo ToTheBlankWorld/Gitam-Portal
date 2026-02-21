@@ -70,10 +70,16 @@ export async function GET(request: NextRequest) {
  * Body: { searched_reg_no, searched_name? }
  */
 export async function POST(request: NextRequest) {
+  const startTime = new Date().toISOString();
+  console.log(`\n========================================`);
+  console.log(`[Search History POST] START - ${startTime}`);
+  
   try {
     const userEmail = request.headers.get("x-user-email");
+    console.log(`[Search History POST] User Email: ${userEmail}`);
     
     if (!userEmail) {
+      console.error("[Search History POST] ERROR: No user email provided");
       return NextResponse.json(
         { error: "User email not provided" },
         { status: 401 }
@@ -81,17 +87,22 @@ export async function POST(request: NextRequest) {
     }
 
     const { searched_reg_no, searched_name } = await request.json();
+    console.log(`[Search History POST] Search Query: ${searched_reg_no}`);
 
     if (!searched_reg_no) {
+      console.error("[Search History POST] ERROR: No registration number provided");
       return NextResponse.json(
         { error: "searched_reg_no is required" },
         { status: 400 }
       );
     }
 
+    console.log(`[Search History POST] Processing search for ${userEmail}: ${searched_reg_no}`);
+
     const supabase = await createClient();
 
     // Insert search history
+    console.log(`[Search History POST] Inserting into search_history table...`);
     const { data, error } = await supabase
       .from("search_history")
       .insert({
@@ -101,12 +112,18 @@ export async function POST(request: NextRequest) {
       });
 
     if (error) {
-      console.error("[Search History] Error inserting:", error);
+      console.error("[Search History POST] ERROR inserting to search_history:", error);
+      console.error("[Search History POST] Error code:", error.code);
+      console.error("[Search History POST] Error message:", error.message);
       return NextResponse.json(
         { error: "Failed to log search history" },
         { status: 500 }
       );
     }
+
+    console.log(`[Search History POST] ✅ Search logged successfully`);
+    console.log(`[Search History POST] END - ${new Date().toISOString()}`);
+    console.log(`========================================\n`);
 
     return NextResponse.json(
       {
@@ -116,7 +133,10 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("[Search History] Error:", error);
+    console.error("[Search History POST] ❌ UNEXPECTED ERROR:", error);
+    console.error("[Search History POST] Error type:", typeof error);
+    console.error("[Search History POST] Error stack:", error instanceof Error ? error.stack : 'N/A');
+    console.log(`========================================\n`);
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

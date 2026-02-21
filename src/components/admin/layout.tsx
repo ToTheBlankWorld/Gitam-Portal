@@ -11,7 +11,6 @@ import {
   Menu,
   X,
   ChevronRight,
-  Zap,
   History,
   AlertTriangle,
 } from "lucide-react";
@@ -256,7 +255,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
                 "text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 hover:bg-white/5 dark:hover:bg-white/5 light:hover:bg-gray-100 transition-colors"
               )}
             >
-              <Zap className="w-5 h-5" />
+              <ChevronRight className="w-5 h-5" />
               {!collapsed && <span>Back to Choice</span>}
             </Link>
             <button

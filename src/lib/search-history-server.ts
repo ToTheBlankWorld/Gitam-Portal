@@ -4,6 +4,12 @@
  */
 
 import { createClient } from "@/lib/supabase/server";
+import { incrementSearchCount, checkDailySearchLimit } from "@/lib/rate-limit";
+
+// Deduplication cache: Track recent searches to prevent double-incrementing
+// Key: "email:regdno", Value: timestamp of last increment
+const recentIncrements = new Map<string, number>();
+const DEDUP_WINDOW = 3000; // 3 seconds
 
 /**
  * Log a search on the server side
@@ -20,7 +26,13 @@ export async function logSearchHistoryServer(
 ) {
   try {
     if (!userEmail || !searchedRegNo) {
-      console.warn("[Search History Server] Missing required fields");
+      return false;
+    }
+
+    // CHECK RATE LIMIT BEFORE LOGGING
+    const limitCheck = await checkDailySearchLimit(userEmail);
+    
+    if (!limitCheck.allowed) {
       return false;
     }
 
@@ -45,9 +57,21 @@ export async function logSearchHistoryServer(
       return false;
     }
 
-    console.log(
-      `✅ [Search History] Logged/Updated: ${searchedRegNo} by ${userEmail}`
-    );
+    // Increment the daily search quota counter (with deduplication)
+    const dedupKey = `${userEmail}:${searchedRegNo}`;
+    const lastIncrementTime = recentIncrements.get(dedupKey) || 0;
+    const now = Date.now();
+    
+    if (now - lastIncrementTime > DEDUP_WINDOW) {
+      try {
+        recentIncrements.set(dedupKey, now);
+        await incrementSearchCount(userEmail);
+      } catch (quotaError) {
+        console.error(`[Rate Limit] Error incrementing quota for ${userEmail}:`, quotaError);
+        // Don't fail the search if quota increment fails - logging is primary function
+      }
+    }
+
     return true;
   } catch (error) {
     console.error("[Search History Server] Error:", error);
@@ -86,7 +110,6 @@ export async function getAllSearchHistory(limit = 100) {
 export async function getUserSearchHistory(userEmail: string, limit = 50) {
   try {
     if (!userEmail) {
-      console.warn("[Search History Server] Email not provided");
       return [];
     }
 

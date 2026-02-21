@@ -292,10 +292,21 @@ supabase status
 
 1. Go to [Supabase Dashboard](https://app.supabase.com)
 2. Select your project
-3. Go to SQL Editor
-4. Create a new query
-5. Copy and paste SQL from [SUPABASE_SETUP.md](SUPABASE_SETUP.md)
-6. Execute each section in order
+3. Go to SQL Editor → New Query
+4. **Important**: Copy and execute the migrations in this order:
+   - From [SUPABASE_SETUP.md](SUPABASE_SETUP.md) - Main database schema
+   - From [supabase/migrations/13_fresh_daily_quotas_table.sql](supabase/migrations/13_fresh_daily_quotas_table.sql) - Rate Limiting system
+5. Execute each section in order
+6. Wait for each to complete before running the next
+
+### Setup Checklist
+- [ ] `user_logins` table created
+- [ ] `courses` table created
+- [ ] `search_history` table created
+- [ ] `server_settings` table created
+- [ ] **`daily_search_quotas` table created** (Rate Limiting)
+- [ ] RLS policies enabled
+- [ ] cleanup_expired_quotas function exists
 
 ### Option 3: Docker (For Local Development)
 

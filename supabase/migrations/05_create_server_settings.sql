@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS server_settings (
 INSERT INTO server_settings (key, value, description, updated_by)
 VALUES 
     ('server_enabled', 'true', 'Global server on/off toggle for all users', 'system'),
-    ('server_offline_message', 'We''re conducting scheduled maintenance. Please check back shortly.', 'Custom message displayed when server is offline', 'system')
+    ('server_offline_message', 'We''re conducting scheduled maintenance. Please check back shortly.', 'Custom message displayed when server is offline', 'system'),
+    ('daily_search_limit', '5', 'Daily search limit for regular users (configurable)', 'system')
 ON CONFLICT (key) DO NOTHING;
 
 -- Create indexes for faster lookups

@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Search, User, Loader2 } from "lucide-react";
+import { Search, User, Loader2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
-import { logSearchHistory } from "@/lib/search-history";
 import Image from "next/image";
 
 interface SearchResult {
@@ -22,16 +21,57 @@ interface SearchResult {
   campus?: string;
 }
 
+interface RateLimitInfo {
+  allowed: boolean;
+  count: number;
+  limit: number;
+  remaining: number;
+  message: string;
+  resetAt?: string;
+}
+
 /**
  * Component for searching student profiles
  * Logs all searches to search history
+ * Enforces daily rate limiting (5 searches per day for regular users)
  */
 export function StudentProfileSearch() {
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<SearchResult | null>(null);
   const [searched, setSearched] = useState(false);
+  const [rateLimitInfo, setRateLimitInfo] = useState<RateLimitInfo | null>(null);
+  const [checkingLimit, setCheckingLimit] = useState(false);
   const { toast } = useToast();
+
+  // Check rate limit when component mounts
+  useEffect(() => {
+    checkRateLimit();
+  }, []);
+
+  const checkRateLimit = async () => {
+    try {
+      const userEmail = localStorage.getItem("userEmail");
+      if (!userEmail) return;
+
+      setCheckingLimit(true);
+      const response = await fetch("/api/student/rate-limit", {
+        method: "GET",
+        headers: {
+          "x-user-email": userEmail,
+        },
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        setRateLimitInfo(data);
+      }
+    } catch (error) {
+      console.error("Error checking rate limit:", error);
+    } finally {
+      setCheckingLimit(false);
+    }
+  };
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,10 +87,46 @@ export function StudentProfileSearch() {
 
     try {
       setLoading(true);
-      setSearched(true);
-      
-      // Log the search to history
-      await logSearchHistory(searchQuery.trim());
+      setResult(null); // Clear previous result
+      setSearched(false); // Reset searched state first
+
+      // Fetch FRESH rate limit check right before search
+      const userEmail = localStorage.getItem("userEmail");
+      if (!userEmail) {
+        toast({
+          title: "Error",
+          description: "User email not found",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const limitCheckRes = await fetch("/api/student/rate-limit", {
+        method: "GET",
+        headers: { "x-user-email": userEmail },
+      });
+
+      if (!limitCheckRes.ok) {
+        throw new Error("Failed to check rate limit");
+      }
+
+      const limitCheck = await limitCheckRes.json();
+      setRateLimitInfo(limitCheck);
+
+      // Block search if limit reached
+      if (!limitCheck.allowed) {
+        setResult(null); // Ensure no old result is shown
+        toast({
+          title: "⚠️ Daily Limit Reached!",
+          description: "You've reached your limit of 5 student searches per day. Try again tomorrow!",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      setSearched(true); // Only show results section if limit check passed
+
+      // Note: Search logging and rate limit increment is handled server-side
 
       // Fetch the student profile
       const response = await fetch(
@@ -58,6 +134,24 @@ export function StudentProfileSearch() {
       );
 
       if (!response.ok) {
+        if (response.status === 429) {
+          setResult(null);
+          setSearched(false); // Hide the results section
+          toast({
+            title: "⚠️ Daily Limit Reached!",
+            description: "You've reached your limit of 5 student searches per day. Try again tomorrow!",
+            variant: "destructive",
+          });
+          // Refresh rate limit to update UI
+          const updatedRes = await fetch("/api/student/rate-limit", {
+            method: "GET",
+            headers: { "x-user-email": userEmail },
+          });
+          if (updatedRes.ok) {
+            setRateLimitInfo(await updatedRes.json());
+          }
+          return;
+        }
         throw new Error("Student not found");
       }
 
@@ -65,10 +159,30 @@ export function StudentProfileSearch() {
       
       if (data.success && data.profile) {
         setResult(data.profile);
-        toast({
-          title: "Success",
-          description: "Profile found",
+        
+        // Refresh rate limit after successful search and show warning if limit reached
+        await new Promise(resolve => setTimeout(resolve, 500)); // Wait for DB to update
+        const updatedLimitRes = await fetch("/api/student/rate-limit", {
+          method: "GET",
+          headers: { "x-user-email": userEmail },
         });
+        if (updatedLimitRes.ok) {
+          const updatedLimit = await updatedLimitRes.json();
+          setRateLimitInfo(updatedLimit);
+          
+          if (!updatedLimit.allowed) {
+            toast({
+              title: "⚠️ Daily Limit Reached!",
+              description: "You've reached your limit of 5 student searches per day. Try again tomorrow!",
+              variant: "destructive",
+            });
+          } else {
+            toast({
+              title: "Success",
+              description: `Profile found (${updatedLimit.remaining} searches remaining)`,
+            });
+          }
+        }
       } else {
         setResult(null);
         toast({
@@ -92,6 +206,36 @@ export function StudentProfileSearch() {
 
   return (
     <div className="space-y-6">
+      {/* Rate Limit Warning */}
+      {rateLimitInfo && !rateLimitInfo.allowed && (
+        <motion.div
+          initial={{ opacity: 0, y: -10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="bg-red-500/10 border border-red-500/30 rounded-lg p-4 flex items-center gap-3"
+        >
+          <AlertCircle className="h-5 w-5 text-red-500 flex-shrink-0" />
+          <div>
+            <p className="font-semibold text-red-400">Daily Limit Reached (5/5)</p>
+            <p className="text-sm text-red-300">
+              You've reached today's limit of 5 student searches.
+            </p>
+            {rateLimitInfo.resetAt && (
+              <p className="text-xs text-red-300 mt-1">
+                Resets: {new Date(rateLimitInfo.resetAt).toLocaleString('en-US', { 
+                  year: 'numeric', 
+                  month: 'short', 
+                  day: 'numeric',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: true,
+                  timeZone: 'UTC'
+                })} UTC
+              </p>
+            )}
+          </div>
+        </motion.div>
+      )}
+
       {/* Search Form */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -109,11 +253,11 @@ export function StudentProfileSearch() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value.toUpperCase())}
             className="flex-1"
-            disabled={loading}
+            disabled={loading || (rateLimitInfo ? !rateLimitInfo.allowed : false)}
           />
           <Button
             type="submit"
-            disabled={loading}
+            disabled={loading || (rateLimitInfo ? !rateLimitInfo.allowed : false)}
             className="bg-blue-600 hover:bg-blue-700 text-white"
           >
             {loading ? (
@@ -130,13 +274,42 @@ export function StudentProfileSearch() {
           </Button>
         </form>
 
-        <p className="text-xs text-gray-400 mt-3">
-          💡 Searches are automatically logged for your history (kept for 3 days)
-        </p>
+        <div className="mt-3 space-y-2">
+          <p className="text-xs text-gray-400">
+            💡 Searches are automatically logged for your history (kept for 3 days)
+          </p>
+          {rateLimitInfo && (
+            <div className="space-y-1">
+              <p className={`text-xs font-semibold ${
+                rateLimitInfo.allowed 
+                  ? "text-blue-400" 
+                  : "text-red-400"
+              }`}>
+                {rateLimitInfo.allowed
+                  ? `📊 Searches today: ${rateLimitInfo.count}/${rateLimitInfo.limit} (${rateLimitInfo.remaining} remaining)`
+                  : `⚠️ ${rateLimitInfo.message}`
+                }
+              </p>
+              {rateLimitInfo.resetAt && (
+                <p className="text-xs text-gray-500">
+                  ↻ Resets at {new Date(rateLimitInfo.resetAt).toLocaleString('en-US', { 
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hour12: true,
+                    timeZone: 'UTC'
+                  })} UTC
+                </p>
+              )}
+            </div>
+          )}
+          {checkingLimit && (
+            <p className="text-xs text-gray-500">Checking limit...</p>
+          )}
+        </div>
       </motion.div>
 
-      {/* Search Results */}
-      {searched && (
+      {/* Search Results - Only show if search was made AND limit is still available */}
+      {searched && rateLimitInfo?.allowed && (
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}

@@ -745,6 +745,48 @@ ON CONFLICT (key) DO NOTHING;
 
 ---
 
+## ⏰ Rate Limiting Setup
+
+**Important**: The rate limiting module is maintained in a separate migration file for easier updates.
+
+### Step 1: Apply Rate Limiting Migration
+
+After running the main SUPABASE_SETUP.md, execute the rate limiting migration:
+
+1. Go to [Supabase Dashboard](https://app.supabase.com)
+2. Click SQL Editor → New Query
+3. Open file: `supabase/migrations/13_fresh_daily_quotas_table.sql`
+4. Copy-paste entire content
+5. Click "Run" and verify success
+
+### What Gets Created
+- `daily_search_quotas` table (tracks daily search limits)
+- `cleanup_expired_quotas()` function (auto-delete expired quotas)
+- RLS policies (secure quota access)
+- Indexes (fast lookups)
+
+### Verify Installation
+```sql
+-- Check if table exists
+SELECT * FROM daily_search_quotas LIMIT 1;
+
+-- Check if function exists
+SELECT * FROM pg_proc WHERE proname = 'cleanup_expired_quotas';
+
+-- Check indexes
+SELECT indexname FROM pg_indexes WHERE tablename = 'daily_search_quotas';
+```
+
+### Timezone Configuration
+The rate limiting system uses **Indian Standard Time (IST, UTC+5:30)**:
+- All quotas reset at midnight IST
+- Cleanup function uses `AT TIME ZONE 'Asia/Kolkata'`
+- JavaScript code uses IST offset for calculations
+
+See [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md) for complete documentation.
+
+---
+
 ## 🔧 Troubleshooting
 
 ### Common Issues

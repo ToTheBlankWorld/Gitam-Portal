@@ -2,6 +2,43 @@
 
 All notable changes to Gitam-Repo are documented in this file.
 
+## [1.1.0] - 2026-02-21
+
+### Added
+
+#### Rate Limiting System
+- 🔒 **Daily Search Quota**: Regular users limited to 5 searches per day
+- ⏰ **Automatic Reset**: Quotas reset at midnight IST (Indian Standard Time, UTC+5:30)
+- 👑 **Admin/Owner Exemption**: Admins and owners have unlimited searches
+- 📊 **Real-time Counter**: Shows remaining searches and reset time
+- ⚠️ **Smart Blocking**: Blocks searches when limit reached with clear warning message
+- 🗑️ **Auto-Cleanup**: Old quota records automatically deleted at daily reset
+- 📈 **Performance**: Indexed database queries for instant lookups
+
+#### Database
+- 📋 **daily_search_quotas Table**: Tracks daily search usage per user
+  - User email and search count
+  - Automatic reset time (next midnight IST)
+  - Last search timestamp for audit trails
+  - RLS policies for security
+
+#### API Endpoints
+- ✅ `/api/student/rate-limit` (GET) - Check remaining searches
+- ✅ `/api/student/rate-limit` (POST) - Get detailed statistics
+
+#### Documentation
+- 📚 **RATE_LIMIT_DOCUMENTATION.md**: Comprehensive guide on rate limiting system
+- 🔧 **Migration File**: `13_fresh_daily_quotas_table.sql` with schema and cleanup functions
+
+### Changed
+- 🔄 **Rate Limit Logic**: Migrated to clean, production-ready implementation
+- 🌍 **Timezone Support**: All calculations now use Indian Standard Time (IST)
+- 📱 **User UI**: Added quota display on search results
+
+### Fixed
+- 🐛 **Search Count Deduplication**: Prevents double-counting searches from duplicate requests
+- 🔐 **RLS Policies**: Proper service role permissions on quotas table
+
 ## [1.0.0] - 2024-02-02
 
 ### Added

@@ -24,13 +24,23 @@ export async function GET() {
     
     let profileName = profile?.name || session.studentName || "Student";
 
-    // Log the search in the background (don't block response)
+    // Log the search and check rate limit BEFORE returning profile
     const userEmail = (session.email || session.userEmail || "").toLowerCase();
     if (userEmail && userEmail.includes("@")) {
       console.log(`🔍 [Auto-Log] Logging search: ${regdno} by ${userEmail}`);
-      logSearchHistoryServer(userEmail, regdno, profileName).catch((err) => {
+      try {
+        const logSuccess = await logSearchHistoryServer(userEmail, regdno, profileName);
+        if (!logSuccess) {
+          console.warn(`⚠️  [Auto-Log] Search blocked by rate limit for ${userEmail}`);
+          return NextResponse.json({
+            success: false,
+            error: "Daily search limit reached (5 per day). Try again tomorrow!",
+            code: "RATE_LIMIT_EXCEEDED"
+          }, { status: 429 });
+        }
+      } catch (err) {
         console.error("[API] Background logging error:", err);
-      });
+      }
     } else {
       console.warn(`⚠️  [Auto-Log] Email not found in session for ${regdno}`);
     }

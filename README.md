@@ -7,6 +7,7 @@
 - [Overview](#overview)
 - [Tech Stack](#tech-stack)
 - [Key Features](#key-features)
+- [Rate Limiting](#rate-limiting)
 - [Project Structure](#project-structure)
 - [Quick Start](#quick-start)
 - [Installation Guide](#installation-guide)
@@ -126,11 +127,119 @@
    - Secure session management
    - CORS and CSRF protection
 
-### 9. **Progressive Web App (PWA)**
+### 9. **Rate Limiting & Quota Management**
+   - ⏰ **Daily Search Quota**: Regular users limited to 5 searches per day
+   - 🔄 **Automatic Reset**: Quotas reset at midnight IST (Indian Standard Time, UTC+5:30)
+   - 👑 **Admin/Owner Exemption**: Admins and owners have unlimited search access
+   - 📊 **Real-time Counter**: Shows remaining searches and reset time on UI
+   - ⚠️ **Smart Blocking**: Blocks searches when limit reached with warning message
+   - 🗑️ **Auto-Cleanup**: Old quota records automatically deleted at daily reset
+   - 🔐 **Data Security**: RLS policies ensure users can only see their own quotas
+
+### 9. **Rate Limiting & Quota Management**
+   - ⏰ **Daily Search Quota**: Regular users limited to 5 searches per day
+   - 🔄 **Automatic Reset**: Quotas reset at midnight IST (Indian Standard Time, UTC+5:30)
+   - 👑 **Admin/Owner Exemption**: Admins and owners have unlimited search access
+   - 📊 **Real-time Counter**: Shows remaining searches and reset time on UI
+   - ⚠️ **Smart Blocking**: Blocks searches when limit reached with warning message
+   - 🗑️ **Auto-Cleanup**: Old quota records automatically deleted at daily reset
+   - 🔐 **Data Security**: RLS policies ensure users can only see their own quotas
+
+### 10. **Progressive Web App (PWA)**
    - Offline support
    - Service workers
    - App-like experience on mobile
    - Installation capability
+
+---
+
+## 📊 Rate Limiting
+
+### Overview
+Gitam-Repo implements a daily search quota system to ensure fair resource distribution across users. Regular students can perform 5 searches per day, while administrators and account owners have unlimited access.
+
+### Features
+- **Fair Usage**: 5 searches per day per user
+- **Indian Timezone**: All quotas reset at midnight IST (UTC+5:30)
+- **Admin Bypass**: Owners and admins can search unlimited times
+- **Real-time Feedback**: Users see remaining searches and reset time
+- **Automatic Cleanup**: Old quota records deleted automatically at daily reset
+- **Database Efficiency**: Indexed queries for instant lookups
+
+### How It Works
+
+1. **Search Attempt**: User initiates a student profile search
+2. **Rate Check**: System checks if user has searches remaining
+3. **Block or Allow**:
+   - ✅ If searches < 5: Allow search, log it, increment counter
+   - ❌ If searches = 5: Show "Daily limit reached" message with reset time
+4. **Automatic Reset**: At midnight IST, quota record is deleted
+5. **Next Day**: First search creates new quota record for the day
+
+### API Endpoints
+
+#### Check Remaining Searches
+```
+GET /api/student/rate-limit
+Headers: x-user-email: user@example.com
+
+Response (200 OK):
+{
+  "allowed": true,
+  "remaining_searches": 3,
+  "total_limit": 5,
+  "searches_today": 2,
+  "reset_at": "2024-02-22T00:00:00+05:30",
+  "message": "3 searches remaining today"
+}
+```
+
+#### Get Quota Statistics
+```
+POST /api/student/rate-limit
+Headers: x-user-email: user@example.com
+
+Response (200 OK):
+{
+  "user_email": "user@example.com",
+  "searches_today": 2,
+  "remaining": 3,
+  "reset_time": "2024-02-22T18:30:00Z",
+  "reset_time_ist": "2024-02-22T00:00:00+05:30",
+  "is_admin": false
+}
+```
+
+### User Experience
+
+**Remaining Searches Display**:
+```
+You have 3 out of 5 searches remaining today.
+Resets at: 12:00 AM IST (Feb 22)
+```
+
+**When Limit Reached**:
+```
+⚠️ Daily limit reached (5 searches)
+Try again tomorrow at 12:00 AM IST
+Next reset: Feb 22, 2024 12:00 AM
+```
+
+### Configuration
+
+To modify the daily search limit, edit [src/lib/rate-limit.ts](src/lib/rate-limit.ts):
+```typescript
+// Line 5 - Change this value
+const DAILY_LIMIT = 5; // Change to desired number
+```
+
+### Database Schema
+
+See [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md) for:
+- Complete `daily_search_quotas` table schema
+- RLS (Row-Level Security) policies
+- Database indexes and performance optimization
+- Timezone handling and cleanup functions
 
 ---
 
