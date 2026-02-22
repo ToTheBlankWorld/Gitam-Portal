@@ -10,12 +10,12 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // GitamRepo Brand Colors - using CSS variables for theme support
+        // Skeuomorphism Brand Colors - black and blue palette
         chitti: {
           yellow: "#3b82f6",
           "yellow-dark": "#1d4ed8",
           "yellow-light": "#60a5fa",
-          dark: "var(--chitti-dark, #121212)",
+          dark: "var(--chitti-dark, #0f0f0f)",
           "dark-light": "var(--chitti-dark-light, #1a1a1a)",
           "dark-lighter": "var(--chitti-dark-lighter, #2a2a2a)",
         },
@@ -110,8 +110,8 @@ const config: Config = {
       },
       backgroundImage: {
         "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
-        "chitti-gradient": "linear-gradient(135deg, #f7ad19 0%, #e09c10 100%)",
-        "dark-gradient": "linear-gradient(180deg, #121212 0%, #1a1a1a 100%)",
+        "chitti-gradient": "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",
+        "dark-gradient": "linear-gradient(180deg, #0f0f0f 0%, #1a1a1a 100%)",
       },
     },
   },

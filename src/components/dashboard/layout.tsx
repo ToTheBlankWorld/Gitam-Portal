@@ -282,7 +282,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
         )}
       >
         {/* Top Bar */}
-        <header className="sticky top-0 z-30 bg-chitti-dark/80 dark:bg-chitti-dark/80 light:bg-white/90 backdrop-blur-xl border-b border-white/5 dark:border-white/5 light:border-gray-200">
+        <header className="sticky top-0 z-30 bg-card/98 border-b border-border/40 shadow-md">
           <div className="flex items-center justify-between px-4 lg:px-6 h-16">
             {/* Mobile menu button */}
             <button

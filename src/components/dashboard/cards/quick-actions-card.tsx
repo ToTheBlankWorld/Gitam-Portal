@@ -3,10 +3,8 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import {
-  Calculator,
   BookOpen,
   Calendar,
-  Gift,
   Users,
   GraduationCap,
 } from "lucide-react";
@@ -40,20 +38,6 @@ const quickActions = [
     href: "/dashboard/faculty",
     color: "text-cyan-500",
     bgColor: "bg-cyan-500/10",
-  },
-  {
-    title: "Benefits",
-    icon: Gift,
-    href: "/dashboard/benefits",
-    color: "text-blue-400",
-    bgColor: "bg-blue-500/10",
-  },
-  {
-    title: "Events",
-    icon: Calendar,
-    href: "/dashboard/events",
-    color: "text-orange-500",
-    bgColor: "bg-orange-500/10",
   },
 ];
 

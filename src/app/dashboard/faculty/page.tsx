@@ -185,8 +185,8 @@ export default function FacultyPage() {
                   {/* Show fallback icon only if no photo or photo failed to load */}
                   {(!member.photoUrl || photoStatus[member.employeeId] !== 'loaded') && (
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="w-16 h-16 rounded-full bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                        <User className="h-8 w-8 text-white" />
+                      <div className="w-16 h-16 rounded-full bg-gradient-to-b from-secondary to-secondary/80 shadow-md border border-border/30 flex items-center justify-center">
+                        <User className="h-8 w-8 text-foreground" />
                       </div>
                     </div>
                   )}

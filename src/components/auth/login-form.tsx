@@ -406,8 +406,8 @@ export function LoginForm() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
         >
-          <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-8 shadow-2xl border border-white/20 flex flex-col items-center justify-center gap-4 min-h-[300px]">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-400"></div>
+          <div className="bg-card rounded-2xl p-8 shadow-lg border border-border/40 flex flex-col items-center justify-center gap-4 min-h-[300px]">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-chitti-yellow"></div>
             <p className="text-gray-300 dark:text-gray-300 light:text-gray-700 text-center">Redirecting...</p>
           </div>
         </motion.div>
@@ -418,7 +418,7 @@ export function LoginForm() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
         >
-      <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 sm:p-8 shadow-2xl border border-white/20">
+      <div className="bg-card rounded-2xl p-6 sm:p-8 shadow-lg border border-border/40">
         {/* Logo */}
         <div className="flex justify-center mb-6">
           <Image
@@ -519,12 +519,35 @@ export function LoginForm() {
             <Button
               type="submit"
               disabled={isLoading}
-              className={cn(
-                "w-full h-11 font-semibold mt-2 text-white dark:text-white light:text-white",
-                loginStatus === "success" 
-                  ? "bg-green-500 hover:bg-green-600 dark:bg-green-500 dark:hover:bg-green-600 light:bg-green-600 light:hover:bg-green-700"
-                  : "bg-blue-500 dark:bg-blue-500 light:bg-blue-600 hover:bg-blue-600 dark:hover:bg-blue-600 light:hover:bg-blue-700"
-              )}
+              variant="ghost"
+              className="w-full h-11 font-semibold mt-2 text-white border-0"
+              style={
+                loginStatus === "success"
+                  ? {
+                      backgroundColor: "#22c55e !important",
+                      color: "white",
+                      border: "none",
+                    }
+                  : {
+                      backgroundColor: "#2563eb !important",
+                      color: "white",
+                      border: "none",
+                    }
+              }
+              onMouseEnter={(e) => {
+                if (loginStatus === "success") {
+                  (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#16a34a";
+                } else {
+                  (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#1d4ed8";
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (loginStatus === "success") {
+                  (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#22c55e";
+                } else {
+                  (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2563eb";
+                }
+              }}
             >
               <AnimatePresence mode="wait">
                 {isLoading ? (

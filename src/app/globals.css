@@ -2,6 +2,11 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Restore system cursor */
+* {
+  cursor: auto !important;
+}
+
 /* View Transition API styles for theme switching */
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -11,26 +16,26 @@
 
 @layer base {
   :root {
-    --background: 0 0% 7%;
+    --background: 0 0% 6%;
     --foreground: 0 0% 95%;
-    --card: 0 0% 10%;
+    --card: 0 0% 12%;
     --card-foreground: 0 0% 95%;
-    --popover: 0 0% 10%;
+    --popover: 0 0% 12%;
     --popover-foreground: 0 0% 95%;
     --primary: 217 91% 60%;
-    --primary-foreground: 0 0% 7%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 0 0% 16%;
     --secondary-foreground: 0 0% 95%;
-    --muted: 0 0% 16%;
+    --muted: 0 0% 20%;
     --muted-foreground: 0 0% 65%;
     --accent: 217 91% 60%;
-    --accent-foreground: 0 0% 7%;
-    --destructive: 0 62% 50%;
-    --destructive-foreground: 0 0% 95%;
-    --border: 0 0% 20%;
-    --input: 0 0% 20%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 0 0% 18%;
+    --input: 0 0% 18%;
     --ring: 217 91% 60%;
-    --radius: 0.75rem;
+    --radius: 1.25rem;
     --chart-1: 217 91% 60%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
@@ -53,7 +58,7 @@
     --muted-foreground: 0 0% 40%;
     --accent: 217 91% 60%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 62% 50%;
+    --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
     --border: 0 0% 88%;
     --input: 0 0% 92%;
@@ -91,52 +96,110 @@
 }
 
 @layer components {
-  /* Glass morphism effect */
+  /* Skeuomorphism effect - glossy, realistic 3D surfaces */
   .glass {
-    @apply bg-white/5 backdrop-blur-xl border border-white/10 rounded-xl;
+    @apply bg-card rounded-2xl border border-border/40 backdrop-blur-xl;
+    background: linear-gradient(135deg, hsl(var(--card))/80 0%, hsl(var(--card))/75% 100%);
+    box-shadow: 
+      0 15px 35px rgba(0, 0, 0, 0.25),
+      0 5px 15px rgba(0, 0, 0, 0.15),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.2);
   }
 
   html.light .glass {
-    @apply bg-black/5 border-black/10;
+    @apply bg-white/80 border-border/50 backdrop-blur-xl;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(250, 250, 250, 0.85) 100%);
+    box-shadow: 
+      0 15px 35px rgba(0, 0, 0, 0.12),
+      0 5px 15px rgba(0, 0, 0, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.7),
+      inset 0 -2px 5px rgba(0, 0, 0, 0.08);
   }
   
   .glass-card {
-    @apply bg-white/5 backdrop-blur-xl border border-white/10 rounded-2xl;
+    @apply bg-card rounded-2xl border border-border/40 backdrop-blur-xl;
+    background: linear-gradient(135deg, hsl(var(--card))/80 0%, hsl(var(--card))/75% 100%);
+    box-shadow: 
+      0 20px 40px rgba(0, 0, 0, 0.3),
+      0 8px 16px rgba(0, 0, 0, 0.18),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      inset 0 -4px 12px rgba(0, 0, 0, 0.25);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
   }
 
   html.light .glass-card {
-    @apply bg-black/5 border-black/10;
+    @apply bg-white/80 border-border/50 backdrop-blur-xl;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 248, 248, 0.85) 100%);
+    box-shadow: 
+      0 20px 40px rgba(0, 0, 0, 0.15),
+      0 8px 16px rgba(0, 0, 0, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      inset 0 -3px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  .glass-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 
+      0 28px 48px rgba(0, 0, 0, 0.35),
+      0 12px 24px rgba(0, 0, 0, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      inset 0 -4px 12px rgba(0, 0, 0, 0.25);
   }
   
   .glass-dark {
-    @apply bg-black/20 backdrop-blur-xl border border-white/5 rounded-xl;
+    @apply bg-secondary rounded-2xl border border-border/40 backdrop-blur-xl;
+    background: linear-gradient(135deg, hsl(var(--secondary))/80 0%, hsl(var(--secondary))/75% 100%);
+    box-shadow: 
+      0 18px 38px rgba(0, 0, 0, 0.28),
+      0 6px 14px rgba(0, 0, 0, 0.16),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 -3px 10px rgba(0, 0, 0, 0.22);
   }
 
   html.light .glass-dark {
-    @apply bg-white/80 border-black/10;
+    @apply bg-gray-100/80 border-border/50 backdrop-blur-xl;
+    background: linear-gradient(135deg, rgba(245, 245, 245, 0.9) 0%, rgba(239, 239, 239, 0.85) 100%);
+    box-shadow: 
+      0 18px 38px rgba(0, 0, 0, 0.12),
+      0 6px 14px rgba(0, 0, 0, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.08);
   }
   
-  /* CHITTI Yellow glow effect */
+  /* Skeuomorphic glow - metallic polish */
   .glow-yellow {
-    box-shadow: 0 0 20px rgba(247, 173, 25, 0.3),
-                0 0 40px rgba(247, 173, 25, 0.1);
+    box-shadow: 
+      0 0 8px rgba(59, 130, 246, 0.4),
+      0 0 20px rgba(59, 130, 246, 0.2),
+      inset 0 1px 2px rgba(255, 255, 255, 0.1);
   }
   
   .glow-yellow-sm {
-    box-shadow: 0 0 10px rgba(247, 173, 25, 0.2);
+    box-shadow: 
+      0 0 4px rgba(59, 130, 246, 0.3),
+      inset 0 1px 1px rgba(255, 255, 255, 0.08);
   }
   
-  /* Gradient text */
+  /* Gradient text - warm metallic */
   .text-gradient {
     @apply bg-gradient-to-r from-chitti-yellow to-chitti-yellow-light bg-clip-text text-transparent;
+    filter: drop-shadow(0 2px 4px rgba(244, 164, 96, 0.2));
   }
   
   /* Card hover effect */
   .card-hover {
-    @apply transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:shadow-chitti-yellow/10;
+    @apply transition-all duration-300;
+    &:hover {
+      transform: translateY(-8px);
+      box-shadow: 
+        0 24px 48px rgba(0, 0, 0, 0.28),
+        0 8px 16px rgba(0, 0, 0, 0.16),
+        inset 0 1px 2px rgba(255, 255, 255, 0.08);
+    }
   }
   
-  /* Animated border */
+  /* Animated border - skeuomorphic style */
   .animated-border {
     position: relative;
   }
@@ -144,13 +207,13 @@
   .animated-border::before {
     content: '';
     position: absolute;
-    inset: -1px;
+    inset: 0px;
     border-radius: inherit;
-    padding: 1px;
+    padding: 2px;
     background: linear-gradient(
       var(--border-angle, 0deg),
       transparent 40%,
-      #f7ad19 50%,
+      #3b82f6 50%,
       transparent 60%
     );
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
@@ -166,16 +229,23 @@
     }
   }
   
-  /* Input focus effect */
+  /* Input focus effect - glass-like */
   .input-focus {
     @apply transition-all duration-200;
     @apply focus:ring-2 focus:ring-chitti-yellow/50 focus:border-chitti-yellow;
   }
   
-  /* Button shine effect */
+  /* Button shine effect - skeuomorphic gloss */
   .btn-shine {
     position: relative;
     overflow: hidden;
+    background: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary))/95% 100%);
+    box-shadow: 
+      0 8px 16px rgba(0, 0, 0, 0.15),
+      0 2px 4px rgba(0, 0, 0, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.1);
+    transition: all 0.3s ease;
   }
   
   .btn-shine::after {
@@ -188,35 +258,85 @@
     background: linear-gradient(
       90deg,
       transparent,
-      rgba(255, 255, 255, 0.2),
+      rgba(255, 255, 255, 0.15),
       transparent
     );
     transition: left 0.5s ease;
   }
   
+  .btn-shine:hover {
+    transform: translateY(-3px);
+    box-shadow: 
+      0 12px 24px rgba(0, 0, 0, 0.2),
+      0 4px 8px rgba(0, 0, 0, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.15);
+  }
+
   .btn-shine:hover::after {
     left: 100%;
   }
+
+  .btn-shine:active {
+    transform: translateY(-1px);
+    box-shadow: 
+      0 4px 8px rgba(0, 0, 0, 0.15),
+      0 1px 2px rgba(0, 0, 0, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3),
+      inset 0 -1px 2px rgba(0, 0, 0, 0.1);
+  }
   
-  /* Stats card */
+  /* Stats card - brushed metal */
   .stat-card {
-    @apply glass rounded-xl p-6 transition-all duration-300;
-    @apply hover:bg-white/10;
+    @apply rounded-2xl p-6 transition-all duration-300 border border-border/40;
+    background: linear-gradient(135deg, hsl(var(--card)) 0%, hsl(var(--card))/94% 100%);
+    box-shadow: 
+      0 12px 24px rgba(0, 0, 0, 0.18),
+      0 3px 6px rgba(0, 0, 0, 0.1),
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.15);
   }
 
-  html.light .stat-card:hover {
-    @apply hover:bg-black/10;
+  html.light .stat-card {
+    background: linear-gradient(135deg, #ffffff 0%, #f9f9f9 100%);
+    box-shadow: 
+      0 12px 24px rgba(0, 0, 0, 0.1),
+      0 3px 6px rgba(0, 0, 0, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.08);
+  }
+
+  .stat-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 
+      0 16px 32px rgba(0, 0, 0, 0.22),
+      0 5px 10px rgba(0, 0, 0, 0.14),
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      inset 0 -2px 6px rgba(0, 0, 0, 0.15);
   }
   
-  /* Loading skeleton */
+  /* Loading skeleton - brushed metal sheen */
   .skeleton {
-    @apply bg-gradient-to-r from-chitti-dark-lighter via-chitti-dark-light to-chitti-dark-lighter;
+    @apply rounded-xl;
+    background: linear-gradient(
+      90deg,
+      hsl(var(--secondary)) 0%,
+      hsl(var(--secondary))/70% 50%,
+      hsl(var(--secondary)) 100%
+    );
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.05);
   }
 
   html.light .skeleton {
-    @apply bg-gradient-to-r from-gray-200 via-gray-300 to-gray-200;
+    background: linear-gradient(
+      90deg,
+      #e8e8e8 0%,
+      #d8d8d8 50%,
+      #e8e8e8 100%
+    );
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
   }
   
   @keyframes shimmer {
@@ -228,26 +348,31 @@
     }
   }
   
-  /* Notification badge */
+  /* Notification badge - glossy */
   .notification-badge {
-    @apply absolute -top-1 -right-1 w-5 h-5 rounded-full bg-red-500 text-white text-xs flex items-center justify-center font-medium;
+    @apply absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gradient-to-b from-red-500 to-red-700 text-white text-xs flex items-center justify-center font-medium;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.3);
   }
   
-  /* Progress bar variants */
+  /* Progress bar variants - metallic finish */
   .progress-excellent {
-    @apply bg-green-500;
+    @apply bg-gradient-to-r from-green-400 to-green-600;
+    box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
   
   .progress-good {
-    @apply bg-chitti-yellow;
+    @apply bg-gradient-to-r from-chitti-yellow to-chitti-yellow-light;
+    box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
   
   .progress-warning {
-    @apply bg-orange-500;
+    @apply bg-gradient-to-r from-orange-400 to-orange-600;
+    box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
   
   .progress-danger {
-    @apply bg-red-500;
+    @apply bg-gradient-to-r from-red-400 to-red-700;
+    box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
 }
 
@@ -295,7 +420,7 @@ html.light aside {
 }
 
 html.light header {
-  @apply bg-white/90 border-gray-200;
+  @apply bg-white/95 border-gray-200;
 }
 
 html.light .text-gray-400 {
@@ -316,7 +441,7 @@ html.light .bg-white\/5 {
 
 /* SVG lines visibility in light mode */
 html.light svg {
-  opacity: 0.4;
+  opacity: 0.6;
 }
 
 /* Light mode background conversions */

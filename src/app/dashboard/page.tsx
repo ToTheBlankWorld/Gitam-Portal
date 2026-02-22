@@ -15,7 +15,6 @@ import { AttendanceCard } from "@/components/dashboard/cards/attendance-card";
 import { TimetableCard } from "@/components/dashboard/cards/timetable-card";
 import { ResultsCard } from "@/components/dashboard/cards/results-card";
 import { QuickActionsCard } from "@/components/dashboard/cards/quick-actions-card";
-import { NotificationsCard } from "@/components/dashboard/cards/notifications-card";
 import { cn } from "@/lib/utils";
 
 interface QuickStats {
@@ -340,11 +339,6 @@ export default function DashboardPage() {
           {/* Results Summary */}
           <div className="dashboard-card">
             <ResultsCard />
-          </div>
-
-          {/* Notifications */}
-          <div className="dashboard-card">
-            <NotificationsCard />
           </div>
         </div>
       </div>

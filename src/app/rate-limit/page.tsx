@@ -43,11 +43,11 @@ export default function RateLimitPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-8 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+    <div className="min-h-screen flex items-center justify-center px-4 py-8 bg-gradient-to-br from-[#0f0f0f] via-[#1a1a1a] to-[#0f0f0f]">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="bg-slate-800/80 backdrop-blur border border-slate-700 rounded-2xl p-8 sm:p-12 max-w-md w-full text-center space-y-6"
+        className="bg-card border border-border/40 rounded-2xl p-8 sm:p-12 max-w-md w-full text-center space-y-6 shadow-lg"
       >
         {/* Warning Icon */}
         <div className="flex justify-center">

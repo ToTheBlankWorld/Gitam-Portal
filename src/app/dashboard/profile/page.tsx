@@ -234,7 +234,7 @@ export default function ProfilePage() {
               size="sm"
               onClick={handleRefresh}
               disabled={refreshing}
-              className="border-gray-700 bg-black/30 backdrop-blur-sm"
+              className="border-border/50 bg-card/60 shadow-sm hover:shadow-md"
             >
               <RefreshCw className={cn("w-4 h-4 mr-2", refreshing && "animate-spin")} />
               Refresh

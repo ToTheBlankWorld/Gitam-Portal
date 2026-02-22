@@ -7,8 +7,6 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ServerStatusChecker } from "@/components/providers/server-status-checker";
 import { PWARegister } from "@/components/pwa-register";
 import { DevToolsProtection } from "@/components/security/devtools-protection";
-import { SmoothCursor } from "@/components/ui/smooth-cursor";
-
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
@@ -83,7 +81,6 @@ export default function RootLayout({
           disableTransitionOnChange={false}
         >
           <ServerStatusChecker />
-          <SmoothCursor />
           <DevToolsProtection />
           <PWARegister />
           {children}
