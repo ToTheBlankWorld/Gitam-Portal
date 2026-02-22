@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useForm } from "react-hook-form";
@@ -31,9 +31,30 @@ export function LoginForm() {
   const [loginStatus, setLoginStatus] = useState<"idle" | "success" | "error">("idle");
   const [userEmail, setUserEmail] = useState<string>("");
   const [shouldRender, setShouldRender] = useState(true);
+  const submitButtonRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const { toast } = useToast();
   const supabase = createClient();
+
+  // Update button color when loginStatus changes
+  useEffect(() => {
+    if (submitButtonRef.current) {
+      const button = submitButtonRef.current;
+      // Use a small delay to ensure styles apply after component renders
+      setTimeout(() => {
+        if (loginStatus === "success") {
+          button.style.backgroundColor = "#22c55e";
+          button.style.borderColor = "#22c55e";
+        } else if (loginStatus === "error") {
+          button.style.backgroundColor = "#ef4444";
+          button.style.borderColor = "#ef4444";
+        } else {
+          button.style.backgroundColor = "#2563eb";
+          button.style.borderColor = "#2563eb";
+        }
+      }, 0);
+    }
+  }, [loginStatus]);
 
   // Check if user is already logged in as owner and redirect
   useEffect(() => {
@@ -517,35 +538,28 @@ export function LoginForm() {
 
             {/* Submit Button */}
             <Button
+              ref={submitButtonRef}
               type="submit"
               disabled={isLoading}
               variant="ghost"
-              className="w-full h-11 font-semibold mt-2 text-white border-0"
-              style={
-                loginStatus === "success"
-                  ? {
-                      backgroundColor: "#22c55e !important",
-                      color: "white",
-                      border: "none",
-                    }
-                  : {
-                      backgroundColor: "#2563eb !important",
-                      color: "white",
-                      border: "none",
-                    }
-              }
+              className={cn(
+                "w-full h-11 font-semibold mt-2 text-white rounded-lg !shadow-none !hover:shadow-none",
+                loginStatus === "success" ? "!bg-green-500" : "!bg-blue-600"
+              )}
               onMouseEnter={(e) => {
+                const target = e.currentTarget as HTMLButtonElement;
                 if (loginStatus === "success") {
-                  (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#16a34a";
+                  target.style.backgroundColor = "#16a34a";
                 } else {
-                  (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#1d4ed8";
+                  target.style.backgroundColor = "#1d4ed8";
                 }
               }}
               onMouseLeave={(e) => {
+                const target = e.currentTarget as HTMLButtonElement;
                 if (loginStatus === "success") {
-                  (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#22c55e";
+                  target.style.backgroundColor = "#22c55e";
                 } else {
-                  (e.currentTarget as HTMLButtonElement).style.backgroundColor = "#2563eb";
+                  target.style.backgroundColor = "#2563eb";
                 }
               }}
             >
