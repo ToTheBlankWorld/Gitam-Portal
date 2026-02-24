@@ -386,11 +386,11 @@ supabase functions deploy quick-task
 
 ---
 
-### 5. Swift Handler Function (Results Processing)
+### 5. Results Function (Academic Results Processing)
 
 **Location**: `supabase/functions/swift-handler/`
 
-**Purpose**: Fetch and process student academic results from semesters 1-4 and 5+
+**Purpose**: Fetch and process student academic results from semesters 1-4 and 5+ with internal and external marks
 
 **Endpoint**: `GET /functions/v1/swift-handler`
 
@@ -500,6 +500,7 @@ interface SupplyResult {
   subject: string;
   code: string;
   grade: string;
+  credits?: string;  // Subject credits from API
   semester: string;
 }
 
@@ -668,17 +669,17 @@ async function fetchExternalMarks(userId: string, semester: number): Promise<Ext
 }
 
 async function fetchSupplyResults(userId: string): Promise<SupplyData | null> {
-  // Check semester 99 and backwards (99, 98, 97... up to 10 numbers back)
+  // Check semesters 99 down to 89 for supply/re-exam results
   for (let sem = 99; sem >= 89; sem--) {
     try {
       const url = `https://gstudent.gitam.edu/Home/getsubjectslistsessional?semester=${sem}&userid=${userId}`;
-      const response = await fetch(url);
-      
+      const response = await fetchWithTimeout(url, {}, 5000);
+
       if (!response.ok) continue;
-      
+
       const data = await response.json();
-      
-      // Parse subjects
+
+      // Parse subjects from lists array
       const subjects: SupplyResult[] = [];
       if (data.lists && Array.isArray(data.lists)) {
         for (const item of data.lists) {
@@ -686,14 +687,15 @@ async function fetchSupplyResults(userId: string): Promise<SupplyData | null> {
             subjects.push({
               subject: item.Subject,
               code: item.SUBJECT_CODE,
-              grade: item.subject_grade,
+              grade: item.subject_grade || "",
+              credits: item.CREDIT || "",
               semester: item.SEMESTER || sem.toString(),
             });
           }
         }
       }
-      
-      // Parse performance
+
+      // Parse performance data if available
       let performance: SemesterPerformance | null = null;
       if (data.performance && Array.isArray(data.performance) && data.performance.length > 0) {
         const perf = data.performance[0];
@@ -706,17 +708,25 @@ async function fetchSupplyResults(userId: string): Promise<SupplyData | null> {
           };
         }
       }
-      
+
       // Return if we found supply data
       if (subjects.length > 0) {
-        return { subjects, performance };
+        return { 
+          subjects, 
+          performance: performance || {
+            semester: sem.toString(),
+            sgpa: calculateSGPA(subjects),
+            cgpa: "",
+            credits: subjects.reduce((sum, s) => sum + (parseFloat(s.credits || "0") || 0), 0).toString(),
+          }
+        };
       }
     } catch (error) {
-      console.error(`Error checking supply semester ${sem}:`, error);
+      console.error(`[Results] Error checking supply semester ${sem}:`, error);
       continue;
     }
   }
-  
+
   return null;
 }
 

@@ -256,11 +256,9 @@ export default function ResultsPage() {
 
       if (result.success) {
         setData(result);
-        // Expand the latest semester
-        if (result.semesters?.length > 0) {
-          setExpandedSemester(result.semesters[result.semesters.length - 1].semester);
-        } else if (result.sem5Plus?.length > 0) {
-          setExpandedSemester(result.sem5Plus[result.sem5Plus.length - 1].semester);
+        // Expand the current semester
+        if (result.currentSemester) {
+          setExpandedSemester(result.currentSemester);
         }
       } else {
         setError(result.error || "Failed to fetch results");
@@ -363,6 +361,8 @@ export default function ResultsPage() {
           </div>
         </motion.div>
       )}
+
+
 
       {/* Header */}
       <div className="flex items-center justify-between">

@@ -7,9 +7,25 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { ServerStatusChecker } from "@/components/providers/server-status-checker";
 import { PWARegister } from "@/components/pwa-register";
 import { DevToolsProtection } from "@/components/security/devtools-protection";
+
+// Using Inter font with robust fallbacks for when Google Fonts fails
+// If download fails, these system fonts will be used instead
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
+  fallback: [
+    "-apple-system",
+    "BlinkMacSystemFont",
+    "Segoe UI",
+    "Roboto",
+    "Oxygen",
+    "Ubuntu",
+    "Cantarell",
+    "sans-serif",
+  ],
+  preload: true,
+  display: "swap", // Show fallback text immediately while font loads
+  adjustFontFallback: true, // Auto-adjust line heights for fallback fonts
 });
 
 export const metadata: Metadata = {
