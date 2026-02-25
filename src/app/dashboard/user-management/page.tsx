@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Shield, Ban, UserCheck, Loader2, Edit2, Copy } from "lucide-react";
+import { Shield, Ban, UserCheck, Loader2, Edit2, Copy, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -24,6 +24,8 @@ export default function UserManagementPage() {
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<string | null>(null);
   const [searchEmail, setSearchEmail] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
   const { toast } = useToast();
 
   useEffect(() => {
@@ -93,6 +95,17 @@ export default function UserManagementPage() {
   };
 
   const filteredUsers = users.filter(u => u.email.toLowerCase().includes(searchEmail.toLowerCase()));
+  
+  // Reset to page 1 when search changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchEmail]);
+
+  // Pagination calculations
+  const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const paginatedUsers = filteredUsers.slice(startIndex, endIndex);
 
   if (loading) {
     return (
@@ -133,6 +146,32 @@ export default function UserManagementPage() {
         />
       </motion.div>
 
+      {/* Stats */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.15 }}
+        className="grid grid-cols-1 md:grid-cols-4 gap-4"
+      >
+        {[
+          { label: "Total Users", value: users.length, color: "text-blue-400" },
+          { label: "Admins", value: users.filter(u => u.role === "admin").length, color: "text-blue-400" },
+          { label: "Owners", value: users.filter(u => u.role === "owner").length, color: "text-purple-400" },
+          { label: "Banned", value: users.filter(u => u.is_banned).length, color: "text-red-400" },
+        ].map((stat, index) => (
+          <motion.div
+            key={stat.label}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.15 + index * 0.05 }}
+            className="glass-card p-4"
+          >
+            <p className="text-gray-400 text-sm mb-2">{stat.label}</p>
+            <p className={cn("text-2xl font-bold", stat.color)}>{stat.value}</p>
+          </motion.div>
+        ))}
+      </motion.div>
+
       {/* Users Table */}
       <motion.div
         initial={{ opacity: 0, y: 20 }}
@@ -154,7 +193,7 @@ export default function UserManagementPage() {
               </tr>
             </thead>
             <tbody>
-              {filteredUsers.map((user, index) => (
+              {paginatedUsers.map((user, index) => (
                 <motion.tr
                   key={user.id}
                   initial={{ opacity: 0 }}
@@ -279,38 +318,46 @@ export default function UserManagementPage() {
           </table>
         </div>
 
-        {filteredUsers.length === 0 && (
+        {paginatedUsers.length === 0 && (
           <div className="text-center py-12 text-gray-400">
             <Shield className="w-12 h-12 mx-auto mb-2 opacity-50" />
             <p>No users found</p>
           </div>
         )}
-      </motion.div>
 
-      {/* Stats */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.3 }}
-        className="grid grid-cols-1 md:grid-cols-4 gap-4"
-      >
-        {[
-          { label: "Total Users", value: users.length, color: "text-blue-400" },
-          { label: "Admins", value: users.filter(u => u.role === "admin").length, color: "text-blue-400" },
-          { label: "Owners", value: users.filter(u => u.role === "owner").length, color: "text-purple-400" },
-          { label: "Banned", value: users.filter(u => u.is_banned).length, color: "text-red-400" },
-        ].map((stat, index) => (
-          <motion.div
-            key={stat.label}
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3 + index * 0.05 }}
-            className="glass-card p-4"
-          >
-            <p className="text-gray-400 text-sm mb-2">{stat.label}</p>
-            <p className={cn("text-2xl font-bold", stat.color)}>{stat.value}</p>
-          </motion.div>
-        ))}
+        {/* Pagination Controls */}
+        {filteredUsers.length > 0 && (
+          <div className="flex items-center justify-between p-4 border-t border-white/10">
+            <div className="text-sm text-gray-400">
+              Showing {startIndex + 1}-{Math.min(endIndex, filteredUsers.length)} of {filteredUsers.length}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                disabled={currentPage === 1}
+                className="text-xs"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                Previous
+              </Button>
+              <div className="px-3 py-1 bg-white/10 rounded text-sm text-gray-300">
+                Page {currentPage} of {totalPages}
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                disabled={currentPage === totalPages}
+                className="text-xs"
+              >
+                Next
+                <ChevronRight className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+        )}
       </motion.div>
     </div>
   );
