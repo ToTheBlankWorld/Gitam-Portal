@@ -66,11 +66,6 @@ const navItems: NavItem[] = [
     icon: GraduationCap,
   },
   {
-    title: "Courses",
-    href: "/dashboard/courses",
-    icon: BookOpen,
-  },
-  {
     title: "Faculty",
     href: "/dashboard/faculty",
     icon: Users,
