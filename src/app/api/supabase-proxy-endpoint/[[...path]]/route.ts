@@ -14,7 +14,7 @@ async function proxyRequest(url: string, options: RequestInit & { fullPath: stri
   const fullUrl = `${REAL_SUPABASE_URL}${options.fullPath}`;
   
   console.log(`\n[Supabase Proxy] ${options.method || "GET"} ${options.fullPath}`);
-  console.log(`[Supabase Proxy] Forwarding to: ${fullUrl.substring(0, 100)}...`);
+  console.log(`[Supabase Proxy] Full URL: ${fullUrl}`);
 
   const startTime = Date.now();
 
@@ -23,36 +23,42 @@ async function proxyRequest(url: string, options: RequestInit & { fullPath: stri
       method: options.method || "GET",
       headers: options.headers,
       body: options.body,
+      redirect: "manual", // Don't auto-follow redirects so we can inspect them
     });
 
     const elapsed = Date.now() - startTime;
     console.log(`[Supabase Proxy] ✅ Response: ${response.status} (${elapsed}ms)`);
+    console.log(`[Supabase Proxy] Content-Type: ${response.headers.get("content-type")}`);
+    
+    // Clone the response so we can read the body if needed
+    let responseToReturn = response.clone();
 
-    // For redirects (like auth), we need to rewrite the Location header
+    // For redirects (like OAuth authorize), we need to rewrite the Location header if it's internal
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
+      console.log(`[Supabase Proxy] 🔄 Redirect detected: ${location?.substring(0, 100)}`);
+      
       if (location && location.includes("iablqyjyerpumszenbqa.supabase.co")) {
-        console.log(`[Supabase Proxy] 🔄 Detected redirect, rewriting location`);
+        console.log(`[Supabase Proxy] 🔄 Rewriting internal Supabase redirect`);
         // Rewrite the redirect to go back through our proxy
-        // This ensures the browser stays on our domain
         const newLocation = location.replace(
           "https://iablqyjyerpumszenbqa.supabase.co",
           `/api/supabase-proxy-endpoint`
         );
-        console.log(`[Supabase Proxy] Original redirect: ${location.substring(0, 80)}...`);
-        console.log(`[Supabase Proxy] New redirect: ${newLocation.substring(0, 80)}...`);
+        console.log(`[Supabase Proxy] New location: ${newLocation.substring(0, 100)}`);
         
-        const newResponse = new Response(response.body, {
+        responseToReturn = new Response(response.body, {
           status: response.status,
           statusText: response.statusText,
           headers: new Headers(response.headers),
         });
-        newResponse.headers.set("location", newLocation);
-        return newResponse;
+        responseToReturn.headers.set("location", newLocation);
+      } else {
+        console.log(`[Supabase Proxy] External redirect - passing through unchanged`);
       }
     }
 
-    return response;
+    return responseToReturn;
   } catch (error) {
     const elapsed = Date.now() - startTime;
     console.error(`[Supabase Proxy] ❌ Error after ${elapsed}ms:`, error instanceof Error ? error.message : String(error));
@@ -64,9 +70,14 @@ export async function GET(request: NextRequest) {
   try {
     const fullPath = request.nextUrl.pathname.replace("/api/supabase-proxy-endpoint", "") + request.nextUrl.search;
     
-    console.log("\n=== SUPABASE PROXY GET ===");
+    console.log("\n╔════════════════════════════════════════════════════════════╗");
+    console.log("║          SUPABASE PROXY GET REQUEST                        ║");
+    console.log("╠════════════════════════════════════════════════════════════╣");
     console.log(`📍 Path: ${fullPath}`);
-    console.log(`🔑 Auth header: ${request.headers.get("authorization") ? "Present" : "Missing"}`);
+    console.log(`🌍 Full URL being proxied to: ${REAL_SUPABASE_URL}${fullPath}`);
+    console.log(`🔑 Auth header: ${request.headers.get("authorization") ? "✓ Present" : "✗ Missing"}`);
+    console.log(`📦 User-Agent: ${request.headers.get("user-agent")?.substring(0, 50)}`);
+    console.log("╚════════════════════════════════════════════════════════════╝\n");
 
     const response = await proxyRequest(request.url, {
       method: "GET",
@@ -74,16 +85,29 @@ export async function GET(request: NextRequest) {
       fullPath,
     });
 
-    console.log("=== END PROXY GET ===\n");
+    console.log("📤 Proxy GET - Successfully returning response\n");
     return response;
   } catch (error) {
     console.error("\n❌ SUPABASE PROXY GET ERROR");
     console.error(error);
     console.error("=== END ERROR ===\n");
     
-    return NextResponse.json(
-      { error: "Proxy error", details: String(error) },
-      { status: 500 }
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    const errorStack = error instanceof Error ? error.stack : "";
+    
+    // Return HTML with error details visible on page
+    return new NextResponse(
+      `
+        <html>
+          <body style="background: #1a1a1a; color: #fff; font-family: monospace; padding: 20px;">
+            <h2>🔴 Proxy Error</h2>
+            <p><strong>Path:</strong> ${request.nextUrl.pathname}</p>
+            <p><strong>Error:</strong> ${errorMessage}</p>
+            <pre style="background: #000; padding: 10px; overflow: auto;">${errorStack}</pre>
+          </body>
+        </html>
+      `,
+      { status: 500, headers: { "content-type": "text/html" } }
     );
   }
 }
