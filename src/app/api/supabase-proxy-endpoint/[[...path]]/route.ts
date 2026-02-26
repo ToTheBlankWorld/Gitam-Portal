@@ -30,13 +30,10 @@ async function proxyRequest(url: string, options: RequestInit & { fullPath: stri
     console.log(`[Supabase Proxy] ✅ Response: ${response.status} (${elapsed}ms)`);
     console.log(`[Supabase Proxy] Content-Type: ${response.headers.get("content-type")}`);
     
-    // Clone the response so we can read the body if needed
-    let responseToReturn = response.clone();
-
     // For redirects (like OAuth authorize), we need to rewrite the Location header if it's internal
     if (response.status >= 300 && response.status < 400) {
       const location = response.headers.get("location");
-      console.log(`[Supabase Proxy] 🔄 Redirect detected: ${location?.substring(0, 100)}`);
+      console.log(`[Supabase Proxy] 🔄 Redirect detected: ${location?.substring(0, 80)}`);
       
       if (location && location.includes("iablqyjyerpumszenbqa.supabase.co")) {
         console.log(`[Supabase Proxy] 🔄 Rewriting internal Supabase redirect`);
@@ -45,20 +42,24 @@ async function proxyRequest(url: string, options: RequestInit & { fullPath: stri
           "https://iablqyjyerpumszenbqa.supabase.co",
           `/api/supabase-proxy-endpoint`
         );
-        console.log(`[Supabase Proxy] New location: ${newLocation.substring(0, 100)}`);
+        console.log(`[Supabase Proxy] ✅ Rewritten location: ${newLocation.substring(0, 80)}`);
         
-        responseToReturn = new Response(response.body, {
+        // Build new response with rewritten Location header
+        const headers = new Headers(response.headers);
+        headers.set("location", newLocation);
+        
+        return new Response(response.body, {
           status: response.status,
           statusText: response.statusText,
-          headers: new Headers(response.headers),
+          headers,
         });
-        responseToReturn.headers.set("location", newLocation);
       } else {
-        console.log(`[Supabase Proxy] External redirect - passing through unchanged`);
+        console.log(`[Supabase Proxy] External redirect - passing through`);
+        return response;
       }
     }
 
-    return responseToReturn;
+    return response;
   } catch (error) {
     const elapsed = Date.now() - startTime;
     console.error(`[Supabase Proxy] ❌ Error after ${elapsed}ms:`, error instanceof Error ? error.message : String(error));
@@ -117,28 +118,43 @@ export async function POST(request: NextRequest) {
     const fullPath = request.nextUrl.pathname.replace("/api/supabase-proxy-endpoint", "") + request.nextUrl.search;
     const body = await request.text();
 
-    console.log("\n=== SUPABASE PROXY POST ===");
+    console.log("\n╔════════════════════════════════════════════════════════════╗");
+    console.log("║          SUPABASE PROXY POST REQUEST                       ║");
+    console.log("╠════════════════════════════════════════════════════════════╣");
     console.log(`📍 Path: ${fullPath}`);
     console.log(`📦 Body size: ${body.length} bytes`);
-    console.log(`🔑 Auth header: ${request.headers.get("authorization") ? "Present" : "Missing"}`);
+    console.log(`🔑 Auth header: ${request.headers.get("authorization") ? "✓ Present" : "✗ Missing"}`);
+    console.log("╚════════════════════════════════════════════════════════════╝\n");
+
+    // Build headers, excluding hop-by-hop headers
+    const headers: Record<string, string> = {};
+    const excludeHeaders = ["host", "connection", "keep-alive", "transfer-encoding", "content-length"];
+    
+    for (const [key, value] of request.headers.entries()) {
+      if (!excludeHeaders.includes(key.toLowerCase())) {
+        headers[key] = value;
+      }
+    }
 
     const response = await proxyRequest(request.url, {
       method: "POST",
-      headers: Object.fromEntries(request.headers),
+      headers,
       body,
       fullPath,
     });
 
-    console.log("=== END PROXY POST ===\n");
+    console.log("📤 Proxy POST - Successfully returning response\n");
     return response;
   } catch (error) {
     console.error("\n❌ SUPABASE PROXY POST ERROR");
     console.error(error);
-    console.error("=== END ERROR ===\n");
     
-    return NextResponse.json(
-      { error: "Proxy error", details: String(error) },
-      { status: 500 }
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    const errorStack = error instanceof Error ? error.stack : "";
+    
+    return new NextResponse(
+      `<html><body style="background: #1a1a1a; color: #fff; font-family: monospace; padding: 20px;"><h2>🔴 Proxy Error</h2><p><strong>Path:</strong> ${request.nextUrl.pathname}</p><p><strong>Error:</strong> ${errorMessage}</p><pre style="background: #000; padding: 10px; overflow: auto;">${errorStack}</pre></body></html>`,
+      { status: 500, headers: { "content-type": "text/html" } }
     );
   }
 }
