@@ -10,12 +10,9 @@
 // Configuration
 // =============================================================================
 
-// Use Vercel proxy to bypass ISP-level DNS blocking (e.g., Jio blocking Supabase domains)
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://iablqyjyerpumszenbqa.supabase.co";
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 const EDGE_FUNCTION = "quick-task";
-const USE_PROXY = true; // Enable proxy through Vercel to bypass ISP DNS blocking
-const PROXY_URL = "/api/supabase-proxy"; // Vercel API endpoint
 
 // =============================================================================
 // Types
@@ -147,82 +144,42 @@ export async function fetchAllStudentData(regdno: string): Promise<EdgeFunctionR
   // Check cache first (valid for 1 minute)
   const now = Date.now();
   if (cachedData && cachedData.regdno === regdno && now - cacheTimestamp < CACHE_TTL) {
-    console.log(`[GITAM Mobile API] ✅ Using cached data (${Math.round((now - cacheTimestamp) / 1000)}s old)`);
+    console.log(`[GITAM Mobile API] Using cached data (${Math.round((now - cacheTimestamp) / 1000)}s old)`);
     return cachedData;
   }
 
-  // Build the request URL
-  // If proxy is enabled, request goes through Vercel servers
-  // Otherwise, it goes directly to Supabase (may fail on some ISPs like Jio)
-  let url: string;
-  let headers: HeadersInit;
-
-  if (USE_PROXY) {
-    // Use Vercel proxy: /api/supabase-proxy?path=/functions/v1/quick-task&endpoint=gettimetable&regdno=...
-    url = `${PROXY_URL}?path=/functions/v1/${EDGE_FUNCTION}&endpoint=gettimetable&regdno=${regdno}`;
-    headers = {
-      "Content-Type": "application/json",
-    };
-    console.log(`[GITAM Mobile API] 🚀 Fetching via PROXY for ${regdno}`);
-    console.log(`[GITAM Mobile API] 📍 URL: ${url}`);
-  } else {
-    // Direct request to Supabase (may not work on ISPs blocking Supabase)
-    url = `${SUPABASE_URL}/functions/v1/${EDGE_FUNCTION}?endpoint=gettimetable&regdno=${regdno}`;
-    headers = {
-      "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
-      "Content-Type": "application/json",
-    };
-    console.log(`[GITAM Mobile API] 📡 Fetching DIRECT for ${regdno}`);
-    console.log(`[GITAM Mobile API] 📍 URL: ${url}`);
-  }
-
+  // The edge function returns ALL data regardless of endpoint - just use gettimetable
+  const url = `${SUPABASE_URL}/functions/v1/${EDGE_FUNCTION}?endpoint=gettimetable&regdno=${regdno}`;
+  
+  console.log(`[GITAM Mobile API] Fetching all data for ${regdno}`);
   const startTime = Date.now();
   
-  try {
-    console.log(`[GITAM Mobile API] ⏳ Starting fetch...`);
-    const response = await fetch(url, {
-      method: "GET",
-      headers,
-    });
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+      "Content-Type": "application/json",
+    },
+  });
 
-    console.log(`[GITAM Mobile API] ✅ Response received: ${response.status} ${response.statusText}`);
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error(`[GITAM Mobile API] ❌ Error ${response.status}: ${errorText}`);
-      throw new Error(`API request failed: ${response.status}`);
-    }
-
-    const data: EdgeFunctionResponse = await response.json();
-    const elapsed = Date.now() - startTime;
-    
-    console.log(`[GITAM Mobile API] ⏱️  Client fetch took ${elapsed}ms (server: ${data.elapsed})`);
-    
-    if (!data.success) {
-      console.error(`[GITAM Mobile API] ❌ API returned success=false: ${data.error}`);
-      throw new Error(data.error || "API request failed");
-    }
-
-    console.log(`[GITAM Mobile API] ✔️  DATA LOADED SUCCESSFULLY`);
-    console.log(`[GITAM Mobile API] 📊 Got data for: ${data.regdno}`);
-    console.log(`[GITAM Mobile API] 📅 Has timetable: ${!!data.timetable}`);
-    console.log(`[GITAM Mobile API] 📚 Has attendance: ${!!data.attendance}`);
-    console.log(`[GITAM Mobile API] 💰 Has fees: ${!!data.fees}`);
-    console.log(`[GITAM Mobile API] 👤 Has profile: ${!!data.profile}`);
-
-    // Cache the response
-    cachedData = data;
-    cacheTimestamp = now;
-
-    return data;
-  } catch (error) {
-    const elapsed = Date.now() - startTime;
-    console.error(`[GITAM Mobile API] ❌ FETCH FAILED after ${elapsed}ms`);
-    console.error(`[GITAM Mobile API] ❌ Error type: ${error instanceof Error ? error.name : typeof error}`);
-    console.error(`[GITAM Mobile API] ❌ Error message: ${error instanceof Error ? error.message : String(error)}`);
-    console.error(`[GITAM Mobile API] ❌ Full error:`, error);
-    throw error;
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error(`[GITAM Mobile API] Error ${response.status}: ${errorText}`);
+    throw new Error(`API request failed: ${response.status}`);
   }
+
+  const data: EdgeFunctionResponse = await response.json();
+  console.log(`[GITAM Mobile API] All data fetched in ${Date.now() - startTime}ms (server: ${data.elapsed})`);
+  
+  if (!data.success) {
+    throw new Error(data.error || "API request failed");
+  }
+
+  // Cache the response
+  cachedData = data;
+  cacheTimestamp = now;
+
+  return data;
 }
 
 // =============================================================================
@@ -325,48 +282,24 @@ export interface SMSMessage {
 
 export async function getSMSHistory(regdno: string, semester: number): Promise<SMSMessage[]> {
   try {
-    // Build the request URL
-    let url: string;
-    let headers: HeadersInit;
-
-    if (USE_PROXY) {
-      // Use Vercel proxy
-      url = `${PROXY_URL}?path=/functions/v1/quick-endpoint&regno=${encodeURIComponent(regdno)}&semester=${semester}`;
-      headers = {
-        "Content-Type": "application/json",
-      };
-      console.log(`[SMS History] 🚀 Fetching via PROXY`);
-    } else {
-      // Direct request to Supabase
-      url = `${SUPABASE_URL}/functions/v1/quick-endpoint?regno=${encodeURIComponent(regdno)}&semester=${semester}`;
-      headers = {
-        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
-        "Content-Type": "application/json",
-      };
-      console.log(`[SMS History] 📡 Fetching DIRECT`);
-    }
+    const url = `https://iablqyjyerpumszenbqa.supabase.co/functions/v1/quick-endpoint?regno=${encodeURIComponent(regdno)}&semester=${semester}`;
     
-    console.log(`[SMS History] 📍 URL: ${url}`);
-    console.log(`[SMS History] ⏳ Starting fetch...`);
-    const startTime = Date.now();
-
     const response = await fetch(url, {
       method: "GET",
-      headers,
+      headers: {
+        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+        "Content-Type": "application/json",
+      },
     });
 
-    const elapsed = Date.now() - startTime;
-    console.log(`[SMS History] ✅ Response received in ${elapsed}ms: ${response.status}`);
-
     if (!response.ok) {
-      console.error(`[SMS History] ❌ HTTP ${response.status}`);
+      console.error(`[SMS History] HTTP ${response.status}`);
       return [];
     }
 
     const data = await response.json();
 
     if (data.success && Array.isArray(data.data)) {
-      console.log(`[SMS History] ✔️  Got ${data.data.length} messages`);
       // Sort by date (newest first)
       return data.data.sort((a: SMSMessage, b: SMSMessage) => {
         try {
@@ -377,11 +310,9 @@ export async function getSMSHistory(regdno: string, semester: number): Promise<S
       });
     }
 
-    console.warn(`[SMS History] ⚠️  No data in response or success=false`);
     return [];
   } catch (error) {
-    console.error("[SMS History] ❌ Error:", error instanceof Error ? error.message : String(error));
-    console.error("[SMS History] ❌ Full error:", error);
+    console.error("[SMS History] Error:", error);
     return [];
   }
 }
