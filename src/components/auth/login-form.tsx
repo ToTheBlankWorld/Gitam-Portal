@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { useAlertSettings } from "@/hooks/use-alert-settings";
+import { ConnectionAlert } from "@/components/ui/connection-alert";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 import { createInsForgeClient } from "@/lib/insforge/client";
@@ -34,6 +36,7 @@ export function LoginForm() {
   const submitButtonRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const { toast } = useToast();
+  const { alert } = useAlertSettings();
 
   // Update button color when loginStatus changes
   useEffect(() => {
@@ -393,6 +396,13 @@ export function LoginForm() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
         >
+          {/* Connection Alert */}
+          <ConnectionAlert 
+            message={alert.message} 
+            isVisible={alert.enabled}
+            type={alert.type}
+          />
+
       <div className="bg-card rounded-2xl p-6 sm:p-8 shadow-lg border border-border/40">
         {/* Logo */}
         <div className="flex justify-center mb-6">

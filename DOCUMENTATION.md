@@ -20,38 +20,32 @@ Depending on what you want to do, start here:
 - Architecture and structure
 - Available scripts
 
-### 🗄️ **I need to setup the database**
-→ Follow [SUPABASE_SETUP.md](SUPABASE_SETUP.md)
-- Complete SQL code to copy and paste
-- Database schema explanation
-- Row-level security setup
-- Verification queries
-
-### ⚡ **I need to deploy edge functions**
-→ Check [EDGE_FUNCTION_SETUP.md](EDGE_FUNCTION_SETUP.md)
-- Function development guide
-- Deployment instructions
-- Example functions
-- Monitoring and debugging
-
 ### ⏰ **I want to understand rate limiting**
-→ Read [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md)
+→ Read [RATE_LIMITING_DOCUMENTATION.md](RATE_LIMITING_DOCUMENTATION.md)
 - How the daily search quota system works
 - API endpoints and usage
 - Configuration guide
 - Troubleshooting
 
+### 🔍 **I want to understand search history**
+→ Read [SEARCH_HISTORY_DOCUMENTATION.md](SEARCH_HISTORY_DOCUMENTATION.md)
+- How search logging works
+- Admin search logs panel
+- Clear All Logs feature
+- Database schema
+
 ---
 
 ## 📋 Documentation Overview
 
-| Document | Purpose | Length | Best For |
-|----------|---------|--------|----------|
-| [README.md](README.md) | Project overview & features | 15 KB | Understanding the project |
-| [INSTALLATION.md](INSTALLATION.md) | Step-by-step setup guide | 15 KB | Getting started |
-| [SUPABASE_SETUP.md](SUPABASE_SETUP.md) | Database setup with SQL | 17 KB | Database configuration |
-| [EDGE_FUNCTION_SETUP.md](EDGE_FUNCTION_SETUP.md) | Serverless functions guide | 17 KB | Function deployment |
-| [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md) | Rate limiting system guide | 12 KB | Search quota management |
+| Document | Purpose | Best For |
+|----------|---------|--------|
+| [README.md](README.md) | Project overview & features | Understanding the project |
+| [INSTALLATION.md](INSTALLATION.md) | Step-by-step setup guide | Getting started |
+| [RATE_LIMITING_DOCUMENTATION.md](RATE_LIMITING_DOCUMENTATION.md) | Rate limiting system guide | Search quota management |
+| [SEARCH_HISTORY_DOCUMENTATION.md](SEARCH_HISTORY_DOCUMENTATION.md) | Search history system | Admin log management |
+| [OWNER_AUTHENTICATION.md](OWNER_AUTHENTICATION.md) | Owner auth flow | Owner/admin setup |
+| [CHANGELOG.md](CHANGELOG.md) | Version history | Tracking changes |
 
 ---
 

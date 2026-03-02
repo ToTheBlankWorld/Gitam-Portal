@@ -72,6 +72,8 @@ export default function AdminSearchLogsByUserPage() {
   const [error, setError] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<{ userEmail: string; searchId?: string } | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [clearAllConfirm, setClearAllConfirm] = useState(false);
+  const [isClearingAll, setIsClearingAll] = useState(false);
 
   useEffect(() => {
     // Check access first
@@ -115,12 +117,14 @@ export default function AdminSearchLogsByUserPage() {
       setLoading(true);
       setError(null);
 
+      const userEmail = localStorage.getItem("userEmail") || "";
       const response = await fetch("/api/admin/search-history-by-user", {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
+          "x-user-email": userEmail,
         },
-      });
+      })
 
       console.log("[Search Logs] Response status:", response.status);
 
@@ -190,6 +194,33 @@ export default function AdminSearchLogsByUserPage() {
     setDeleteConfirm({ userEmail, searchId });
   };
 
+  const clearAllLogs = async () => {
+    try {
+      setIsClearingAll(true);
+      const userEmail = localStorage.getItem("userEmail") || "";
+      const response = await fetch("/api/admin/search-history-by-user", {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          "x-user-email": userEmail,
+        },
+        body: JSON.stringify({ delete_all_users: true }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to clear all logs");
+      }
+
+      await fetchUserSearchLogs();
+      setClearAllConfirm(false);
+    } catch (error) {
+      console.error("Error clearing all logs:", error);
+      alert("Failed to clear all logs");
+    } finally {
+      setIsClearingAll(false);
+    }
+  };
+
   const confirmDelete = async () => {
     if (!deleteConfirm) return;
 
@@ -199,10 +230,12 @@ export default function AdminSearchLogsByUserPage() {
       // Check if deleting all logs or single record
       if (deleteConfirm.searchId) {
         // Delete single search record
+        const userEmail = localStorage.getItem("userEmail") || "";
         const response = await fetch("/api/admin/search-history-by-user", {
           method: "DELETE",
           headers: {
             "Content-Type": "application/json",
+            "x-user-email": userEmail,
           },
           body: JSON.stringify({
             user_email: deleteConfirm.userEmail,
@@ -215,10 +248,12 @@ export default function AdminSearchLogsByUserPage() {
         }
       } else {
         // Delete all logs for user
+        const userEmail = localStorage.getItem("userEmail") || "";
         const response = await fetch("/api/admin/search-history-by-user", {
           method: "DELETE",
           headers: {
             "Content-Type": "application/json",
+            "x-user-email": userEmail,
           },
           body: JSON.stringify({
             user_email: deleteConfirm.userEmail,
@@ -329,7 +364,61 @@ export default function AdminSearchLogsByUserPage() {
           <Download className="w-4 h-4" />
           Export CSV
         </Button>
+        <Button
+          onClick={() => setClearAllConfirm(true)}
+          variant="outline"
+          className="gap-2 border-red-500/50 text-red-400 hover:bg-red-500/10 whitespace-nowrap"
+        >
+          <Trash2 className="w-4 h-4" />
+          Clear All Logs
+        </Button>
       </motion.div>
+
+      {/* Clear All Confirm Dialog */}
+      <AnimatePresence>
+        {clearAllConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4"
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="glass-card p-6 rounded-xl max-w-md w-full border border-red-500/30"
+            >
+              <div className="flex items-center gap-3 mb-3">
+                <Trash2 className="w-6 h-6 text-red-400" />
+                <h2 className="text-xl font-bold text-white">Clear All Logs</h2>
+              </div>
+              <p className="text-gray-300 mb-2">
+                This will permanently delete <span className="font-bold text-red-400">all search logs</span> for every user.
+              </p>
+              <p className="text-gray-500 text-sm mb-6">This action cannot be undone.</p>
+              <div className="flex gap-3 justify-end">
+                <Button
+                  variant="outline"
+                  onClick={() => setClearAllConfirm(false)}
+                  disabled={isClearingAll}
+                  className="border-white/20"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={clearAllLogs}
+                  disabled={isClearingAll}
+                  className="bg-red-600 hover:bg-red-700 gap-2"
+                >
+                  {isClearingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                  {isClearingAll ? "Clearing..." : "Yes, Clear All"}
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Users List */}
       <motion.div

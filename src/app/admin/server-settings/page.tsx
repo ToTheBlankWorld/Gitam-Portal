@@ -11,8 +11,12 @@ export default function ServerSettingsPage() {
   const router = useRouter();
   const [serverEnabled, setServerEnabled] = useState(true);
   const [offlineMessage, setOfflineMessage] = useState("");
+  const [alertEnabled, setAlertEnabled] = useState(false);
+  const [alertMessage, setAlertMessage] = useState("");
+  const [alertType, setAlertType] = useState<"good" | "update" | "issue">("issue");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [alertSaving, setAlertSaving] = useState(false);
   const [message, setMessage] = useState<{type: 'success' | 'error', text: string} | null>(null);
   const [userRole, setUserRole] = useState<string>("");
 
@@ -72,6 +76,15 @@ export default function ServerSettingsPage() {
       const DEFAULT_MESSAGE = "We're conducting scheduled maintenance. Please check back shortly.";
       setOfflineMessage(result.offlineMessage || DEFAULT_MESSAGE);
       
+      // Fetch alert settings
+      const alertResponse = await fetch("/api/admin/alert-settings");
+      const alertResult = await alertResponse.json();
+      
+      if (alertResponse.ok) {
+        setAlertEnabled(alertResult.enabled === true || alertResult.enabled === "true");
+        setAlertMessage(alertResult.message || "");
+        setAlertType((alertResult.type as "good" | "update" | "issue") || "issue");
+      }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : "Failed to load settings";
       console.error("[ServerSettings] Error fetching server settings:", errorMessage);
@@ -281,6 +294,126 @@ export default function ServerSettingsPage() {
         </div>
       </Card>
 
+      {/* Connection Alert Settings Card */}
+      <Card className="bg-chitti-dark-light border-white/10 p-8">
+        <div className="space-y-4">
+          <div>
+            <h2 className="text-2xl font-bold text-white">Connection Issues Alert</h2>
+            <p className="text-gray-400 text-sm mt-1">
+              Show a warning banner on the login page to notify users about connection issues
+            </p>
+          </div>
+
+          {/* Toggle */}
+          <div className="flex items-center justify-between p-4 bg-black/50 rounded-lg border border-white/10">
+            <div>
+              <p className="text-white font-medium">Enable Alert</p>
+              <p className="text-gray-400 text-sm">Display warning on login page</p>
+            </div>
+            <button
+              onClick={() => setAlertEnabled(!alertEnabled)}
+              className={cn(
+                "relative inline-flex h-8 w-14 items-center rounded-full border border-white/10 transition-colors",
+                alertEnabled ? "bg-green-600" : "bg-gray-600"
+              )}
+            >
+              <span
+                className={cn(
+                  "inline-block h-6 w-6 transform rounded-full bg-white transition-transform",
+                  alertEnabled ? "translate-x-7" : "translate-x-1"
+                )}
+              />
+            </button>
+          </div>
+
+          {/* Alert Type Selector */}
+          <div>
+            <label className="block text-white font-medium mb-2">Alert Type</label>
+            <div className="grid grid-cols-3 gap-2">
+              {([
+                { value: "good", label: "✅ Good News", bg: "bg-green-600", border: "border-green-500" },
+                { value: "update", label: "🟡 Update", bg: "bg-yellow-600", border: "border-yellow-500" },
+                { value: "issue", label: "🔴 Issue", bg: "bg-red-600", border: "border-red-500" },
+              ] as const).map((opt) => (
+                <button
+                  key={opt.value}
+                  onClick={() => setAlertType(opt.value)}
+                  className={cn(
+                    "px-3 py-2 rounded-lg text-sm font-medium border transition-all",
+                    alertType === opt.value
+                      ? `${opt.bg} ${opt.border} text-white`
+                      : "bg-black/50 border-white/20 text-gray-400 hover:border-white/40"
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Custom Message */}
+          <div>
+            <label className="block text-white font-medium mb-2">Custom Alert Message</label>
+            <textarea
+              value={alertMessage}
+              onChange={(e) => setAlertMessage(e.target.value)}
+              placeholder="Enter custom alert message..."
+              disabled={!alertEnabled}
+              className="w-full h-24 px-4 py-3 bg-black/50 border border-white/20 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors resize-none disabled:opacity-50 disabled:cursor-not-allowed"
+            />
+            <p className="text-xs text-gray-400 mt-2">
+              This message will be displayed in the red alert banner on the login page
+            </p>
+          </div>
+
+          {/* Save Button */}
+          <Button
+            onClick={async () => {
+              setAlertSaving(true);
+              try {
+                const userEmail = localStorage.getItem("userEmail") || "admin";
+                
+                const response = await fetch("/api/admin/alert-settings", {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "x-user-email": userEmail,
+                  },
+                  body: JSON.stringify({
+                    enabled: alertEnabled,
+                    message: alertMessage,
+                    type: alertType,
+                  }),
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                  throw new Error(result.error || "Failed to save alert settings");
+                }
+
+                setMessage({ 
+                  type: "success", 
+                  text: "Alert settings saved successfully" 
+                });
+
+                setTimeout(() => setMessage(null), 3000);
+              } catch (err) {
+                const errorMessage = err instanceof Error ? err.message : "Failed to save alert settings";
+                console.error("[ServerSettings] Error saving alert settings:", errorMessage);
+                setMessage({ type: "error", text: errorMessage });
+              } finally {
+                setAlertSaving(false);
+              }
+            }}
+            disabled={alertSaving}
+            className="w-full bg-blue-600 hover:bg-blue-700 h-11 font-medium disabled:opacity-50"
+          >
+            {alertSaving ? "Saving..." : "Save Alert Settings"}
+          </Button>
+        </div>
+      </Card>
+
       {/* Info Card */}
       <Card className="bg-blue-500/10 border-blue-500/30 p-6">
         <h3 className="text-lg font-semibold text-blue-300 mb-2">⚠️ Important</h3>
@@ -290,6 +423,7 @@ export default function ServerSettingsPage() {
           <li>• Current users will be logged out after their session expires</li>
           <li>• All changes take effect immediately</li>
           <li>• For rate limiting management, go to Rate Limit Control page</li>
+          <li>• Connection Issues Alert can be toggled independently of server status</li>
         </ul>
       </Card>
     </div>

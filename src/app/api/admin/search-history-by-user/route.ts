@@ -1,7 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/session";
-import { createInsForgeServerClient } from "@/lib/insforge/server";
-import { cookies } from "next/headers";
+import { createInsForgeServiceClient } from "@/lib/insforge/server";
 
 /**
  * Admin API endpoint to fetch search history grouped by user with details
@@ -13,54 +11,29 @@ export async function GET(request: NextRequest) {
   try {
     console.log("[Admin Search Logs] GET request started");
     
-    // Try InsForge session first
-    const insforge = createInsForgeServerClient();
-    const { data: { session: insforgSession } } = await insforge.auth.getCurrentSession();
-    console.log("[Admin Search Logs] InsForge session:", insforgSession ? insforgSession.user.email : "not found");
+    // Get email from request header
+    const userEmail = request.headers.get("x-user-email") || "";
     
-    let userEmail = insforgSession?.user?.email;
-    let userRole: string | null | undefined = null;
-
-    // If no InsForge session, try our custom session
     if (!userEmail) {
-      console.log("[Admin Search Logs] No InsForge session, trying custom session");
-      const session = await getSession();
-      
-      if (session) {
-        userEmail = session.email;
-        userRole = session.role;
-        console.log("[Admin Search Logs] Custom session found - email:", userEmail, "role:", userRole);
-      }
-    }
-
-    // If still no email, try to get from cookies directly
-    if (!userEmail) {
-      const cookieStore = await cookies();
-      const emailCookie = cookieStore.get("chitti_email");
-      userEmail = emailCookie?.value;
-      console.log("[Admin Search Logs] Cookie fallback - email:", userEmail);
-    }
-
-    if (!userEmail) {
-      console.error("[Admin Search Logs] No user email found in any auth method");
+      console.error("[Admin Search Logs] No user email provided");
       return NextResponse.json(
         { error: "Unauthorized: Not logged in" },
         { status: 401 }
       );
     }
 
-    // If we don't have role yet, check database
-    if (!userRole) {
-      console.log("[Admin Search Logs] Checking database for role of", userEmail);
-      const { data: userData } = await insforge.database
-        .from("users")
-        .select("role")
-        .eq("email", userEmail)
-        .single();
-      
-      userRole = userData?.role || null;
-      console.log("[Admin Search Logs] Database role:", userRole);
-    }
+    console.log("[Admin Search Logs] User email:", userEmail);
+
+    // Use admin client to check role
+    const insforge = createInsForgeServiceClient();
+    const { data: userData, error: roleError } = await insforge.database
+      .from("users")
+      .select("role")
+      .eq("email", userEmail)
+      .maybeSingle();
+    
+    const userRole = userData?.role || null;
+    console.log("[Admin Search Logs] User role:", userRole);
 
     // Check for admin/owner role
     if (userRole !== "admin" && userRole !== "owner") {
@@ -197,28 +170,9 @@ export async function GET(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
-    // Try InsForge session first
-    const insforge = createInsForgeServerClient();
-    const { data: { session: insforgSession } } = await insforge.auth.getCurrentSession();
-    let userEmail = insforgSession?.user?.email;
-    let userRole: string | null | undefined = null;
-
-    // If no InsForge session, try our custom session
-    if (!userEmail) {
-      const session = await getSession();
-      if (session) {
-        userEmail = session.email;
-        userRole = session.role;
-      }
-    }
-
-    // If still no email, try to get from cookies directly
-    if (!userEmail) {
-      const cookieStore = await cookies();
-      const emailCookie = cookieStore.get("chitti_email");
-      userEmail = emailCookie?.value;
-    }
-
+    // Get email from request header
+    const userEmail = request.headers.get("x-user-email") || "";
+    
     if (!userEmail) {
       return NextResponse.json(
         { error: "Unauthorized: Not logged in" },
@@ -226,16 +180,15 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    // If we don't have role yet, check database
-    if (!userRole) {
-      const { data: userData } = await insforge.database
-        .from("users")
-        .select("role")
-        .eq("email", userEmail)
-        .single();
-      
-      userRole = userData?.role || null;
-    }
+    // Use admin client to check role
+    const insforge = createInsForgeServiceClient();
+    const { data: userData } = await insforge.database
+      .from("users")
+      .select("role")
+      .eq("email", userEmail)
+      .maybeSingle();
+    
+    const userRole = userData?.role || null;
 
     // Check for admin/owner role
     if (userRole !== "admin" && userRole !== "owner") {
@@ -246,7 +199,28 @@ export async function DELETE(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { user_email, search_id, delete_all } = body;
+    const { user_email, search_id, delete_all, delete_all_users } = body;
+
+    // Handle delete ALL logs for ALL users (nuclear option)
+    if (delete_all_users) {
+      const { error } = await insforge.database
+        .from("search_history")
+        .delete()
+        .neq("id", "00000000-0000-0000-0000-000000000000"); // delete all rows
+
+      if (error) {
+        console.error("[Admin Delete All Logs] Error:", error);
+        return NextResponse.json(
+          { error: "Failed to clear all logs" },
+          { status: 500 }
+        );
+      }
+
+      return NextResponse.json(
+        { success: true, message: "All search logs cleared successfully" },
+        { status: 200 }
+      );
+    }
 
     if (!user_email) {
       return NextResponse.json(

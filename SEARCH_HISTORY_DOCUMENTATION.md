@@ -14,7 +14,7 @@ A comprehensive search history logging system that tracks registration numbers s
 ✅ **Admin Dashboard** - View all search logs grouped by user with expandable details  
 ✅ **Export Functionality** - Export search logs to CSV for analysis  
 ✅ **Search Statistics** - View total searches per user with timestamps  
-✅ **Easy Integration** - Simple utilities and hooks for using the feature
+✅ **Clear All Logs** - Admin can wipe all search logs for all users in one click (with confirmation dialog)
 
 ## How It Works
 

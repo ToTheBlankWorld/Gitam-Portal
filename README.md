@@ -91,12 +91,16 @@
    - Maintenance page with server status
    - Real-time server health checks
 
-### 3. **Server Management**
+### 3. **Server Management & Alert System**
    - Global server on/off toggle for deployment maintenance
    - Custom offline message configuration
    - Automatic maintenance page display when offline
    - Auto-refresh detection on client-side (5-second intervals)
-   - Graceful handling of server downtime
+   - **Login Page Alert Banner**: Admin-controlled dynamic alert shown above the sign-in card
+     - **3 types**: ✅ Good (green), 🟡 Update (yellow), 🔴 Issue (red)
+     - Custom message text configurable from admin panel
+     - Toggle on/off with a switch
+     - Stored in `server_settings` database table
 
 ### 4. **Student Dashboard**
    - Personalized user profile
@@ -136,16 +140,14 @@
    - 🗑️ **Auto-Cleanup**: Old quota records automatically deleted at daily reset
    - 🔐 **Data Security**: RLS policies ensure users can only see their own quotas
 
-### 9. **Rate Limiting & Quota Management**
-   - ⏰ **Daily Search Quota**: Regular users limited to 5 searches per day
-   - 🔄 **Automatic Reset**: Quotas reset at midnight IST (Indian Standard Time, UTC+5:30)
-   - 👑 **Admin/Owner Exemption**: Admins and owners have unlimited search access
-   - 📊 **Real-time Counter**: Shows remaining searches and reset time on UI
-   - ⚠️ **Smart Blocking**: Blocks searches when limit reached with warning message
-   - 🗑️ **Auto-Cleanup**: Old quota records automatically deleted at daily reset
-   - 🔐 **Data Security**: RLS policies ensure users can only see their own quotas
+### 10. **Search History & Admin Logs**
+   - Automatic logging of all registration number searches
+   - Admin panel to view search logs grouped by user
+   - Export search logs to CSV
+   - **Clear All Logs**: Wipe all search history in one click (owner/admin only)
+   - 3-day rolling retention with auto-cleanup
 
-### 10. **Progressive Web App (PWA)**
+### 11. **Progressive Web App (PWA)**
    - Offline support
    - Service workers
    - App-like experience on mobile

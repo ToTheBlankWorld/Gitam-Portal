@@ -2,6 +2,47 @@
 
 All notable changes to Gitam-Repo are documented in this file.
 
+## [1.3.0] - 2026-03-02
+
+### Added
+
+#### Login Page Alert System
+- 🔔 **Dynamic Alert Banner**: Admin-controlled alert banner displayed above the sign-in card on the login page
+- 🎨 **3 Alert Types**:
+  - ✅ **Good** (Green) — "All Systems Operational" for announcements & good news
+  - 🟡 **Update** (Yellow) — "Update / Announcement" for general notices
+  - 🔴 **Issue** (Red) — "Connection Issues" for outages or problems
+- 💬 **Custom Message**: Admin sets any message text that is reflected live on the login page
+- 🛠️ **Admin Control**: New "Connection Issues Alert" section in Server Settings admin panel
+  - Toggle switch to enable/disable instantly
+  - Alert type selector (3 buttons: Good / Update / Issue)
+  - Custom message textarea
+  - Saves to `server_settings` table (`alert_enabled`, `alert_message`, `alert_type`)
+- 🗄️ **Database**: Three new rows in `server_settings` table for alert state
+
+#### Search Logs
+- 🗑️ **Clear All Logs Button**: New "Clear All Logs" button in `/admin/search-logs-by-user` that deletes all search logs across all users with a confirmation dialog
+
+### Fixed
+- 🐛 **Search Logs "Unauthorized" Error**: API was trying to read InsForge server-side session (which is client-only). Fixed by passing `x-user-email` header from `localStorage` same as all other admin APIs.
+- 🧹 **Removed dead code**: Removed unused `getSession`/`createInsForgeServerClient` imports from search-history-by-user route
+
+### Cleaned
+- 🗑️ Deleted obsolete migration scripts: `insforge-auto-import.js`, all `insforge-*.sql` files
+- 🗑️ Deleted backup `.rar` file from repo root
+- 🗑️ Removed redundant/duplicate `.md` files: `INSFORGE_DATA_IMPORT.md`, `INSFORGE_FIX_TABLES.md`, `INSFORGE_MIGRATION_CHECKLIST.md`, `INSFORGE_QUICK_IMPORT.md`, `RATE_LIMIT_DOCUMENTATION.md`, `EDGE_FUNCTION_SETUP.md`
+
+---
+
+## [1.2.0] - 2026-02-25
+
+### Added
+- ✅ Full backend migration from Supabase to InsForge
+- ✅ Google OAuth account picker (`prompt=select_account`)
+- ✅ Removed all Supabase dependencies and folders
+
+---
+
 ## [1.1.0] - 2026-02-21
 
 ### Added
