@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
-import { createClient } from "@/lib/supabase/client";
+import { createInsForgeClient } from "@/lib/insforge/client";
 import { LayoutTextFlip } from "@/components/ui/layout-text-flip";
 
 const regnoSchema = z.object({
@@ -34,7 +34,6 @@ export function LoginForm() {
   const submitButtonRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const { toast } = useToast();
-  const supabase = createClient();
 
   // Update button color when loginStatus changes
   useEffect(() => {
@@ -60,9 +59,10 @@ export function LoginForm() {
   useEffect(() => {
     const checkOwnerRedirect = async () => {
       try {
+        const insforge = createInsForgeClient();
         const {
           data: { session },
-        } = await supabase.auth.getSession();
+        } = await insforge.auth.getCurrentSession();
 
         if (session?.user?.email) {
           console.log("[LoginForm] Session exists:", session.user.email);
@@ -100,7 +100,7 @@ export function LoginForm() {
     };
 
     checkOwnerRedirect();
-  }, [supabase, router]);
+  }, [router]);
 
   const {
     register,
@@ -118,23 +118,24 @@ export function LoginForm() {
     setLoginStatus("idle");
 
     try {
-      // Step 1: Always start with account picker
       console.log("[LoginForm] Starting OAuth with account picker...");
-      
-      const { data, error } = await supabase.auth.signInWithOAuth({
+      const insforge = createInsForgeClient();
+      const { data, error } = await insforge.auth.signInWithOAuth({
         provider: "google",
-        options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
-          queryParams: {
-            access_type: "offline",
-            // Always use select_account first to show account picker
-            prompt: "select_account",
-          },
-        },
+        redirectTo: `${window.location.origin}/auth/callback`,
+        skipBrowserRedirect: true,
       });
 
       if (error) {
         throw new Error(error.message);
+      }
+
+      // Get the OAuth URL and add prompt parameter
+      if (data?.url) {
+        const url = new URL(data.url);
+        url.searchParams.set("prompt", "select_account");
+        console.log("[LoginForm] Redirecting to Google OAuth with account picker...");
+        window.location.href = url.toString();
       }
     } catch (error) {
       setLoginStatus("error");
@@ -153,13 +154,10 @@ export function LoginForm() {
     const checkAuth = async () => {
       try {
         console.log("[LoginForm] Checking auth session...");
-        
-        // Refresh session to ensure we have the latest
-        await supabase.auth.refreshSession();
-        
+        const insforge = createInsForgeClient();
         const {
           data: { session },
-        } = await supabase.auth.getSession();
+        } = await insforge.auth.getCurrentSession();
 
         console.log("[LoginForm] Session:", session?.user?.email);
 
@@ -173,13 +171,13 @@ export function LoginForm() {
               description: "Please sign in with your @gitam.in or @student.gitam.edu email address",
               variant: "destructive",
             });
-            await supabase.auth.signOut();
+            await insforge.auth.signOut();
             return;
           }
 
           // Check if user is owner from users table
           try {
-            const { data: userData } = await supabase
+            const { data: userData } = await insforge.database
               .from("users")
               .select("role")
               .eq("email", session.user.email)
@@ -198,11 +196,11 @@ export function LoginForm() {
               console.log("[LoginForm] Owner detected, redirecting to owner choice");
               setUserEmail(session.user.email);
               localStorage.setItem("userEmail", session.user.email);
-              if (session.user.user_metadata?.avatar_url) {
-                localStorage.setItem("userPhoto", session.user.user_metadata.avatar_url);
+              if (session.user.profile?.avatar_url) {
+                localStorage.setItem("userPhoto", session.user.profile.avatar_url);
               }
-              if (session.user.user_metadata?.full_name) {
-                localStorage.setItem("userFullName", session.user.user_metadata.full_name);
+              if (session.user.profile?.name) {
+                localStorage.setItem("userFullName", session.user.profile.name);
               }
               localStorage.setItem("userRole", "owner");
               setShouldRender(false);
@@ -233,11 +231,11 @@ export function LoginForm() {
           setUserEmail(session.user.email);
           // Store email, photo, and full name for dashboard
           localStorage.setItem("userEmail", session.user.email);
-          if (session.user.user_metadata?.avatar_url) {
-            localStorage.setItem("userPhoto", session.user.user_metadata.avatar_url);
+          if (session.user.profile?.avatar_url) {
+            localStorage.setItem("userPhoto", session.user.profile.avatar_url);
           }
-          if (session.user.user_metadata?.full_name) {
-            localStorage.setItem("userFullName", session.user.user_metadata.full_name);
+          if (session.user.profile?.name) {
+            localStorage.setItem("userFullName", session.user.profile.name);
           }
           setStep("regdno");
         }
@@ -248,44 +246,7 @@ export function LoginForm() {
 
     // Initial check
     checkAuth();
-
-    // Listen for auth state changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log("[LoginForm] Auth event:", event, session?.user?.email);
-      
-      if (session?.user?.email) {
-        const isValidDomain = session.user.email.endsWith("@gitam.in") || session.user.email.endsWith("@student.gitam.edu");
-        if (!isValidDomain) {
-          console.log("[LoginForm] Invalid email domain in listener");
-          toast({
-            title: "Invalid email domain",
-            description: "Please sign in with your @gitam.in or @student.gitam.edu email address",
-            variant: "destructive",
-          });
-          await supabase.auth.signOut();
-          return;
-        }
-
-        console.log("[LoginForm] Setting step to regdno from listener");
-        setUserEmail(session.user.email);
-        // Store email, photo, and full name for dashboard
-        localStorage.setItem("userEmail", session.user.email);
-        if (session.user.user_metadata?.avatar_url) {
-          localStorage.setItem("userPhoto", session.user.user_metadata.avatar_url);
-        }
-        if (session.user.user_metadata?.full_name) {
-          localStorage.setItem("userFullName", session.user.user_metadata.full_name);
-        }
-        setStep("regdno");
-      }
-    });
-
-    return () => {
-      subscription?.unsubscribe();
-    };
-  }, [supabase, toast]);
+  }, [toast, router]);
 
   const onRegdnoSubmit = async (data: RegnoFormData) => {
     setIsLoading(true);
@@ -306,9 +267,10 @@ export function LoginForm() {
 
       console.log("[LoginForm] Submitting registration number:", data.regdno);
       
+      const insforge = createInsForgeClient();
       const {
         data: { session },
-      } = await supabase.auth.getSession();
+      } = await insforge.auth.getCurrentSession();
 
       if (!session?.user) {
         throw new Error("Not authenticated");
@@ -316,17 +278,9 @@ export function LoginForm() {
 
       console.log("[LoginForm] Session user:", session.user.email);
 
-      // Store registration number in Supabase user metadata
-      const { error: updateError } = await supabase.auth.updateUser({
-        data: {
-          regdno: data.regdno,
-        },
-      });
-
-      if (updateError) {
-        console.error("[LoginForm] Supabase update error:", updateError);
-        throw new Error(updateError.message);
-      }
+      // Store registration number in database (InsForge doesn't have updateUser metadata)
+      // This will be stored via the API callback instead
+      console.log("[LoginForm] User metadata will be updated via API");
 
       console.log("[LoginForm] User metadata updated with regdno");
 
@@ -596,9 +550,9 @@ export function LoginForm() {
             <button
               type="button"
               onClick={async () => {
-                // Clear localStorage email when signing out
                 localStorage.removeItem("user_email");
-                await supabase.auth.signOut();
+                const insforge = createInsForgeClient();
+                await insforge.auth.signOut();
                 setStep("google-signin");
                 setUserEmail("");
               }}

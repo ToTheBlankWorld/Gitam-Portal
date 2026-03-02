@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createInsForgeServiceClient } from "@/lib/insforge/server";
 
 // Type definitions
 export type UserRole = "user" | "admin" | "owner";
@@ -12,15 +12,13 @@ export interface UserWithRole {
 }
 
 /**
- * Get user role from Supabase
+ * Get user role from InsForge
  */
 export async function getUserRole(email: string): Promise<UserRole> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
-    const { data, error } = await supabase
+    const { data, error } = await insforge.database
       .from("users")
       .select("role")
       .eq("email", email)
@@ -43,11 +41,9 @@ export async function getUserRole(email: string): Promise<UserRole> {
  */
 export async function getUserWithRole(email: string): Promise<UserWithRole | null> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
-    const { data, error } = await supabase
+    const { data, error } = await insforge.database
       .from("users")
       .select("id, email, role")
       .eq("email", email)
@@ -81,11 +77,9 @@ export async function updateUserRole(
       return false;
     }
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
-    const { error } = await supabase
+    const { error } = await insforge.database
       .from("users")
       .update({ role: newRole, updated_at: new Date().toISOString() })
       .eq("email", email);
@@ -122,11 +116,9 @@ export function hasRole(userRole: UserRole, requiredRole: UserRole): boolean {
  */
 export async function getUsersByRole(role: UserRole): Promise<UserWithRole[]> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
-    const { data, error } = await supabase
+    const { data, error } = await insforge.database
       .from("user_logins")
       .select("id, email, role, registration_number, full_name")
       .eq("role", role)
@@ -155,9 +147,7 @@ export async function getUsersByRole(role: UserRole): Promise<UserWithRole[]> {
  */
 export async function getRoleStats(): Promise<Record<UserRole, number>> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
     const stats: Record<UserRole, number> = {
       user: 0,
@@ -166,7 +156,7 @@ export async function getRoleStats(): Promise<Record<UserRole, number>> {
     };
 
     for (const role of Object.keys(stats) as UserRole[]) {
-      const { count, error } = await supabase
+      const { count, error } = await insforge.database
         .from("user_logins")
         .select("id", { count: "exact" })
         .eq("role", role)

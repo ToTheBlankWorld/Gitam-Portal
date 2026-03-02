@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createInsForgeClient } from "@/lib/insforge/client";
 
 /**
  * GET: Retrieve search history for the current user (last 3 days)
@@ -16,15 +16,15 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const supabase = await createClient();
+    const insforge = createInsForgeClient();
 
     // Get search history from last 3 days
     const threeDaysAgo = new Date();
     threeDaysAgo.setDate(threeDaysAgo.getDate() - 3);
 
-    const { data: searchHistory, error: fetchError } = await supabase
+    const { data: searchHistory, error: fetchError } = await insforge.database
       .from("search_history")
-      .select("*")
+      .select()
       .eq("user_email", userEmail)
       .gte("created_at", threeDaysAgo.toISOString())
       .order("created_at", { ascending: false });
@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Cleanup: Delete records older than 3 days
-    const { error: deleteError } = await supabase
+    const { error: deleteError } = await insforge.database
       .from("search_history")
       .delete()
       .lt("created_at", threeDaysAgo.toISOString());
@@ -99,11 +99,11 @@ export async function POST(request: NextRequest) {
 
     console.log(`[Search History POST] Processing search for ${userEmail}: ${searched_reg_no}`);
 
-    const supabase = await createClient();
+    const insforge = createInsForgeClient();
 
     // Insert search history
     console.log(`[Search History POST] Inserting into search_history table...`);
-    const { data, error } = await supabase
+    const { data, error } = await insforge.database
       .from("search_history")
       .insert({
         user_email: userEmail,
@@ -113,7 +113,6 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       console.error("[Search History POST] ERROR inserting to search_history:", error);
-      console.error("[Search History POST] Error code:", error.code);
       console.error("[Search History POST] Error message:", error.message);
       return NextResponse.json(
         { error: "Failed to log search history" },
@@ -158,9 +157,9 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
-    const supabase = await createClient();
+    const insforge = createInsForgeClient();
 
-    const { error } = await supabase
+    const { error } = await insforge.database
       .from("search_history")
       .delete()
       .eq("user_email", userEmail);

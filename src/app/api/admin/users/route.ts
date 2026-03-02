@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createInsForgeServiceClient } from "@/lib/insforge/server";
 import { withRoleAuth } from "@/lib/role-middleware";
 
 /**
@@ -10,12 +10,10 @@ import { withRoleAuth } from "@/lib/role-middleware";
  */
 export const GET = withRoleAuth("owner", async (request, context, userInfo) => {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
     // Fetch all users
-    const { data: users, error } = await supabase
+    const { data: users, error } = await insforge.database
       .from("users")
       .select("*")
       .order("created_at", { ascending: false });
@@ -61,9 +59,7 @@ export const PATCH = withRoleAuth("owner", async (request, context, userInfo) =>
       );
     }
 
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
     // Build update object
     const updateData: any = {};
@@ -82,7 +78,7 @@ export const PATCH = withRoleAuth("owner", async (request, context, userInfo) =>
     updateData.updated_at = new Date().toISOString();
 
     // Update user
-    const { data, error } = await supabase
+    const { data, error } = await insforge.database
       .from("users")
       .update(updateData)
       .eq("email", email)

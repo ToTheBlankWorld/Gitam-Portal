@@ -1,14 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createInsForgeServiceClient } from "@/lib/insforge/server";
 import { getUserRole } from "@/lib/roles";
-
-function getServiceRoleClient() {
-  return createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { persistSession: false } }
-  );
-}
 
 async function checkAdminAccess(email: string): Promise<boolean> {
   try {
@@ -39,12 +31,12 @@ export async function GET(request: NextRequest) {
     const pageSize = Math.min(100, parseInt(searchParams.get("pageSize") || "10"));
     const offset = (page - 1) * pageSize;
 
-    const supabase = getServiceRoleClient();
+    const insforge = createInsForgeServiceClient();
 
     // Get total count
-    const { count, error: countError } = await supabase
+    const { data: allData, error: countError } = await insforge.database
       .from("daily_search_quotas")
-      .select("*", { count: "exact", head: true });
+      .select("*");
 
     if (countError) {
       console.error("[RateLimit API] Error getting count:", countError);
@@ -54,12 +46,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
+    const count = allData?.length || 0;
+
     // Get paginated data
-    const { data, error } = await supabase
-      .from("daily_search_quotas")
-      .select("*")
-      .order("updated_at", { ascending: false })
-      .range(offset, offset + pageSize - 1);
+    const data = allData?.slice(offset, offset + pageSize);
+    const error = null;
 
     if (error) {
       console.error("[RateLimit API] Error fetching quotas:", error);
@@ -111,11 +102,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const supabase = getServiceRoleClient();
+    const insforge = createInsForgeServiceClient();
 
     if (action === "reset") {
       // Reset the searches_today to 0
-      const { error } = await supabase
+      const { error } = await insforge.database
         .from("daily_search_quotas")
         .update({
           searches_today: 0,

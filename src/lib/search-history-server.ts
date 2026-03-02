@@ -3,7 +3,7 @@
  * Used to log searches from the backend when profile is accessed
  */
 
-import { createClient } from "@/lib/supabase/server";
+import { createInsForgeServerClient } from "@/lib/insforge/server";
 import { incrementSearchCount, checkDailySearchLimit } from "@/lib/rate-limit";
 
 // Deduplication cache: Track recent searches to prevent double-incrementing
@@ -36,25 +36,29 @@ export async function logSearchHistoryServer(
       return false;
     }
 
-    const supabase = await createClient();
+    const insforge = createInsForgeServerClient();
 
     // Upsert: Insert if new, update timestamp if already exists
     // This prevents duplicates while keeping the latest search time
-    const { error } = await supabase.from("search_history").upsert(
+    const { error } = await insforge.database.from("search_history").insert(
       {
         user_email: userEmail,
         searched_reg_no: searchedRegNo.toUpperCase(),
         searched_name: searchedName || null,
         created_at: new Date().toISOString(),
-      },
-      {
-        onConflict: "user_email,searched_reg_no", // Match on these columns
       }
     );
 
     if (error) {
-      console.error("[Search History Server] Error upserting:", error);
-      return false;
+      // '23505' = unique constraint violation = record already exists for this user+regNo
+      // This is NOT a rate limit issue - the search was already logged previously
+      if (error.code === "23505") {
+        console.log(`[Search History Server] Duplicate entry for ${userEmail}:${searchedRegNo}, already logged`);
+        // Fall through to increment quota (new view of same profile counts)
+      } else {
+        console.error("[Search History Server] Error upserting:", error);
+        return false;
+      }
     }
 
     // Increment the daily search quota counter (with deduplication)
@@ -84,9 +88,9 @@ export async function logSearchHistoryServer(
  */
 export async function getAllSearchHistory(limit = 100) {
   try {
-    const supabase = await createClient();
+    const insforge = createInsForgeServerClient();
 
-    const { data, error } = await supabase
+    const { data, error } = await insforge.database
       .from("search_history")
       .select("*")
       .order("created_at", { ascending: false })
@@ -113,9 +117,9 @@ export async function getUserSearchHistory(userEmail: string, limit = 50) {
       return [];
     }
 
-    const supabase = await createClient();
+    const insforge = createInsForgeServerClient();
 
-    const { data, error } = await supabase
+    const { data, error } = await insforge.database
       .from("search_history")
       .select("*")
       .eq("user_email", userEmail)
@@ -139,22 +143,22 @@ export async function getUserSearchHistory(userEmail: string, limit = 50) {
  */
 export async function getSearchHistoryStats() {
   try {
-    const supabase = await createClient();
+    const insforge = createInsForgeServerClient();
 
     // Get total searches
-    const { count: totalSearches } = await supabase
+    const { count: totalSearches } = await insforge.database
       .from("search_history")
       .select("*", { count: "exact", head: true });
 
     // Get unique users
-    const { data: allRecords } = await supabase
+    const { data: allRecords } = await insforge.database
       .from("search_history")
       .select("user_email");
 
     const uniqueUsers = new Set(allRecords?.map((r) => r.user_email) || []);
 
     // Get last search
-    const { data: lastSearch } = await supabase
+    const { data: lastSearch } = await insforge.database
       .from("search_history")
       .select("*")
       .order("created_at", { ascending: false })

@@ -2,49 +2,38 @@
 
 ## 🚀 Quick Setup
 
-### Step 1: Apply Database Migration
+### Step 1: Verify Database Table in InsForge
 
-1. **Open Supabase Dashboard**
-   - Go to https://app.supabase.com
-   - Select your project
+1. **Open InsForge Dashboard**
+   - Go to your InsForge project dashboard
+   - Navigate to Database section
 
-2. **Go to SQL Editor**
-   - Click "SQL Editor" in left sidebar
-   - Create new query
+2. **Check Table Exists**
+   - Verify the `daily_search_quotas` table exists
+   - Confirm all necessary columns are present
 
-3. **Apply Migration**
-   - Copy contents of `supabase/migrations/10_create_daily_search_quotas.sql`
-   - Paste into SQL Editor
-   - Click "Run"
-   - You should see: `Success - no rows returned`
+3. **Table Schema Expected**
+   - `id` (uuid, not null)
+   - `user_email` (text, not null)
+   - `searches_today` (integer, nullable)
+   - `reset_at` (timestamp, not null)
+   - `last_search_at` (timestamp, nullable)
+   - `created_at` (timestamp, not null)
+   - `updated_at` (timestamp, not null)
 
-### Step 2: Verify Table Creation
+### Step 2: Verify Rate Limiting Code
 
-Run this query to confirm table exists:
-```sql
-SELECT column_name, data_type, is_nullable
-FROM information_schema.columns
-WHERE table_name = 'daily_search_quotas'
-ORDER BY ordinal_position;
-```
-
-Expected output:
-```
-id              | uuid              | no
-user_email      | character varying | no
-searches_today  | integer           | yes
-reset_at        | timestamp         | no
-last_search_at  | timestamp         | yes
-created_at      | timestamp         | yes
-updated_at      | timestamp         | yes
+The code is ready to use:
+```bash
+# Verify the rate-limit.ts file is present and updated
+ls -la src/lib/rate-limit.ts
 ```
 
 ### Step 3: Deploy App
 
-The code is ready - just deploy:
 ```bash
 git add -A
-git commit -m "feat: Database-backed rate limiting with midnight UTC reset"
+git commit -m "feat: Database-backed rate limiting with InsForge"
 git push origin main
 ```
 
@@ -57,7 +46,7 @@ git push origin main
 2. Navigate to student search page
 3. Make 1 search
 
-**Check in Supabase:**
+**Check in InsForge:**
 ```sql
 SELECT * FROM daily_search_quotas 
 WHERE user_email = 'your-email@example.com';

@@ -51,16 +51,16 @@
 
 ### Backend & Services
 - **Runtime**: Node.js
-- **Database**: PostgreSQL (via Supabase)
-- **ORM & Migrations**: Supabase CLI with SQL migrations
-- **Authentication**: NextAuth.js + Google OAuth2
-- **Edge Functions**: Supabase Edge Functions (Deno runtime)
-- **Storage**: Supabase Storage
+- **Database**: PostgreSQL (via InsForge)
+- **BaaS Platform**: InsForge (Backend-as-a-Service)
+- **Authentication**: InsForge Auth + Google OAuth2
+- **Edge Functions**: InsForge Edge Functions (Deno runtime)
+- **Storage**: InsForge Object Storage
 - **Web Scraping**: Cheerio, Axios
 
 ### DevOps & Infrastructure
 - **Hosting**: Vercel (recommended)
-- **Database Hosting**: Supabase (PostgreSQL + Auth)
+- **Database Hosting**: InsForge (PostgreSQL + Auth)
 - **Analytics**: Vercel Analytics
 - **PWA Support**: Workbox (Service Workers)
 
@@ -278,15 +278,12 @@ See [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md) for:
 │   │   ├── utils.ts              # General utilities
 │   │   ├── gitam/                # GITAM API integration
 │   │   ├── attendance/           # Attendance algorithms
-│   │   └── supabase/             # Supabase clients
+│   │   └── insforge/             # InsForge client & utilities
 │   ├── types/
 │   │   ├── rbac.ts               # RBAC type definitions
 │   │   └── database.ts           # Database schema types
 │   └── data/
 │       └── academic-calendar.json # Calendar data
-├── supabase/
-│   ├── migrations/               # Database migrations
-│   └── functions/                # Edge functions (Deno)
 ├── public/
 │   ├── manifest.json            # PWA manifest
 │   ├── sw.js                    # Service worker
@@ -310,7 +307,7 @@ See [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md) for:
 ### Prerequisites
 - Node.js 18+ and npm/yarn
 - Git
-- A Supabase account (free tier available)
+- An InsForge account (with project created)
 - Google OAuth credentials
 - Admin/Owner account setup in the users table
 
@@ -332,40 +329,47 @@ npm install
 Create a `.env.local` file in the root directory:
 
 ```env
-# Supabase
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
+# InsForge Backend Configuration
+NEXT_PUBLIC_INSFORGE_URL=https://your-project.ap-southeast.insforge.app
+NEXT_PUBLIC_INSFORGE_ANON_KEY=your-anon-key
+INSFORGE_SERVICE_KEY=your-service-key
 
 # Google OAuth
 GOOGLE_CLIENT_ID=your-client-id
 GOOGLE_CLIENT_SECRET=your-client-secret
 
+# Session Management
+SESSION_SECRET=your-secret-key (generate with: openssl rand -base64 32)
+
 # GITAM API (if integrating with GITAM systems)
 GITAM_API_URL=https://api.gitam.edu
 GITAM_API_KEY=your-api-key
-
-# NextAuth.js
-NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=your-secret-key (generate with: openssl rand -base64 32)
 ```
 
 ### 4. Setup Database
 
-See [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for detailed database setup instructions. This includes:
-- Running migrations to create tables
+The database tables are automatically created in InsForge. Refer to the InsForge documentation for:
+- Table schema setup (PostgreSQL)
 - Setting up RLS policies
 - Creating admin/owner users
 - Initializing server settings
 
 ### 5. Configure Admin/Owner Users
 
-After migration, add your account as an owner/admin:
+After database setup, add your account as an owner/admin using InsForge admin console or API:
 
-1. Navigate to Supabase dashboard → SQL Editor
-2. Execute:
-```sql
-UPDATE users SET role = 'owner' WHERE email = 'your-email@gmail.com';
+```typescript
+import { createClient } from '@insforge/sdk';
+
+const insforge = createClient({
+  baseUrl: process.env.NEXT_PUBLIC_INSFORGE_URL,
+  anonKey: process.env.NEXT_PUBLIC_INSFORGE_ANON_KEY
+});
+
+const { error } = await insforge.database
+  .from('users')
+  .update({ role: 'owner' })
+  .eq('email', 'your-email@gmail.com');
 ```
 
 ### 6. Start Development Server
@@ -412,7 +416,7 @@ Key topics covered:
 The project uses Next.js 16 with the following configurations:
 
 - Server Actions with 2MB size limit
-- Remote image patterns for GITAM and Supabase
+- Remote image patterns for GITAM
 - PWA support via next-pwa plugin
 
 ### Tailwind CSS
@@ -430,47 +434,51 @@ Strict mode enabled in `tsconfig.json` for better type safety.
 
 ## 🗄️ Database Setup
 
-### Supabase PostgreSQL Database
+### InsForge PostgreSQL Database
 
-The application uses PostgreSQL hosted on Supabase with the following key tables:
+The application uses PostgreSQL hosted on InsForge with the following key tables:
 
 #### Core Tables
 - **users**: User authentication, profile data, roles (owner/admin/user), ban status
 - **server_settings**: Global platform settings (key-value pair storage)
   - `server_enabled`: Boolean toggle for platform on/off state
   - `server_offline_message`: Custom message displayed when server is offline
-- **user_logins**: Legacy authentication records (retained for compatibility)
-- **students**: Extended student information
+- **search_history**: User search query history and logging
+- **daily_search_quotas**: Rate limiting and search quota tracking
 - **courses**: Course metadata
 - **results**: Academic results and performance data
 - **attendance_records**: Attendance tracking data
 
-#### Migrations
+#### Database Structure
 
-All database schema is managed through SQL migrations in `supabase/migrations/`. Run them in order:
+InsForge provides a managed PostgreSQL database with:
+- Automatic backups
+- Row-level security (RLS) policies
+- Real-time capabilities
+- REST API (PostgREST)
+- Full-text search support
 
-1. `01_create_user_logins_table.sql` - User authentication foundation
-2. `02_fix_rls_policies.sql` - Security and row-level policies
-3. `03_add_role_to_users.sql` - RBAC support (owner/admin/user)
-4. `04_add_is_banned_to_users.sql` - User ban management
-5. `05_create_server_settings.sql` - Server management and maintenance features
-
-See [SUPABASE_SETUP.md](SUPABASE_SETUP.md) for complete SQL code and detailed setup instructions.
+For detailed schema information, use the InsForge dashboard or SDK.
 
 ---
 
 ## 🔧 Edge Functions
 
-Supabase Edge Functions (serverless Deno functions) are used for:
-- Faculty photo retrieval
-- Results processing
-- Data synchronization
+InsForge Edge Functions (serverless Deno functions) are used for:
+- Faculty photo retrieval and processing
+- Batch data synchronization
+- Results processing and caching
+- GITAM API integration
+
+Deployed edge functions:
+- `swift-handler` - Fetches academic results from GITAM APIs
+- `quick-endpoint` - Fetches SMS history for students
+- `gitam-batch` - Batch processes student data in parallel
 
 See [EDGE_FUNCTION_SETUP.md](EDGE_FUNCTION_SETUP.md) for:
 - Edge function architecture
-- Deployment instructions
-- Available functions
 - Custom function development
+- Deployment instructions
 
 ---
 
@@ -483,10 +491,6 @@ npm run dev              # Start dev server on port 3000
 # Production
 npm run build            # Build for production
 npm start                # Start production server
-
-# Database
-npm run db:push          # Push migrations to Supabase
-npm run db:generate      # Generate TypeScript types from database
 
 # Code Quality
 npm run lint             # Run ESLint
@@ -539,7 +543,6 @@ See [INSTALLATION.md](INSTALLATION.md) for Docker and other deployment options.
 
 - **[README.md](README.md)** (this file) - Project overview and features
 - **[INSTALLATION.md](INSTALLATION.md)** - Detailed installation and setup guide
-- **[SUPABASE_SETUP.md](SUPABASE_SETUP.md)** - Database setup with SQL code and server management configuration
 - **[OWNER_AUTHENTICATION.md](OWNER_AUTHENTICATION.md)** - Owner authentication flow, server management, and related APIs
 - **[EDGE_FUNCTION_SETUP.md](EDGE_FUNCTION_SETUP.md)** - Edge function deployment and development guide
 - **[DOCUMENTATION.md](DOCUMENTATION.md)** - Comprehensive technical documentation
@@ -569,13 +572,12 @@ Contributions are welcome! Please follow these steps:
 
 | Variable | Purpose | Example |
 |----------|---------|---------|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL | `https://xyz.supabase.co` |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key | `eyJ...` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key | `eyJ...` |
+| `NEXT_PUBLIC_INSFORGE_URL` | InsForge project URL | `https://xyz.ap-southeast.insforge.app` |
+| `NEXT_PUBLIC_INSFORGE_ANON_KEY` | InsForge anonymous key | `ik_...` |
+| `INSFORGE_SERVICE_KEY` | InsForge service key | `ik_...` |
 | `GOOGLE_CLIENT_ID` | Google OAuth client ID | `123.apps.googleusercontent.com` |
 | `GOOGLE_CLIENT_SECRET` | Google OAuth secret | `GOCSPX-...` |
-| `NEXTAUTH_URL` | NextAuth callback URL | `http://localhost:3000` |
-| `NEXTAUTH_SECRET` | NextAuth secret | (generate with openssl) |
+| `SESSION_SECRET` | Session encryption secret | (generate with openssl) |
 
 ---
 
@@ -585,7 +587,7 @@ Contributions are welcome! Please follow these steps:
 
 **"I signed in but don't see the owner choice page"**
 - Verify your email has `role = 'owner'` in the users table
-- Check Supabase dashboard → SQL Editor
+- Use InsForge dashboard to check user roles
 - Run: `SELECT email, role FROM users WHERE email = 'your-email';`
 - Update if needed: `UPDATE users SET role = 'owner' WHERE email = 'your-email';`
 
@@ -593,36 +595,40 @@ Contributions are welcome! Please follow these steps:
 - Check server_settings in database: `SELECT * FROM server_settings;`
 - Verify `server_enabled` is set to `'true'` (string, not boolean)
 - Ensure `/api/health` endpoint is responding
+- Check InsForge backend logs for errors
 
 **"Admin panel not accessible"**
 - Verify role is 'admin' or 'owner' in users table
 - Check you completed the server status check
 - Clear browser cache and localStorage
+- Verify your email is authenticated with InsForge
 
 ### Common Issues
 
 **Build fails with TypeScript errors**
-- Run `npm run db:generate` to regenerate database types
-- Check `.env.local` has all required variables
-- Ensure all migrations are applied
+- Check `.env.local` has all required InsForge variables
+- Ensure NEXT_PUBLIC_INSFORGE_URL is correctly set
+- Clear node_modules and reinstall: `rm -rf node_modules && npm install`
 
 **Authentication not working**
 - Verify Google OAuth credentials in Google Cloud Console
-- Check `NEXTAUTH_SECRET` is set
+- Check `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set
 - Clear browser cookies and try again
-- Verify Google OAuth redirect URIs include localhost:3000 and your production domain
+- Verify Google OAuth redirect URIs include `http://localhost:3000/auth/callback`
+- Check InsForge auth settings in dashboard
 
 **Database errors**
-- Ensure all migrations are applied in order: `supabase migration list`
-- Check Supabase connection in `lib/supabase/client.ts`
-- Verify RLS policies are enabled
-- Check service role key is set in `.env.local`
+- Ensure all tables are created in InsForge
+- Check InsForge database connection in `lib/insforge/client.ts`
+- Verify service key is set in `.env.local`
+- Check InsForge logs for SQL errors: `GET /api/insforge/logs`
 
 **Server status not updating in admin panel**
 - Verify `/api/admin/server-settings` endpoint is working
 - Check browser console for network errors
 - Ensure you have admin/owner role
 - Try manual page refresh
+- Check InsForge backend logs
 
 **Maintenance page showing when server should be online**
 - Check `/api/health` endpoint directly in browser

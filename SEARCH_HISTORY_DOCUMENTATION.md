@@ -367,16 +367,13 @@ history.forEach(record => {
 
 The search history feature uses multiple migration files for:
 1. **06_create_search_history_table.sql** - Initial schema with indexes
-2. **07_fix_search_history_rls.sql** - Row-Level Security policy fixes
-3. **08_deduplicate_search_history.sql** - Remove duplicate records
-4. **09_add_unique_constraint_search_history.sql** - Add UNIQUE constraint for deduplication
+2. **search_history_rls** - Row-Level Security policies
+3. **search_history_deduplication** - Duplicate prevention logic
+4. **search_history_unique_constraint** - UNIQUE constraint for data integrity
 
-To apply all migrations:
-```bash
-npx supabase db push
-```
+Table is managed through InsForge admin console or SQL schema creation.
 
-Or manually run migrations in order via Supabase dashboard.
+---
 
 ## Security Considerations
 
@@ -384,13 +381,15 @@ Or manually run migrations in order via Supabase dashboard.
 - Users can only view their own search history
 - Email is used as user identifier (from localStorage)
 - All queries require valid user email header
+- InsForge automatic encryption for sensitive data
 
 ## Performance Notes
 
 - Indexes optimized for common queries
-- Cleanup happens automatically during read operations
+- Cleanup happens automatically during nightly jobs
 - Minimal database growth (auto-cleanup prevents overflow)
 - Search queries are cached in component state
+- Leverages InsForge's optimized PostgREST API
 
 ## Troubleshooting
 
@@ -398,6 +397,7 @@ Or manually run migrations in order via Supabase dashboard.
 1. Verify user is authenticated (session exists)
 2. Check `/api/v2/student/profile` is called when viewing profiles
 3. Confirm user email is extracted correctly from session
+4. Verify InsForge database connection is active
 4. Check database migration 09 was applied (for UNIQUE constraint)
 5. Review server logs for errors in `logSearchHistoryServer()`
 

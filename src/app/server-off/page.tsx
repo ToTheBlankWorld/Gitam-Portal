@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { AlertTriangle, RefreshCw, LogOut } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { createInsForgeClient } from "@/lib/insforge/client";
 
 export default function ServerOffPage() {
   const router = useRouter();
-  const supabase = createClient();
+  const insforge = createInsForgeClient();
   const [offlineMessage, setOfflineMessage] = useState("We're conducting scheduled maintenance. Please check back shortly.");
 
   useEffect(() => {
@@ -50,7 +50,7 @@ export default function ServerOffPage() {
 
   const handleSignOut = async () => {
     try {
-      await supabase.auth.signOut();
+      await insforge.auth.signOut();
       localStorage.removeItem("ownerChosenGRepo");
       localStorage.removeItem("userRole");
       localStorage.removeItem("userEmail");

@@ -1,4 +1,4 @@
-import { createClient } from "@supabase/supabase-js";
+import { createInsForgeServiceClient } from "@/lib/insforge/server";
 import { UserRole } from "@/lib/roles";
 
 /**
@@ -10,11 +10,9 @@ import { UserRole } from "@/lib/roles";
  */
 export async function getAdminUsersList() {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
-    const { data, error } = await supabase
+    const { data, error } = await insforge.database
       .from("user_logins")
       .select(`
         id,
@@ -47,11 +45,9 @@ export async function getAdminUsersList() {
  */
 export async function deactivateUser(email: string): Promise<boolean> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
-    const { error } = await supabase
+    const { error } = await insforge.database
       .from("user_logins")
       .update({
         is_active: false,
@@ -77,11 +73,9 @@ export async function deactivateUser(email: string): Promise<boolean> {
  */
 export async function reactivateUser(email: string): Promise<boolean> {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
-    const { error } = await supabase
+    const { error } = await insforge.database
       .from("user_logins")
       .update({
         is_active: true,
@@ -107,11 +101,9 @@ export async function reactivateUser(email: string): Promise<boolean> {
  */
 export async function getRoleDistribution() {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
-    const { data, error } = await supabase
+    const { data, error } = await insforge.database
       .from("user_logins")
       .select("role")
       .eq("is_active", true);
@@ -149,13 +141,11 @@ export async function getUsersByRoleWithPagination(
   limit: number = 20
 ) {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
     const offset = (page - 1) * limit;
 
-    const { data, error, count } = await supabase
+    const { data, error, count } = await insforge.database
       .from("user_logins")
       .select(
         `
@@ -197,11 +187,9 @@ export async function getUsersByRoleWithPagination(
  */
 export async function searchUsers(query: string) {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
-    const { data, error } = await supabase
+    const { data, error } = await insforge.database
       .from("user_logins")
       .select(`
         id,
@@ -235,12 +223,10 @@ export async function searchUsers(query: string) {
  */
 export async function getLoginStats() {
   try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
     // Get total active users
-    const { count: totalUsers } = await supabase
+    const { count: totalUsers } = await insforge.database
       .from("user_logins")
       .select("*", { count: "exact" })
       .eq("is_active", true);
@@ -249,7 +235,7 @@ export async function getLoginStats() {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const { count: todayLogins } = await supabase
+    const { count: todayLogins } = await insforge.database
       .from("user_logins")
       .select("*", { count: "exact" })
       .eq("is_active", true)

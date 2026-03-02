@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import crypto from "crypto";
-import { createClient } from "@supabase/supabase-js";
+import { createInsForgeServiceClient } from "@/lib/insforge/server";
 
 // Encryption helper for storing sensitive data
 function encrypt(text: string, key: string): string {
@@ -37,21 +37,19 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Initialize Supabase admin client
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    // Initialize InsForge admin client
+    const insforge = createInsForgeServiceClient();
 
     // Check user's role from users table by email
     console.log("[Auth Callback] Checking if user exists in users table:", email);
     
-    const { data: userRecord, error: userFetchError } = await supabase
+    const { data: userRecord, error: userFetchError } = await insforge.database
       .from("users")
       .select("id, email, role, is_banned, login_count, first_login")
       .eq("email", email)
       .single();
 
-    if (userFetchError && userFetchError.code !== "PGRST116") {
+    if (userFetchError && !userFetchError.message?.includes("no rows")) {
       console.error("[Auth Callback] Error fetching user from users table:", userFetchError.message);
     }
 
@@ -62,7 +60,7 @@ export async function POST(request: NextRequest) {
     if (!userRecord) {
       console.log("[Auth Callback] User not found, creating new record:", email);
       
-      const { data: newUser, error: insertError } = await supabase
+      const { data: newUser, error: insertError } = await insforge.database
         .from("users")
         .insert({
           email: email,
@@ -78,7 +76,6 @@ export async function POST(request: NextRequest) {
 
       if (insertError) {
         console.error("[Auth Callback] Error creating user:", insertError.message, "Details:", insertError);
-        // Continue with defaults
         userRole = "user";
         isBanned = false;
       } else {
@@ -97,13 +94,11 @@ export async function POST(request: NextRequest) {
         login_count: (userRecord as any).login_count ? (userRecord as any).login_count + 1 : 1,
       };
 
-      // If first_login is not set, set it now
       if (!(userRecord as any).first_login) {
         updateData.first_login = new Date().toISOString();
-        console.log("[Auth Callback] Setting first_login for existing user:", email);
       }
 
-      const { error: updateError } = await supabase
+      const { error: updateError } = await insforge.database
         .from("users")
         .update(updateData)
         .eq("email", email);

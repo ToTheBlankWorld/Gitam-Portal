@@ -10,18 +10,14 @@
  * - Old rows auto-delete when reset_at time passes
  */
 
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { createInsForgeServiceClient } from "@/lib/insforge/server";
 import { getUserRole } from "@/lib/roles";
 
 const DAILY_LIMIT = 5;
 const IST_OFFSET = 5.5 * 60 * 60 * 1000; // IST is UTC+5:30
 
 function getServiceRoleClient() {
-  return createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { persistSession: false } }
-  );
+  return createInsForgeServiceClient();
 }
 
 /**
@@ -29,8 +25,8 @@ function getServiceRoleClient() {
  */
 async function isRateLimitingEnabled(): Promise<boolean> {
   try {
-    const supabase = getServiceRoleClient();
-    const { data } = await supabase
+    const insforge = getServiceRoleClient();
+    const { data } = await insforge.database
       .from("server_settings")
       .select("value")
       .eq("key", "rate_limit_enabled")
@@ -112,17 +108,17 @@ export async function checkDailySearchLimit(userEmail: string): Promise<RateLimi
     }
 
     // Regular users: check database quota
-    const supabase = getServiceRoleClient();
+    const insforge = getServiceRoleClient();
     const now = new Date();
 
     // Delete expired quotas (those past their reset time)
-    await supabase
+    await insforge.database
       .from("daily_search_quotas")
       .delete()
       .lte("reset_at", now.toISOString());
 
     // Get current quota
-    const { data: quota } = await supabase
+    const { data: quota } = await insforge.database
       .from("daily_search_quotas")
       .select("*")
       .eq("user_email", userEmail)
@@ -130,7 +126,7 @@ export async function checkDailySearchLimit(userEmail: string): Promise<RateLimi
 
     // If no quota exists, create one
     if (!quota) {
-      const { error } = await supabase
+      const { error } = await insforge.database
         .from("daily_search_quotas")
         .insert({
           user_email: userEmail,
@@ -208,11 +204,11 @@ export async function incrementSearchCount(userEmail: string): Promise<boolean> 
       return true;
     }
 
-    const supabase = getServiceRoleClient();
+    const insforge = getServiceRoleClient();
     const now = new Date();
 
     // Get current quota
-    const { data: quota } = await supabase
+    const { data: quota } = await insforge.database
       .from("daily_search_quotas")
       .select("*")
       .eq("user_email", userEmail)
@@ -221,7 +217,7 @@ export async function incrementSearchCount(userEmail: string): Promise<boolean> 
     if (quota) {
       // Update existing quota
       const newCount = (quota.searches_today || 0) + 1;
-      const { error } = await supabase
+      const { error } = await insforge.database
         .from("daily_search_quotas")
         .update({
           searches_today: newCount,
@@ -237,7 +233,7 @@ export async function incrementSearchCount(userEmail: string): Promise<boolean> 
       return true;
     } else {
       // Create new quota with count=1
-      const { error } = await supabase
+      const { error } = await insforge.database
         .from("daily_search_quotas")
         .insert({
           user_email: userEmail,
@@ -264,17 +260,17 @@ export async function incrementSearchCount(userEmail: string): Promise<boolean> 
 export async function getDailySearchStats(userEmail: string) {
   try {
     const limit = DAILY_LIMIT;
-    const supabase = getServiceRoleClient();
+    const insforge = getServiceRoleClient();
     const now = new Date();
 
     // Clean up expired quotas
-    await supabase
+    await insforge.database
       .from("daily_search_quotas")
       .delete()
       .lte("reset_at", now.toISOString());
 
     // Get quota
-    const { data: quota } = await supabase
+    const { data: quota } = await insforge.database
       .from("daily_search_quotas")
       .select("*")
       .eq("user_email", userEmail)
@@ -307,10 +303,10 @@ export async function getDailySearchStats(userEmail: string) {
  */
 export async function resetUserQuota(userEmail: string): Promise<boolean> {
   try {
-    const supabase = getServiceRoleClient();
+    const insforge = getServiceRoleClient();
 
     // Delete the user's quota entry so a fresh one gets created
-    const { error } = await supabase
+    const { error } = await insforge.database
       .from("daily_search_quotas")
       .delete()
       .eq("user_email", userEmail);

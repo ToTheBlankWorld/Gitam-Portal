@@ -1,32 +1,39 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getResultsData } from "./local-handler";
+import { getSession } from "@/lib/session";
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const INSFORGE_URL = process.env.NEXT_PUBLIC_INSFORGE_URL;
+const INSFORGE_ANON_KEY = process.env.NEXT_PUBLIC_INSFORGE_ANON_KEY;
 
 export async function GET(request: NextRequest) {
   try {
-    // Get userId from cookies
-    const userId = request.cookies.get("chitti_user")?.value;
+    const session = await getSession();
 
-    if (!userId) {
+    if (!session) {
       return NextResponse.json(
         { success: false, error: "Not authenticated" },
         { status: 401 }
       );
     }
 
-    // Try to use Supabase edge function first
-    if (SUPABASE_URL && SUPABASE_ANON_KEY) {
+    const userId = session.studentId || session.userId;
+    if (!userId) {
+      return NextResponse.json(
+        { success: false, error: "No student ID found" },
+        { status: 400 }
+      );
+    }
+
+    // Call InsForge edge function for results
+    if (INSFORGE_URL && INSFORGE_ANON_KEY) {
       try {
-        const edgeFunctionUrl = `${SUPABASE_URL}/functions/v1/swift-handler?userId=${userId}`;
+        const edgeFunctionUrl = `${INSFORGE_URL}/functions/swift-handler?userId=${userId}`;
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 10000);
         
         const response = await fetch(edgeFunctionUrl, {
           method: "GET",
           headers: {
-            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+            "Authorization": `Bearer ${INSFORGE_ANON_KEY}`,
             "Content-Type": "application/json",
           },
           signal: controller.signal,
@@ -37,15 +44,25 @@ export async function GET(request: NextRequest) {
         if (response.ok) {
           const data = await response.json();
           return NextResponse.json(data);
+        } else {
+          console.warn(`[Results API] Edge function returned ${response.status}`);
         }
       } catch (error) {
-        console.warn("[Results API] Edge function unavailable, using local handler");
+        console.warn("[Results API] Edge function error:", error);
       }
     }
 
-    // Fallback to local handler (for development/testing)
-    const data = await getResultsData(userId);
-    return NextResponse.json(data);
+    // Fallback response
+    return NextResponse.json({
+      success: false,
+      error: "Results service unavailable",
+      currentSemester: 0,
+      semesters: [],
+      sem5Plus: [],
+      supply: null,
+      latestCgpa: null,
+      totalCredits: null,
+    });
 
   } catch (error) {
     console.error("[Results API] Error:", error);

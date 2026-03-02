@@ -205,28 +205,23 @@ function getNextResetTimeIST(): Date {
 To change timezone:
 1. Update `IST_OFFSET` to desired timezone offset
 2. Update function name and comments
-3. Update SQL migration file
+3. Update the rate-limit.ts file
 
 ## Installation & Setup
 
-### Step 1: Run Database Migration
+### Step 1: Verify Database Tables
 
-Go to **Supabase > SQL Editor** and run:
+Ensure the `daily_search_quotas` table exists in InsForge with:
+- ✅ Proper schema and columns
+- ✅ RLS policies configured
+- ✅ Indexes for performance
+- ✅ IST timezone support
 
-```sql
--- Copy entire content from:
--- supabase/migrations/13_fresh_daily_quotas_table.sql
-```
+Use InsForge admin console to verify or create the table if needed.
 
-This will:
-- ✅ Create `daily_search_quotas` table
-- ✅ Set up RLS policies
-- ✅ Add cleanup function
-- ✅ Create indexes
+### Step 2: Verify Rate Limit Code
 
-### Step 2: Replace Rate Limit Code
-
-The rate limit code is already updated in:
+The rate limit code is already configured in:
 - `src/lib/rate-limit.ts` - Main logic (IST timezone enabled)
 
 No additional code changes needed if you're using the provided files.

@@ -1,17 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createInsForgeServiceClient } from "@/lib/insforge/server";
 
 export async function GET(request: NextRequest) {
   try {
     console.log("[API] Fetching server settings...");
     
     // Use admin client to bypass RLS
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
     // Fetch all settings
-    const { data: allData, error: fetchError } = await supabase
+    const { data: allData, error: fetchError } = await insforge.database
       .from("server_settings")
       .select("*");
 
@@ -25,7 +23,7 @@ export async function GET(request: NextRequest) {
     // If no data exists, create it
     if (!allData || allData.length === 0) {
       console.log("[API] No data found, inserting default...");
-      const { error: insertError } = await supabase
+      const { error: insertError } = await insforge.database
         .from("server_settings")
         .insert({ key: "server_enabled", value: true, description: "Server status" });
 
@@ -79,15 +77,13 @@ export async function POST(request: NextRequest) {
     console.log("[API] Updating server settings - enabled:", value, "message:", finalMessage, "rateLimitEnabled:", rateLimitEnabled);
 
     // Use admin client to bypass RLS
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    const insforge = createInsForgeServiceClient();
 
     const userEmail = request.headers.get("x-user-email") || "admin";
 
     // Update server_enabled if provided
     if (value !== undefined) {
-      const { error: updateError } = await supabase
+      const { error: updateError } = await insforge.database
         .from("server_settings")
         .update({
           value,
@@ -104,7 +100,7 @@ export async function POST(request: NextRequest) {
 
     // Update offline message if provided
     if (offlineMessage !== undefined) {
-      const { error: messageError } = await supabase
+      const { error: messageError } = await insforge.database
         .from("server_settings")
         .update({
           value: finalMessage,
@@ -121,7 +117,7 @@ export async function POST(request: NextRequest) {
 
     // Update rate_limit_enabled if provided
     if (rateLimitEnabled !== undefined) {
-      const { error: rateLimitError } = await supabase
+      const { error: rateLimitError } = await insforge.database
         .from("server_settings")
         .update({
           value: rateLimitEnabled,

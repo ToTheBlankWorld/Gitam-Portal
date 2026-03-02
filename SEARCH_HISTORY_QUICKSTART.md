@@ -2,16 +2,14 @@
 
 ## 🚀 Quick Start (4 Steps)
 
-### Step 1: Apply Database Migrations
-```bash
-npx supabase db push
-```
-
-This creates the `search_history` table with:
+### Step 1: Verify Database Migration
+The `search_history` table should be created in InsForge with:
 - UNIQUE constraint on (user_email, searched_reg_no) for deduplication
 - Proper indexes for performance
-- RLS policies for security
+- Row-level security (RLS) policies
 - Auto-cleanup for 3-day retention
+
+If not present, create it using InsForge admin console or apply the SQL schema.
 
 ### Step 2: Feature Automatically Works
 No additional setup needed! When users view student profiles, searches are automatically logged:
@@ -22,7 +20,7 @@ No additional setup needed! When users view student profiles, searches are autom
 - Duplicates are prevented via upsert pattern
 
 ### Step 3: Access Admin Dashboard (For Admins/Owners)
-Navigate to the admin panel:
+Navigate the admin panel:
 - Sidebar → History (or `/admin/search-logs-by-user`)
 - View all users and their search logs
 - Search by email or name
@@ -33,7 +31,7 @@ Navigate to the admin panel:
 Your search history feature is fully operational with:
 - ✅ Automatic logging on profile views
 - ✅ Smart deduplication (no duplicate user-registration pairs)
-- ✅ 3-day auto-cleanup
+- ✅ 3-day auto-cleanup via backend jobs
 - ✅ Admin dashboard for monitoring
 - ✅ Export functionality for analysis
 

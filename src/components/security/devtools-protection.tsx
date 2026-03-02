@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { createClient } from "@/lib/supabase/client";
+import { createInsForgeClient } from "@/lib/insforge/client";
 import { useRouter } from "next/navigation";
 
 export function DevToolsProtection() {
   const router = useRouter();
-  const supabase = createClient();
+  const insforge = createInsForgeClient();
 
   useEffect(() => {
     const checkDevTools = async () => {
@@ -128,7 +128,7 @@ export function DevToolsProtection() {
         });
 
         // Sign out user
-        await supabase.auth.signOut();
+        await insforge.auth.signOut();
 
         // Show warning and redirect
         showWarning("DevTools or Inspector detected! Your session has been terminated for security reasons.");
@@ -142,7 +142,7 @@ export function DevToolsProtection() {
     };
 
     checkDevTools();
-  }, [router, supabase]);
+  }, [router, insforge]);
 
   return null;
 }

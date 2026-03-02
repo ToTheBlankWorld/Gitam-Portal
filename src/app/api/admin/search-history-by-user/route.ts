@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
-import { createClient } from "@/lib/supabase/server";
+import { createInsForgeServerClient } from "@/lib/insforge/server";
 import { cookies } from "next/headers";
 
 /**
@@ -13,17 +13,17 @@ export async function GET(request: NextRequest) {
   try {
     console.log("[Admin Search Logs] GET request started");
     
-    // Try Supabase session first
-    const supabase = await createClient();
-    const { data: { session: supabaseSession } } = await supabase.auth.getSession();
-    console.log("[Admin Search Logs] Supabase session:", supabaseSession ? supabaseSession.user.email : "not found");
+    // Try InsForge session first
+    const insforge = createInsForgeServerClient();
+    const { data: { session: insforgSession } } = await insforge.auth.getCurrentSession();
+    console.log("[Admin Search Logs] InsForge session:", insforgSession ? insforgSession.user.email : "not found");
     
-    let userEmail = supabaseSession?.user?.email;
+    let userEmail = insforgSession?.user?.email;
     let userRole: string | null | undefined = null;
 
-    // If no Supabase session, try our custom session
+    // If no InsForge session, try our custom session
     if (!userEmail) {
-      console.log("[Admin Search Logs] No Supabase session, trying custom session");
+      console.log("[Admin Search Logs] No InsForge session, trying custom session");
       const session = await getSession();
       
       if (session) {
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
     // If we don't have role yet, check database
     if (!userRole) {
       console.log("[Admin Search Logs] Checking database for role of", userEmail);
-      const { data: userData } = await supabase
+      const { data: userData } = await insforge.database
         .from("users")
         .select("role")
         .eq("email", userEmail)
@@ -82,7 +82,7 @@ export async function GET(request: NextRequest) {
       created_at: string;
     }
 
-    const { data: allSearches, error: searchError } = await supabase
+    const { data: allSearches, error: searchError } = await insforge.database
       .from("search_history")
       .select(
         "id, user_email, searched_reg_no, searched_name, created_at"
@@ -106,7 +106,7 @@ export async function GET(request: NextRequest) {
     // Get user details from users table (only if there are emails)
     let usersData: Array<{ email: string; full_name?: string }> = [];
     if (uniqueEmails.length > 0) {
-      const { data, error: usersError } = await supabase
+      const { data, error: usersError } = await insforge.database
         .from("users")
         .select("email, full_name")
         .in("email", uniqueEmails);
@@ -197,13 +197,13 @@ export async function GET(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
-    // Try Supabase session first
-    const supabase = await createClient();
-    const { data: { session: supabaseSession } } = await supabase.auth.getSession();
-    let userEmail = supabaseSession?.user?.email;
+    // Try InsForge session first
+    const insforge = createInsForgeServerClient();
+    const { data: { session: insforgSession } } = await insforge.auth.getCurrentSession();
+    let userEmail = insforgSession?.user?.email;
     let userRole: string | null | undefined = null;
 
-    // If no Supabase session, try our custom session
+    // If no InsForge session, try our custom session
     if (!userEmail) {
       const session = await getSession();
       if (session) {
@@ -228,7 +228,7 @@ export async function DELETE(request: NextRequest) {
 
     // If we don't have role yet, check database
     if (!userRole) {
-      const { data: userData } = await supabase
+      const { data: userData } = await insforge.database
         .from("users")
         .select("role")
         .eq("email", userEmail)
@@ -257,7 +257,7 @@ export async function DELETE(request: NextRequest) {
 
     // Handle delete all logs for user
     if (delete_all) {
-      const { error } = await supabase
+      const { error } = await insforge.database
         .from("search_history")
         .delete()
         .eq("user_email", user_email);
@@ -285,7 +285,7 @@ export async function DELETE(request: NextRequest) {
     }
 
     // Delete the search record
-    const { error } = await supabase
+    const { error } = await insforge.database
       .from("search_history")
       .delete()
       .eq("id", search_id)

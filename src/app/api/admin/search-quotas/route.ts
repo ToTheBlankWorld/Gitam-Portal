@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createInsForgeClient } from "@/lib/insforge/client";
 import { getUserRole } from "@/lib/roles";
 import { resetUserQuota } from "@/lib/rate-limit";
 
@@ -27,12 +27,12 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const supabase = await createClient();
+    const insforge = createInsForgeClient();
 
     // Get all search quotas
-    const { data: quotas, error } = await supabase
+    const { data: quotas, error } = await insforge.database
       .from("daily_search_quotas")
-      .select("*")
+      .select()
       .order("searches_today", { ascending: false });
 
     if (error) {
@@ -152,14 +152,14 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
-    const supabase = await createClient();
+    const insforge = createInsForgeClient();
 
     // Get specific user's quota
-    const { data: quota, error } = await supabase
+    const { data: quota, error } = await insforge.database
       .from("daily_search_quotas")
-      .select("*")
+      .select()
       .eq("user_email", email)
-      .single();
+      .maybeSingle();
 
     if (error) {
       console.error("[Admin Quotas] Error fetching user quota:", error);

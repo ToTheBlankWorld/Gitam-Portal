@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createInsForgeServiceClient } from "@/lib/insforge/server";
 
 export async function POST(request: NextRequest) {
   try {
@@ -12,21 +12,31 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Initialize Supabase admin client
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    // Initialize InsForge admin client
+    const insforge = createInsForgeServiceClient();
 
     // Check if user exists in users table
     console.log("[Check User] Checking if user exists:", email);
     
-    const { data: existingUser, error: fetchError } = await supabase
+    const { data: existingUser, error: fetchError } = await insforge
+      .database
       .from("users")
       .select("id, email, role, full_name, login_count")
       .eq("email", email)
       .single();
 
-    if (fetchError && fetchError.code !== "PGRST116") {
+    if (fetchError && (fetchError.code === "PGRST116" || fetchError.message?.includes("no rows") || fetchError.message?.includes("0 rows"))) {
+      console.log("[Check User] User does not exist:", email);
+      return NextResponse.json({
+        success: true,
+        isReturningUser: false,
+        email,
+        role: "user",
+        fullName: email.split("@")[0],
+      });
+    }
+
+    if (fetchError) {
       console.error("[Check User] Error fetching user:", fetchError);
       return NextResponse.json(
         { error: "Database error" },

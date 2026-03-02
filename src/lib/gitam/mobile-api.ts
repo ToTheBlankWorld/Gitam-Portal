@@ -1,6 +1,6 @@
 /**
  * GITAM Student Mobile API Client
- * Uses Supabase Edge Function as proxy to the GITAM API
+ * Uses InsForge Edge Function as proxy to the GITAM API
  * 
  * The edge function returns ALL data (timetable, attendance, fees, profile)
  * in a single ~400ms call - much faster than GAPI's 5-10s per endpoint!
@@ -10,9 +10,9 @@
 // Configuration
 // =============================================================================
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://iablqyjyerpumszenbqa.supabase.co";
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-const EDGE_FUNCTION = "quick-task";
+const INSFORGE_URL = process.env.NEXT_PUBLIC_INSFORGE_URL || "https://api.insforge.dev";
+const INSFORGE_ANON_KEY = process.env.NEXT_PUBLIC_INSFORGE_ANON_KEY || "";
+const EDGE_FUNCTION = "gitam-batch";
 
 // =============================================================================
 // Types
@@ -149,7 +149,7 @@ export async function fetchAllStudentData(regdno: string): Promise<EdgeFunctionR
   }
 
   // The edge function returns ALL data regardless of endpoint - just use gettimetable
-  const url = `${SUPABASE_URL}/functions/v1/${EDGE_FUNCTION}?endpoint=gettimetable&regdno=${regdno}`;
+  const url = `${INSFORGE_URL}/functions/${EDGE_FUNCTION}?endpoint=gettimetable&regdno=${regdno}`;
   
   console.log(`[GITAM Mobile API] Fetching all data for ${regdno}`);
   const startTime = Date.now();
@@ -157,7 +157,7 @@ export async function fetchAllStudentData(regdno: string): Promise<EdgeFunctionR
   const response = await fetch(url, {
     method: "GET",
     headers: {
-      "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+      "Authorization": `Bearer ${INSFORGE_ANON_KEY}`,
       "Content-Type": "application/json",
     },
   });
@@ -282,12 +282,12 @@ export interface SMSMessage {
 
 export async function getSMSHistory(regdno: string, semester: number): Promise<SMSMessage[]> {
   try {
-    const url = `https://iablqyjyerpumszenbqa.supabase.co/functions/v1/quick-endpoint?regno=${encodeURIComponent(regdno)}&semester=${semester}`;
+    const url = `${INSFORGE_URL}/functions/quick-endpoint?regno=${encodeURIComponent(regdno)}&semester=${semester}`;
     
     const response = await fetch(url, {
       method: "GET",
       headers: {
-        "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+        "Authorization": `Bearer ${INSFORGE_ANON_KEY}`,
         "Content-Type": "application/json",
       },
     });
