@@ -90,6 +90,7 @@ interface Sem5PlusData {
   semester: number;
   internal: InternalMark[];
   external: ExternalMark[];
+  performance: SemesterPerformance | null;
 }
 
 interface SupplyResult {
@@ -161,35 +162,6 @@ const gradeToPoints: Record<string, number> = {
 const getGradePoints = (grade: string): number => {
   const g = grade.toUpperCase().trim();
   return gradeToPoints[g] ?? 0;
-};
-
-// Calculate expected SGPA from internal marks (assumes internal is S1+LE weighted)
-// Based on GITAM Evaluation Policy: WGP = (S1*0.30) + (LE*0.25) + (S2*0.45)
-const calculateExpectedSGPA = (subjects: Array<{ code: string; internalGrade: string; credits: number; externalGrade?: string }>) => {
-  let totalCredits = 0;
-  let totalGradePoints = 0;
-  
-  for (const subject of subjects) {
-    if (subject.credits <= 0) continue;
-    
-    const internalGP = getGradePoints(subject.internalGrade);
-    const externalGP = subject.externalGrade ? getGradePoints(subject.externalGrade) : null;
-    
-    // If external grade exists, calculate weighted grade point
-    // Internal (S1+LE) ~55% weight, External (S2) ~45% weight
-    let courseGP: number;
-    if (externalGP !== null) {
-      courseGP = (internalGP * 0.55) + (externalGP * 0.45);
-    } else {
-      // Only internal available - estimate based on internal performance
-      courseGP = internalGP;
-    }
-    
-    totalGradePoints += courseGP * subject.credits;
-    totalCredits += subject.credits;
-  }
-  
-  return totalCredits > 0 ? totalGradePoints / totalCredits : 0;
 };
 
 export default function ResultsPage() {
@@ -668,11 +640,10 @@ export default function ResultsPage() {
             data.sem5Plus.map((sem, index) => {
               const isExpanded = expandedSemester === sem.semester;
               
-              // Build subjects list from external marks (which has S1/S2 data)
+              // Build subjects list from external marks
               const subjectsWithCredits = sem.external.map(ext => {
                 const intl = sem.internal.find(i => i.code === ext.code);
                 const credits = ext?.credits ? parseInt(ext.credits) : 3;
-                // Use S2 grade as final grade if available, otherwise S1
                 const finalGrade = ext.s2Grade || ext.s1Grade || "";
                 return {
                   code: ext.code,
@@ -685,13 +656,10 @@ export default function ResultsPage() {
                   s2Grade: ext.s2Grade || "",
                   externalGrade: finalGrade,
                   credits: credits > 0 ? credits : 3,
-                  type: ext.type || "",
-                  category: ext.category || "",
                 };
               });
               
-              const calculatedSGPA = calculateExpectedSGPA(subjectsWithCredits);
-              const hasExternalMarks = sem.external.length > 0;
+              const realSGPA = parseFloat(sem.performance?.sgpa || "0") || 0;
               const totalCredits = subjectsWithCredits.reduce((sum, s) => sum + s.credits, 0);
               
               return (
@@ -709,35 +677,32 @@ export default function ResultsPage() {
                     <div className="flex items-center gap-4">
                       <div className={cn(
                         "w-10 h-10 rounded-lg flex items-center justify-center font-bold",
-                        calculatedSGPA >= 9 ? "bg-green-500/20 text-green-500" :
-                        calculatedSGPA >= 8 ? "bg-chitti-yellow/20 text-chitti-yellow" :
-                        calculatedSGPA >= 7 ? "bg-blue-500/20 text-blue-500" :
-                        calculatedSGPA >= 6 ? "bg-orange-500/20 text-orange-500" : "bg-purple-500/20 text-purple-500"
+                        realSGPA >= 9 ? "bg-green-500/20 text-green-500" :
+                        realSGPA >= 8 ? "bg-chitti-yellow/20 text-chitti-yellow" :
+                        realSGPA >= 7 ? "bg-blue-500/20 text-blue-500" :
+                        realSGPA >= 6 ? "bg-orange-500/20 text-orange-500" : "bg-purple-500/20 text-purple-500"
                       )}>
                         {sem.semester}
                       </div>
                       <div className="text-left">
                         <h3 className="font-semibold">Semester {sem.semester}</h3>
-                        <p className="text-sm text-gray-400">{sem.internal.length} subjects</p>
+                        <p className="text-sm text-gray-400">{sem.external.length} subjects</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
                       <div className="text-right">
-                        <div className="flex items-center gap-1">
-                          <Calculator className="w-3 h-3 text-gray-500" />
+                        <div className="flex flex-col items-end">
                           <span className={cn(
                             "text-xl font-bold",
-                            calculatedSGPA >= 9 ? "text-green-500" :
-                            calculatedSGPA >= 8 ? "text-chitti-yellow" :
-                            calculatedSGPA >= 7 ? "text-blue-500" :
-                            calculatedSGPA >= 6 ? "text-orange-500" : "text-purple-500"
+                            realSGPA >= 9 ? "text-green-500" :
+                            realSGPA >= 8 ? "text-chitti-yellow" :
+                            realSGPA >= 7 ? "text-blue-500" :
+                            realSGPA >= 6 ? "text-orange-500" : "text-purple-500"
                           )}>
-                            {calculatedSGPA > 0 ? calculatedSGPA.toFixed(2) : "--"}
+                            {realSGPA > 0 ? realSGPA.toFixed(2) : "--"}
                           </span>
+                          <span className="text-xs text-gray-400">SGPA</span>
                         </div>
-                        <p className="text-[10px] text-gray-500">
-                          {hasExternalMarks ? "Calculated" : "Expected"}
-                        </p>
                       </div>
                       {isExpanded ? (
                         <ChevronUp className="w-5 h-5 text-gray-400" />
@@ -759,11 +724,11 @@ export default function ResultsPage() {
                           {/* Performance Summary */}
                           <div className="grid grid-cols-3 gap-4 mb-4">
                             <div className="bg-gray-800/50 rounded-lg p-3 text-center">
-                              <span className="text-xs text-gray-400">{hasExternalMarks ? "SGPA" : "Expected"}</span>
+                              <span className="text-xs text-gray-400">SGPA</span>
                               <p className={cn(
                                 "text-lg font-bold",
-                                calculatedSGPA >= 8 ? "text-chitti-yellow" : ""
-                              )}>{calculatedSGPA.toFixed(2)}</p>
+                                realSGPA >= 8 ? "text-chitti-yellow" : ""
+                              )}>{realSGPA.toFixed(2)}</p>
                             </div>
                             <div className="bg-gray-800/50 rounded-lg p-3 text-center">
                               <span className="text-xs text-gray-400">Credits</span>
@@ -771,7 +736,7 @@ export default function ResultsPage() {
                             </div>
                             <div className="bg-gray-800/50 rounded-lg p-3 text-center">
                               <span className="text-xs text-gray-400">Percentage</span>
-                              <p className="text-lg font-bold text-purple-400">{cgpaToPercentage(calculatedSGPA).toFixed(1)}%</p>
+                              <p className="text-lg font-bold text-purple-400">{cgpaToPercentage(realSGPA).toFixed(1)}%</p>
                             </div>
                           </div>
 
@@ -792,12 +757,7 @@ export default function ResultsPage() {
                                   <tr key={idx} className="border-b border-gray-800/50 hover:bg-white/5">
                                     <td className="py-3 px-2">
                                       <p className="font-medium text-white truncate max-w-[150px] sm:max-w-[200px]">{subject.subject}</p>
-                                      <div className="flex items-center gap-2">
-                                        <p className="text-[10px] text-gray-500">{subject.code}</p>
-                                        {subject.category && (
-                                          <span className="text-[9px] px-1 py-0.5 rounded bg-gray-700 text-gray-400">{subject.category}</span>
-                                        )}
-                                      </div>
+                                      <p className="text-[10px] text-gray-500">{subject.code}</p>
                                     </td>
                                     <td className="text-center py-3 px-2">
                                       <span className="text-gray-300">{subject.credits}</span>
@@ -928,7 +888,7 @@ export default function ResultsPage() {
               >
                 {data?.sem5Plus && data.sem5Plus.length > 0 ? (
                   data.sem5Plus.map((sem) => {
-                    // Build subjects list from external marks (which has S1/S2 data)
+                    // Build subjects list from external marks
                     const subjectsWithCredits = sem.external.map(ext => {
                       const intl = sem.internal.find(i => i.code === ext.code);
                       const credits = ext?.credits ? parseInt(ext.credits) : 3;
@@ -945,8 +905,7 @@ export default function ResultsPage() {
                       };
                     });
                     
-                    const expectedSGPA = calculateExpectedSGPA(subjectsWithCredits);
-                    const hasExternalMarks = sem.external.length > 0;
+                    const realSGPA = parseFloat(sem.performance?.sgpa || "0") || 0;
                     const totalCredits = subjectsWithCredits.reduce((sum, s) => sum + s.credits, 0);
                     
                     return (
@@ -955,21 +914,19 @@ export default function ResultsPage() {
                           <h4 className="font-semibold">Semester {sem.semester}</h4>
                           <span className={cn(
                             "text-2xl font-bold",
-                            expectedSGPA >= 9 ? "text-green-500" :
-                            expectedSGPA >= 8 ? "text-chitti-yellow" :
-                            expectedSGPA >= 7 ? "text-blue-500" :
-                            expectedSGPA >= 6 ? "text-orange-500" : "text-purple-500"
+                            realSGPA >= 9 ? "text-green-500" :
+                            realSGPA >= 8 ? "text-chitti-yellow" :
+                            realSGPA >= 7 ? "text-blue-500" :
+                            realSGPA >= 6 ? "text-orange-500" : "text-purple-500"
                           )}>
-                            {expectedSGPA > 0 ? expectedSGPA.toFixed(2) : "--"}
+                            {realSGPA > 0 ? realSGPA.toFixed(2) : "--"}
                           </span>
                         </div>
                         
                         <div className="grid grid-cols-3 gap-3 mb-4">
                           <div className="bg-gray-800/50 rounded-lg p-3 text-center">
-                            <span className="text-xs text-gray-400">
-                              {hasExternalMarks ? "SGPA" : "Expected"}
-                            </span>
-                            <p className="text-lg font-bold">{expectedSGPA.toFixed(2)}</p>
+                            <span className="text-xs text-gray-400">SGPA</span>
+                            <p className="text-lg font-bold">{realSGPA.toFixed(2)}</p>
                           </div>
                           <div className="bg-gray-800/50 rounded-lg p-3 text-center">
                             <span className="text-xs text-gray-400">Credits</span>
@@ -978,7 +935,7 @@ export default function ResultsPage() {
                           <div className="bg-gray-800/50 rounded-lg p-3 text-center">
                             <span className="text-xs text-gray-400">Percentage</span>
                             <p className="text-lg font-bold text-purple-400">
-                              {expectedSGPA > 0 ? cgpaToPercentage(expectedSGPA).toFixed(1) : "--"}%
+                              {realSGPA > 0 ? cgpaToPercentage(realSGPA).toFixed(1) : "--"}%
                             </p>
                           </div>
                         </div>
@@ -1015,9 +972,7 @@ export default function ResultsPage() {
 
                         <p className="text-[10px] text-gray-500 mt-3 flex items-center gap-1">
                           <Info className="w-3 h-3" />
-                          {hasExternalMarks 
-                            ? "Calculated using Internal (55%) + External (45%) weighted formula"
-                            : "Estimated based on internal grades only. Final SGPA may vary."}
+                          Official SGPA from GITAM system
                         </p>
                       </div>
                     );

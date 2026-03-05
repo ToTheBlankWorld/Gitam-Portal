@@ -2,6 +2,29 @@
 
 All notable changes to Gitam-Repo are documented in this file.
 
+## [1.4.0] - 2026-03-05
+
+### Added
+- 🎓 **Results Page**: Fully working academic results page with real SGPA/CGPA from GITAM APIs
+- 📊 **Sessional Marks**: Displays S1/S2 sessional marks, internal grades, and credits for Sem 5+ subjects
+- 📈 **SGPA Progression**: Overview tab with SGPA history chart across all semesters
+- 🔢 **SGPA Calculator**: Manual SGPA calculator with customizable subjects, credits and grades
+- 🏆 **Supply Results**: Supplementary/re-examination results tab (shown only when data exists)
+- 🔄 **Batch Year Routing**: Automatically routes semesters based on batch year (2023→Sem5+, 2024→Sem3+, 2025→Sem1+)
+
+### Fixed
+- 🐛 **Real SGPA from API**: Dashboard and Results page now show official SGPA (e.g. 8.38) from GITAM system instead of 0.00
+- 🐛 **Real CGPA from API**: Dashboard CGPA now reflects latest value from Sem5+ performance data
+- 🐛 **Edge function SGPA source**: `Student_assessement` returns `sgpa: null`; fixed by fetching SGPA from `getsemmarksdata` endpoint in parallel
+- 🐛 **Dashboard SGPA**: Was reading from old `semesters` array (Sem 1–4); now reads from `sem5Plus` (latest sessional semester) first
+
+### Changed
+- ⚡ **Edge Function `swift-handler`**: Rewritten from Supabase to InsForge format with 4 parallel API calls
+- 🧹 **Removed calculated SGPA logic**: Dropped `calculateExpectedSGPA()` — only official API values shown
+- 🗑️ **Removed temp files**: Deleted `swift-handler.js`, `swift-handler-clean.js`, `swift-handler-rewrite.js`, `Gitam Repo Website.rar`
+
+---
+
 ## [1.3.0] - 2026-03-02
 
 ### Added

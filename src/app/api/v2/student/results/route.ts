@@ -23,36 +23,38 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Call InsForge edge function for results
-    if (INSFORGE_URL && INSFORGE_ANON_KEY) {
-      try {
-        const edgeFunctionUrl = `${INSFORGE_URL}/functions/swift-handler?userId=${userId}`;
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 10000);
-        
-        const response = await fetch(edgeFunctionUrl, {
-          method: "GET",
-          headers: {
-            "Authorization": `Bearer ${INSFORGE_ANON_KEY}`,
-            "Content-Type": "application/json",
-          },
-          signal: controller.signal,
-        });
+    console.log(`[Results API] Calling swift-handler edge function for ${userId}`);
 
-        clearTimeout(timeout);
-
-        if (response.ok) {
-          const data = await response.json();
-          return NextResponse.json(data);
-        } else {
-          console.warn(`[Results API] Edge function returned ${response.status}`);
-        }
-      } catch (error) {
-        console.warn("[Results API] Edge function error:", error);
-      }
+    // Extract project ID from InsForge URL (e.g., y3hgvyb8 from https://y3hgvyb8.ap-southeast.insforge.app)
+    const projectId = INSFORGE_URL?.match(/^https:\/\/([a-z0-9]+)/)?.[1];
+    
+    if (!projectId) {
+      throw new Error("Could not extract project ID from INSFORGE_URL");
     }
 
-    // Fallback response
+    // Use functions.insforge.app endpoint
+    const functionUrl = `https://${projectId}.functions.insforge.app/swift-handler?regdno=${userId}`;
+    
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 45000);
+    
+    const response = await fetch(functionUrl, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${INSFORGE_ANON_KEY}`,
+        "Content-Type": "application/json",
+      },
+      signal: controller.signal,
+    });
+
+    clearTimeout(timeout);
+    console.log(`[Results API] Edge function responded with status ${response.status}`);
+
+    const data = await response.json();
+    console.log(`[Results API] Successfully fetched results for ${userId}`);
+    return NextResponse.json(data);
+  } catch (error) {
+    console.error("[Results API] Edge function error:", error);
     return NextResponse.json({
       success: false,
       error: "Results service unavailable",
@@ -63,12 +65,5 @@ export async function GET(request: NextRequest) {
       latestCgpa: null,
       totalCredits: null,
     });
-
-  } catch (error) {
-    console.error("[Results API] Error:", error);
-    return NextResponse.json(
-      { success: false, error: "Internal server error" },
-      { status: 500 }
-    );
   }
 }

@@ -206,13 +206,15 @@ export default function DashboardPage() {
         console.log(`[Dashboard] Results (v2 API) completed in ${Date.now() - start}ms`);
         
         if (resultsData.success) {
-          // Get latest SGPA from semesters array
+          // Get latest SGPA from sem5Plus first, then fall back to semesters
+          const latestSem5Plus = resultsData.sem5Plus?.[resultsData.sem5Plus.length - 1];
           const latestSemester = resultsData.semesters?.[resultsData.semesters.length - 1];
+          const sgpaValue = latestSem5Plus?.performance?.sgpa || latestSemester?.performance?.sgpa;
           setStats(prev => ({
             ...prev,
             cgpa: resultsData.latestCgpa ? parseFloat(resultsData.latestCgpa).toFixed(2) : prev.cgpa,
-            sgpa: latestSemester?.performance?.sgpa 
-              ? parseFloat(latestSemester.performance.sgpa).toFixed(2)
+            sgpa: sgpaValue
+              ? parseFloat(sgpaValue).toFixed(2)
               : prev.sgpa,
           }));
           localStorage.setItem("glearn__api_student_results", JSON.stringify({ data: resultsData, timestamp: Date.now() }));
