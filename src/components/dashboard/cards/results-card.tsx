@@ -29,12 +29,20 @@ export function ResultsCard() {
       
       if (data.success) {
         setCgpa(parseFloat(data.latestCgpa) || 0);
-        // Convert semesters to sgpaHistory format
-        const history: SemesterSGPA[] = (data.semesters || []).map((sem: { semester: number; performance?: { sgpa: string; credits: string } }) => ({
+        // Merge semesters (Sem 1–4) and sem5Plus into one history array
+        const fromSemesters: SemesterSGPA[] = (data.semesters || []).map((sem: { semester: number; performance?: { sgpa: string; credits: string } }) => ({
           semester: sem.semester,
           sgpa: parseFloat(sem.performance?.sgpa || "0"),
           credits: parseInt(sem.performance?.credits || "0"),
         }));
+        const fromSem5Plus: SemesterSGPA[] = (data.sem5Plus || [])
+          .filter((sem: { performance?: { sgpa: string } | null }) => sem.performance?.sgpa)
+          .map((sem: { semester: number; performance?: { sgpa: string; credits: string } }) => ({
+            semester: sem.semester,
+            sgpa: parseFloat(sem.performance?.sgpa || "0"),
+            credits: parseInt(sem.performance?.credits || "0"),
+          }));
+        const history = [...fromSemesters, ...fromSem5Plus].sort((a, b) => a.semester - b.semester);
         setSgpaHistory(history);
       }
     } catch (error) {
