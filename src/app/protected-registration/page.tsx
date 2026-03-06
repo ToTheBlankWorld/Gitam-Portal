@@ -6,7 +6,7 @@ import { motion } from "framer-motion";
 import { LogOut, Home, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export default function ProtectedRegistrationPage() {
+function ProtectedRegistrationContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [mounted, setMounted] = useState(false);
@@ -123,5 +123,15 @@ export default function ProtectedRegistrationPage() {
         </div>
       </motion.div>
     </div>
+  );
+}
+
+import { Suspense } from "react";
+
+export default function ProtectedRegistrationPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-gradient-to-br from-chitti-dark via-chitti-dark-light to-chitti-dark flex items-center justify-center"><div className="text-gray-300">Loading...</div></div>}>
+      <ProtectedRegistrationContent />
+    </Suspense>
   );
 }
