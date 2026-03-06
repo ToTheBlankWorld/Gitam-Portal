@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-const INACTIVITY_TIMEOUT = 5 * 60 * 1000; // 5 minutes in milliseconds
-const WARNING_THRESHOLD = 2 * 60 * 1000; // Show warning at 2 minutes remaining
+const INACTIVITY_TIMEOUT = 15 * 60 * 1000; // 15 minutes in milliseconds
+const WARNING_THRESHOLD = 5 * 60 * 1000; // Show warning at 5 minutes remaining
 
 export function useInactivityLogout() {
   const router = useRouter();
@@ -30,7 +30,7 @@ export function useInactivityLogout() {
 
       // Set new timeout
       timeoutRef.current = setTimeout(async () => {
-        console.log("[Inactivity] User inactive for 5 minutes, logging out...");
+        console.log("[Inactivity] User inactive for 15 minutes, logging out...");
 
         try {
           // Clear localStorage cache

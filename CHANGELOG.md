@@ -2,6 +2,35 @@
 
 All notable changes to Gitam-Repo are documented in this file.
 
+## [1.5.0] - 2026-03-06
+
+### Added
+- 🛡️ **Protection List System**: New feature to protect specific student registrations from view
+  - Admin can add registrations to a protection list from new admin panel
+  - Non-owner users see custom protection message instead of student data
+  - Owners can always view protected registrations without restriction
+  - New `/admin/protection-list` page for management
+  - New database table `protection_list` with registration protection records
+  - API endpoints: `GET/POST /api/admin/protection-list`, `DELETE /api/admin/protection-list/{id}`
+  - Integration with student profile search - checks protection before returning data
+  - Search component handles 403 Protection error and displays custom message
+  - New Shield icon in admin sidebar navigation
+
+### Fixed
+- 🐛 **Protection List API**: Enhanced error handling with detailed logging for session/authentication issues
+- 🐛 **Protection List Frontend**: Improved error messages showing specific status codes and error reasons
+
+### Removed
+- 🗑️ **Hardcoded Protection Check**: Removed hardcoded registration number block from login-form.tsx
+  - Previously blocked `2023001127` with message "U CAN'T SEE THE LEGENDS INFO"
+  - Replaced with dynamic database-driven Protection List system
+
+### Changed
+- 📝 **Student Profile API**: Now checks `protection_list` table before returning profile data
+- 🔐 **Access Control**: Protection now checked on all registration searches, not just login
+
+---
+
 ## [1.4.0] - 2026-03-05
 
 ### Added

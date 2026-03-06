@@ -43,7 +43,7 @@ export default function DashboardPage() {
     else if (hour < 17) setGreeting("Good afternoon");
     else setGreeting("Good evening");
 
-    // Check rate limit first
+    // Check rate limit
     const userEmail = localStorage.getItem("userEmail");
     if (userEmail) {
       fetch("/api/student/rate-limit", {

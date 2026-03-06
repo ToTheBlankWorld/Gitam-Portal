@@ -14,6 +14,7 @@ import {
   History,
   AlertTriangle,
   Zap,
+  Shield,
 } from "lucide-react";
 import { GitamRepoLogo } from "@/components/brand/chitti-logo";
 import { cn } from "@/lib/utils";
@@ -28,6 +29,11 @@ const navItems = [
     title: "Users",
     href: "/admin/users",
     icon: Users,
+  },
+  {
+    title: "Protection List",
+    href: "/admin/protection-list",
+    icon: Shield,
   },
   {
     title: "Rate Limit Control",

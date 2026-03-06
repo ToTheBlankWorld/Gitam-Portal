@@ -152,6 +152,22 @@ export function StudentProfileSearch() {
           }
           return;
         }
+        
+        // Handle protected registration
+        if (response.status === 403) {
+          const errorData = await response.json();
+          if (errorData.error === "PROTECTED_REGISTRATION") {
+            setResult(null);
+            setSearched(true);
+            toast({
+              title: "⛔ Access Denied",
+              description: errorData.message || "This registration is protected",
+              variant: "destructive",
+            });
+            return;
+          }
+        }
+        
         throw new Error("Student not found");
       }
 

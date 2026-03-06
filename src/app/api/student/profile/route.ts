@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { GAPIProfileData, getStudentPhotoUrl, gapiAuthenticatedRequest } from "@/lib/gitam/gapi";
 import { getSession, getCredentials } from "@/lib/session";
 import { logSearchHistoryServer } from "@/lib/search-history-server";
+import { createInsForgeServiceClient } from "@/lib/insforge/server";
+import { getUserRole } from "@/lib/roles";
 
 export async function GET(request: NextRequest) {
   try {
@@ -17,6 +19,50 @@ export async function GET(request: NextRequest) {
     const searchRegdno = request.nextUrl.searchParams.get("regdno");
     const targetRegdno = searchRegdno || session.studentId || session.userId;
     const userEmail = (session.email || session.userEmail || "").toLowerCase();
+
+    // Check if any registration (including own) is protected
+    if (searchRegdno) {
+      try {
+        console.log(`[DEBUG v1] Starting protection check for regdno: ${searchRegdno}`);
+        const insforge = createInsForgeServiceClient();
+        console.log(`[DEBUG v1] InsForge client created`);
+        
+        const { data: protectionData, error: protectionError } = await insforge.database
+          .from("protection_list")
+          .select("id, protection_message")
+          .eq("registration_number", searchRegdno)
+          .single();
+
+        console.log(`[DEBUG v1] Protection query result - data: ${JSON.stringify(protectionData)}, error: ${JSON.stringify(protectionError)}`);
+
+        if (protectionData) {
+          console.log(`[DEBUG v1] Protection data found! ID: ${protectionData.id}, Message: ${protectionData.protection_message}`);
+          // Registration is protected, check if user is owner
+          const userRole = await getUserRole(userEmail);
+          console.log(`[DEBUG v1] User email: ${userEmail}, Role: ${userRole}`);
+          
+          if (userRole !== "owner") {
+            // User is not owner, return protection message
+            console.log(`[Profile API v1] 🚫 BLOCKING access to protected registration ${searchRegdno} by ${userEmail} (role: ${userRole})`);
+            return NextResponse.json({
+              success: false,
+              error: "PROTECTED_REGISTRATION",
+              message: protectionData.protection_message,
+              code: 403
+            }, { status: 403 });
+          }
+          // Owner can access - continue with normal flow
+          console.log(`[Profile API v1] ✅ Owner ${userEmail} accessing protected registration ${searchRegdno}`);
+        } else {
+          console.log(`[DEBUG v1] No protection data found for ${searchRegdno} (protectionError: ${protectionError})`);
+        }
+      } catch (err) {
+        console.error("[Profile API v1] 🔥 Error checking protection list:", JSON.stringify(err));
+        // Continue with normal flow if check fails
+      }
+    } else {
+      console.log(`[DEBUG v1] searchRegdno is empty, skipping protection check for query param`);
+    }
 
     // If searching for another student, log the search
     if (searchRegdno && userEmail && userEmail.includes("@")) {

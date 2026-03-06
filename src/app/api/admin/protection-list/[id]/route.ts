@@ -1,0 +1,157 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSession } from "@/lib/session";
+import { getUserRole } from "@/lib/roles";
+import { createInsForgeServiceClient } from "@/lib/insforge/server";
+
+/**
+ * PATCH /api/admin/protection-list/[id]
+ * Update a protection entry (message and/or registration_number)
+ */
+export async function PATCH(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+
+    const userEmail = (session.email || session.userEmail || "").toLowerCase();
+    const userRole = await getUserRole(userEmail);
+
+    if (userRole !== "owner") {
+      return NextResponse.json(
+        { error: "Only owners can manage protection list" },
+        { status: 403 }
+      );
+    }
+
+    // Handle params properly for dynamic routes
+    const { id } = await Promise.resolve(params);
+
+    if (!id || id.trim() === "") {
+      console.error("[Protection List API] PATCH: Missing or empty ID");
+      return NextResponse.json(
+        { error: "Missing protection ID" },
+        { status: 400 }
+      );
+    }
+
+    const body = await request.json();
+    const { protection_message, registration_number } = body;
+
+    // At least one field should be updated
+    if (
+      (!protection_message || !protection_message.trim()) &&
+      (!registration_number || !registration_number.trim())
+    ) {
+      return NextResponse.json(
+        { error: "At least one field (message or registration_number) is required" },
+        { status: 400 }
+      );
+    }
+
+    const insforge = createInsForgeServiceClient();
+
+    // Build update object with only provided fields
+    const updateData: any = {};
+    if (protection_message && protection_message.trim()) {
+      updateData.protection_message = protection_message;
+    }
+    if (registration_number && registration_number.trim()) {
+      updateData.registration_number = registration_number;
+    }
+
+    console.log(`[Protection List API] PATCH ${id}:`, updateData);
+
+    // Update protection entry
+    const { error } = await insforge.database
+      .from("protection_list")
+      .update(updateData)
+      .eq("id", id);
+
+    if (error) {
+      console.error("[Protection List API] PATCH database error:", error);
+      throw error;
+    }
+
+    console.log(`[Protection List API] Successfully updated protection ${id}`);
+
+    return NextResponse.json(
+      { message: "Protection updated successfully", success: true },
+      { status: 200 }
+    );
+  } catch (error: any) {
+    console.error("[Protection List API] PATCH error:", error);
+    return NextResponse.json(
+      { error: error.message || "Failed to update protection", code: error.code },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * DELETE /api/admin/protection-list/[id]
+ * Remove a registration from the protection list
+ */
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getSession();
+    if (!session) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+
+    const userEmail = (session.email || session.userEmail || "").toLowerCase();
+    const userRole = await getUserRole(userEmail);
+
+    if (userRole !== "owner") {
+      return NextResponse.json(
+        { error: "Only owners can manage protection list" },
+        { status: 403 }
+      );
+    }
+
+    // Handle params properly for dynamic routes (Next.js 16+)
+    const { id } = await Promise.resolve(params);
+
+    if (!id || id.trim() === "") {
+      console.error("[Protection List API] DELETE: Missing or empty ID");
+      return NextResponse.json(
+        { error: "Missing protection ID" },
+        { status: 400 }
+      );
+    }
+
+    console.log(`[Protection List API] Deleting protection ${id}`);
+
+    const insforge = createInsForgeServiceClient();
+
+    // Delete from protection list
+    const { error } = await insforge.database
+      .from("protection_list")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      console.error(`[Protection List API] DELETE error for ${id}:`, error);
+      throw error;
+    }
+
+    console.log(`[Protection List API] Successfully deleted protection ${id}`);
+
+    return NextResponse.json(
+      { message: "Protection removed successfully", success: true },
+      { status: 200 }
+    );
+  } catch (error: any) {
+    console.error("[Protection List API] DELETE error:", error);
+    return NextResponse.json(
+      { error: error.message || "Failed to remove protection", code: error.code },
+      { status: 500 }
+    );
+  }
+}

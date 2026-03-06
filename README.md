@@ -8,6 +8,7 @@
 - [Tech Stack](#tech-stack)
 - [Key Features](#key-features)
 - [Rate Limiting](#rate-limiting)
+- [Protection List](#protection-list)
 - [Project Structure](#project-structure)
 - [Quick Start](#quick-start)
 - [Installation Guide](#installation-guide)
@@ -147,7 +148,15 @@
    - **Clear All Logs**: Wipe all search history in one click (owner/admin only)
    - 3-day rolling retention with auto-cleanup
 
-### 11. **Progressive Web App (PWA)**
+### 11. **Registration Protection List**
+   - 🛡️ **Protect Registrations**: Owners can protect specific student registrations from being viewed
+   - 🔐 **Custom Messages**: Set custom messages shown to non-owners when they try to access protected data
+   - 👑 **Owner Bypass**: Owners can always view protected registrations without restriction
+   - 📋 **Admin Panel**: Manage protection list from `/admin/protection-list`
+   - 🔍 **Search Protection**: Automatic protection checks on all registration number searches
+   - 🎯 **Dynamic Management**: Add/remove protections instantly without code changes
+
+### 12. **Progressive Web App (PWA)**
    - Offline support
    - Service workers
    - App-like experience on mobile
@@ -245,7 +254,69 @@ See [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md) for:
 
 ---
 
-## 📁 Project Structure
+## �️ Protection List
+
+### Overview
+The Protection List system allows owners to protect specific student registrations from being viewed by non-owner users. When a registration is protected, non-owners will see a custom protection message instead of the student's data.
+
+### Features
+- **Owner-Only Management**: Only owners can manage the protection list
+- **Custom Messages**: Set a custom message displayed when non-owners search a protected registration
+- **Owner Bypass**: Owners can always view protected registrations without restriction
+- **Easy Management**: Add/remove protections from admin panel (`/admin/protection-list`)
+- **Search Integration**: Protection checks happen automatically on all profile searches
+
+### Admin Panel
+Access from: **Admin Dashboard → Sidebar → "Protection List"**
+
+**Key Actions:**
+- ➕ **Add Protection**: Enter registration number and custom message
+- ❌ **Remove Protection**: Click trash icon to instantly remove
+- 🔍 **Search**: Filter protected registrations in real-time
+- 📊 **View Count**: See total number of protected registrations
+
+### Use Cases
+
+| Scenario | Usage |
+|----------|-------|
+| VIP/Important Students | Protect high-profile registrations |
+| Privacy Protection | Mark registrations as private |
+| Test Data | Hide legacy or test records |
+| Special Circumstances | Require special permission to view |
+
+### API Endpoints
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/api/admin/protection-list` | GET | Fetch all protected registrations |
+| `/api/admin/protection-list` | POST | Add registration to protection list |
+| `/api/admin/protection-list/{id}` | DELETE | Remove registration from protection list |
+
+**Requires**: Owner role
+
+### Database Table
+
+```sql
+CREATE TABLE protection_list (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    registration_number VARCHAR(20) UNIQUE NOT NULL,
+    protection_message TEXT NOT NULL,
+    protected_by UUID REFERENCES users(id),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+```
+
+### For More Details
+See [PROTECTION_LIST_DOCUMENTATION.md](PROTECTION_LIST_DOCUMENTATION.md) for:
+- Complete API documentation with examples
+- Integration points and implementation details
+- Troubleshooting and common use cases
+- Database schema and indexing information
+
+---
+
+## �📁 Project Structure
 
 ```
 .

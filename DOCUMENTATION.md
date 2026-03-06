@@ -34,6 +34,13 @@ Depending on what you want to do, start here:
 - Clear All Logs feature
 - Database schema
 
+### 🛡️ **I want to protect student registrations**
+→ Read [PROTECTION_LIST_DOCUMENTATION.md](PROTECTION_LIST_DOCUMENTATION.md)
+- How the protection list works
+- Admin panel interface
+- API endpoints
+- Custom protection messages
+
 ---
 
 ## 📋 Documentation Overview
@@ -44,6 +51,7 @@ Depending on what you want to do, start here:
 | [INSTALLATION.md](INSTALLATION.md) | Step-by-step setup guide | Getting started |
 | [RATE_LIMITING_DOCUMENTATION.md](RATE_LIMITING_DOCUMENTATION.md) | Rate limiting system guide | Search quota management |
 | [SEARCH_HISTORY_DOCUMENTATION.md](SEARCH_HISTORY_DOCUMENTATION.md) | Search history system | Admin log management |
+| [PROTECTION_LIST_DOCUMENTATION.md](PROTECTION_LIST_DOCUMENTATION.md) | Protection list system | Protecting registrations |
 | [OWNER_AUTHENTICATION.md](OWNER_AUTHENTICATION.md) | Owner auth flow | Owner/admin setup |
 | [CHANGELOG.md](CHANGELOG.md) | Version history | Tracking changes |
 
@@ -112,6 +120,11 @@ Depending on what you want to do, start here:
 - [RATE_LIMIT_DOCUMENTATION.md](RATE_LIMIT_DOCUMENTATION.md) - Complete rate limiting guide
 - [README.md](README.md#rate-limiting) - Rate limiting overview
 - [SUPABASE_SETUP.md](SUPABASE_SETUP.md#rate-limiting-setup) - Database setup for rate limits
+
+### Protection & Privacy
+- [PROTECTION_LIST_DOCUMENTATION.md](PROTECTION_LIST_DOCUMENTATION.md) - Registration protection guide
+- [README.md](README.md#protection-list) - Protection list overview
+- [INSTALLATION.md](INSTALLATION.md#protection-list) - Setup instructions
 
 ### Development
 - [README.md](README.md#project-structure) - Project structure

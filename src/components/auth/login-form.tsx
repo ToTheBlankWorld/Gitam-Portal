@@ -256,18 +256,6 @@ export function LoginForm() {
     setLoginStatus("idle");
 
     try {
-      // SPECIAL CHECK: Block the legendary registration number
-      if(["2023001127"].includes(data.regdno)){
-        toast({
-          title: "⚠️ Access Denied",
-          description: "U CAN'T SEE THE LEGENDS INFO",
-          variant: "destructive",
-        });
-        setLoginStatus("error");
-        setIsLoading(false);
-        return;
-      }
-
       console.log("[LoginForm] Submitting registration number:", data.regdno);
       
       const insforge = createInsForgeClient();
@@ -280,6 +268,54 @@ export function LoginForm() {
       }
 
       console.log("[LoginForm] Session user:", session.user.email);
+
+      // CHECK IF USER IS OWNER first
+      let userRole = "user";
+      try {
+        const { data: userData } = await insforge.database
+          .from("users")
+          .select("role")
+          .eq("email", session.user.email)
+          .single();
+        
+        if (userData?.role) {
+          userRole = userData.role;
+          console.log("[LoginForm] User role:", userRole);
+        }
+      } catch (err) {
+        console.error("[LoginForm] Error checking user role:", err);
+      }
+
+      // CHECK IF REGISTRATION IS PROTECTED (but allow if owner)
+      console.log("[LoginForm] Checking if registration is protected...");
+      try {
+        const { data: protectionData, error: protectionError } = await insforge.database
+          .from("protection_list")
+          .select("protection_message")
+          .eq("registration_number", data.regdno)
+          .single();
+
+        if (protectionData && !protectionError) {
+          // Registration is protected
+          console.log("[LoginForm] Registration is protected!");
+          
+          // If user is owner, allow access (no restrictions for owner)
+          if (userRole === "owner") {
+            console.log("[LoginForm] Owner detected - bypassing protection check");
+            // Continue with normal login flow
+          } else {
+            // Not owner, redirect to protected page with message
+            console.log("[LoginForm] Non-owner trying to access protected registration. Redirecting...");
+            const encodedMessage = encodeURIComponent(protectionData.protection_message);
+            setShouldRender(false);
+            router.push(`/protected-registration?message=${encodedMessage}`);
+            return; // Don't proceed with login
+          }
+        }
+      } catch (err) {
+        console.error("[LoginForm] Error checking protection list:", err);
+        // Continue if protection check fails
+      }
 
       // Store registration number in database (InsForge doesn't have updateUser metadata)
       // This will be stored via the API callback instead
