@@ -162,10 +162,15 @@ export default function AdminSearchLogsByUserPage() {
     }
   };
 
-  const filteredUsers = users.filter((user) =>
-    user.user_email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    user.full_name?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredUsers = users.filter((user) => {
+    const emailMatch = user.user_email.toLowerCase().includes(searchQuery.toLowerCase());
+    const nameMatch = user.full_name?.toLowerCase().includes(searchQuery.toLowerCase());
+    const regNoMatch = user.searches.some(search =>
+      search.searched_reg_no.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+    
+    return emailMatch || nameMatch || regNoMatch;
+  });
 
   const exportCSV = () => {
     const rows = [["Email", "Full Name", "Registration No Searched", "Search Date"]];
@@ -344,7 +349,7 @@ export default function AdminSearchLogsByUserPage() {
         className="flex gap-3 flex-col sm:flex-row"
       >
         <Input
-          placeholder="Search by email or name..."
+          placeholder="Search by email, name, or reg no..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="flex-1 bg-white/10"
