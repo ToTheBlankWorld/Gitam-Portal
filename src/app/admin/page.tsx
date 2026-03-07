@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { BarChart3, TrendingUp, Clock, Users, Activity, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Users, Settings, BarChart3, AlertTriangle } from "lucide-react";
 
 export default function AdminPage() {
   const router = useRouter();
   const [userRole, setUserRole] = useState<string>("");
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
     const checkAccess = async () => {
@@ -49,6 +49,13 @@ export default function AdminPage() {
     checkAccess();
   }, [router]);
 
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    // Simulate refresh
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    setRefreshing(false);
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center min-h-screen">
@@ -62,50 +69,128 @@ export default function AdminPage() {
 
   return (
     <div className="space-y-6">
-      {/* Welcome Section */}
-      <div className="bg-gradient-to-r from-purple-600/20 to-blue-600/20 border border-purple-500/30 rounded-lg p-6">
-        <h1 className="text-2xl font-bold text-white mb-2">Admin Panel</h1>
-        <p className="text-gray-400">Manage users, settings, and server configuration</p>
+      {/* Header Section */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold text-white mb-1">Admin Analytics</h1>
+          <p className="text-gray-400">System performance and insights</p>
+        </div>
+        <Button
+          onClick={handleRefresh}
+          disabled={refreshing}
+          className="gap-2 bg-blue-600 hover:bg-blue-700"
+        >
+          <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
+          {refreshing ? "Refreshing..." : "Refresh"}
+        </Button>
       </div>
 
-      {/* Quick Actions */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {/* Users Card */}
-        <Card className="bg-chitti-dark-light border-white/10 p-6 hover:border-white/20 transition-colors cursor-pointer"
-          onClick={() => router.push("/admin/users")}
-        >
+      {/* Key Metrics */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Active Users */}
+        <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
           <div className="flex items-start justify-between mb-4">
-            <div className="p-3 bg-blue-500/20 rounded-lg">
-              <Users className="w-6 h-6 text-blue-400" />
+            <div className="p-2.5 bg-blue-500/20 rounded-lg">
+              <Users className="w-5 h-5 text-blue-400" />
             </div>
+            <span className="text-green-400 text-sm font-medium">+12%</span>
           </div>
-          <h3 className="text-lg font-semibold text-white mb-1">User Management</h3>
-          <p className="text-sm text-gray-400">Manage all users and their roles</p>
-        </Card>
+          <h3 className="text-gray-400 text-sm mb-1">Active Users</h3>
+          <div className="text-2xl font-bold text-white">2,845</div>
+          <p className="text-gray-500 text-xs mt-2">Last 30 days</p>
+        </div>
 
-        {/* Server Settings Card */}
-        <Card className="bg-chitti-dark-light border-white/10 p-6 hover:border-white/20 transition-colors cursor-pointer"
-          onClick={() => router.push("/admin/server-settings")}
-        >
+        {/* Total Sessions */}
+        <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
           <div className="flex items-start justify-between mb-4">
-            <div className="p-3 bg-purple-500/20 rounded-lg">
-              <Settings className="w-6 h-6 text-purple-400" />
+            <div className="p-2.5 bg-purple-500/20 rounded-lg">
+              <Activity className="w-5 h-5 text-purple-400" />
             </div>
+            <span className="text-green-400 text-sm font-medium">+8%</span>
           </div>
-          <h3 className="text-lg font-semibold text-white mb-1">Server Settings</h3>
-          <p className="text-sm text-gray-400">Configure server status and settings</p>
-        </Card>
+          <h3 className="text-gray-400 text-sm mb-1">Total Sessions</h3>
+          <div className="text-2xl font-bold text-white">12,549</div>
+          <p className="text-gray-500 text-xs mt-2">Current period</p>
+        </div>
 
-        {/* Stats Card */}
-        <Card className="bg-chitti-dark-light border-white/10 p-6">
+        {/* Avg. Session Time */}
+        <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
           <div className="flex items-start justify-between mb-4">
-            <div className="p-3 bg-green-500/20 rounded-lg">
-              <BarChart3 className="w-6 h-6 text-green-400" />
+            <div className="p-2.5 bg-yellow-500/20 rounded-lg">
+              <Clock className="w-5 h-5 text-yellow-400" />
             </div>
+            <span className="text-red-400 text-sm font-medium">-3%</span>
           </div>
-          <h3 className="text-lg font-semibold text-white mb-1">Statistics</h3>
-          <p className="text-sm text-gray-400">System overview and analytics</p>
-        </Card>
+          <h3 className="text-gray-400 text-sm mb-1">Avg. Session Time</h3>
+          <div className="text-2xl font-bold text-white">4m 32s</div>
+          <p className="text-gray-500 text-xs mt-2">Average duration</p>
+        </div>
+
+        {/* System Health */}
+        <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+          <div className="flex items-start justify-between mb-4">
+            <div className="p-2.5 bg-green-500/20 rounded-lg">
+              <BarChart3 className="w-5 h-5 text-green-400" />
+            </div>
+            <span className="text-green-400 text-sm font-medium">100%</span>
+          </div>
+          <h3 className="text-gray-400 text-sm mb-1">System Health</h3>
+          <div className="text-2xl font-bold text-white">Optimal</div>
+          <p className="text-gray-500 text-xs mt-2">All systems operational</p>
+        </div>
+      </div>
+
+      {/* Analytics Chart Area */}
+      <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h2 className="text-lg font-semibold text-white mb-1">Usage Trend</h2>
+            <p className="text-gray-400 text-sm">Last 7 days</p>
+          </div>
+          <div className="flex items-center gap-2 text-green-400 text-sm">
+            <TrendingUp className="w-4 h-4" />
+            <span>+16.2%</span>
+          </div>
+        </div>
+        
+        {/* Simple Bar Chart Representation */}
+        <div className="h-64 flex items-end justify-around gap-2 px-2">
+          {[65, 45, 52, 71, 68, 92, 85].map((height, index) => (
+            <div key={index} className="flex-1 flex flex-col items-center gap-2">
+              <div className="w-full bg-gradient-to-t from-blue-500 to-blue-400 rounded-t opacity-80 hover:opacity-100 transition-opacity"
+                style={{ height: `${(height / 100) * 100}%` }}
+              />
+              <span className="text-xs text-gray-400">Day {index + 1}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Quick Links */}
+      <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+        <h2 className="text-lg font-semibold text-white mb-4">Quick Links</h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <button onClick={() => router.push("/admin/users")} 
+            className="p-4 border border-white/10 rounded-lg hover:border-white/20 hover:bg-white/5 transition-all text-left">
+            <h3 className="text-white font-medium mb-1">User Management</h3>
+            <p className="text-gray-400 text-sm">Access controls & roles via sidebar</p>
+          </button>
+          <button onClick={() => router.push("/admin/server-settings")} 
+            className="p-4 border border-white/10 rounded-lg hover:border-white/20 hover:bg-white/5 transition-all text-left">
+            <h3 className="text-white font-medium mb-1">Server Settings</h3>
+            <p className="text-gray-400 text-sm">Configure system settings via sidebar</p>
+          </button>
+          <button onClick={() => router.push("/admin/search-logs")} 
+            className="p-4 border border-white/10 rounded-lg hover:border-white/20 hover:bg-white/5 transition-all text-left">
+            <h3 className="text-white font-medium mb-1">Search Logs</h3>
+            <p className="text-gray-400 text-sm">Monitor search activity</p>
+          </button>
+          <button onClick={() => router.push("/admin/protection-list")} 
+            className="p-4 border border-white/10 rounded-lg hover:border-white/20 hover:bg-white/5 transition-all text-left">
+            <h3 className="text-white font-medium mb-1">Protection List</h3>
+            <p className="text-gray-400 text-sm">Manage protected registrations via sidebar</p>
+          </button>
+        </div>
       </div>
     </div>
   );

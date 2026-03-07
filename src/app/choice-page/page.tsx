@@ -20,25 +20,41 @@ export default function OwnerChoicePage() {
         const email = localStorage.getItem("userEmail") || "";
         const fullName = localStorage.getItem("userFullName") || "Student";
         
-        setUserEmail(email);
+        // On iOS, email might take time to sync from localStorage
+        // Retry up to 5 times if email is empty
+        let retriedEmail = email;
+        let attempts = 0;
+        
+        while (!retriedEmail && attempts < 5) {
+          await new Promise(resolve => setTimeout(resolve, 200));
+          retriedEmail = localStorage.getItem("userEmail") || "";
+          attempts++;
+          console.log(`[ChoicePage] Email retry attempt ${attempts}:`, retriedEmail);
+        }
+
+        if (!retriedEmail) {
+          console.log("[ChoicePage] No email found after retries, redirecting to login");
+          router.push("/");
+          return;
+        }
+
+        setUserEmail(retriedEmail);
         setUserFullName(fullName);
 
-        if (email) {
-          const res = await fetch("/api/auth/check-user", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ email }),
-          });
-          const data = await res.json();
-          const role = data.role || "user";
-          setUserRole(role);
-          
-          // Update localStorage with fetched data
-          localStorage.setItem("userRole", role);
-          if (data.fullName) {
-            localStorage.setItem("userFullName", data.fullName);
-            setUserFullName(data.fullName);
-          }
+        const res = await fetch("/api/auth/check-user", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: retriedEmail }),
+        });
+        const data = await res.json();
+        const role = data.role || "user";
+        setUserRole(role);
+        
+        // Update localStorage with fetched data
+        localStorage.setItem("userRole", role);
+        if (data.fullName) {
+          localStorage.setItem("userFullName", data.fullName);
+          setUserFullName(data.fullName);
         }
       } catch (error) {
         console.error("Error fetching user data:", error);
@@ -49,7 +65,7 @@ export default function OwnerChoicePage() {
     };
 
     fetchUserData();
-  }, []);
+  }, [router]);
 
   const handleAdminPanel = () => {
     router.push("/admin");

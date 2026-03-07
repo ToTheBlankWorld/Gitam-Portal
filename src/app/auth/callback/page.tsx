@@ -21,15 +21,27 @@ function AuthCallbackContent() {
         // InsForge automatically handles the OAuth exchange in the JS client
         // The session should be set in localStorage/cookies automatically
         
-        // Wait a moment for the session to be established
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        // Get the session
-        const { data, error } = await insforge.auth.getCurrentSession();
-        const session = data?.session;
+        // On iOS Safari, wait longer for session to be established (up to 3 seconds with retries)
+        let sessionAttempts = 0;
+        let session = null;
+        const maxAttempts = 6;
         
-        console.log("[AuthCallback] Session retrieved:", session?.user?.email);
-        if (error) console.log("[AuthCallback] Session error:", error);
+        while (sessionAttempts < maxAttempts && !session) {
+          // Wait before checking
+          await new Promise(resolve => setTimeout(resolve, 500));
+          sessionAttempts++;
+          
+          // Get the session
+          const { data, error } = await insforge.auth.getCurrentSession();
+          session = data?.session;
+          
+          console.log(`[AuthCallback] Session check attempt ${sessionAttempts}/${maxAttempts}:`, session?.user?.email);
+          if (error) console.log(`[AuthCallback] Session error attempt ${sessionAttempts}:`, error);
+          
+          if (session?.user?.email) {
+            break;
+          }
+        }
 
         if (session?.user?.email) {
           const email = session.user.email;
@@ -44,14 +56,18 @@ function AuthCallbackContent() {
           localStorage.setItem("userPhoto", photoUrl);
           localStorage.setItem("userRole", "user"); // Default role, will be fetched from DB on choice-page
 
+          // Force a small delay to ensure localStorage is synced
+          await new Promise(resolve => setTimeout(resolve, 200));
+
           console.log("[AuthCallback] Saved to localStorage, redirecting to choice page...");
           router.push("/choice-page");
         } else {
-          console.log("[AuthCallback] No session found, redirecting to choice page");
+          console.log("[AuthCallback] No session found after retries, redirecting to choice page");
           router.push("/choice-page");
         }
       } catch (error) {
         console.error("[AuthCallback] Error:", error);
+        // Still redirect to choice-page, which will handle missing session
         router.push("/choice-page");
       }
     };

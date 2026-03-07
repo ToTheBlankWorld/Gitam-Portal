@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
+import { getProfile } from "@/lib/gitam/mobile-api";
 
 const INSFORGE_URL = process.env.NEXT_PUBLIC_INSFORGE_URL;
 const INSFORGE_ANON_KEY = process.env.NEXT_PUBLIC_INSFORGE_ANON_KEY;
@@ -24,6 +25,19 @@ export async function GET(request: NextRequest) {
     }
 
     console.log(`[Results API] Calling swift-handler edge function for ${userId}`);
+
+    // Fetch student profile to get the actual current semester
+    let actualCurrentSemester: number | null = null;
+    try {
+      const profile = await getProfile(userId);
+      if (profile?.curr_sem) {
+        actualCurrentSemester = parseInt(profile.curr_sem, 10);
+        console.log(`[Results API] Got actual current semester from profile: ${actualCurrentSemester}`);
+      }
+    } catch (error) {
+      console.error(`[Results API] Error fetching profile for semester info:`, error);
+      // Continue without profile data
+    }
 
     // Extract project ID from InsForge URL (e.g., y3hgvyb8 from https://y3hgvyb8.ap-southeast.insforge.app)
     const projectId = INSFORGE_URL?.match(/^https:\/\/([a-z0-9]+)/)?.[1];
@@ -52,6 +66,13 @@ export async function GET(request: NextRequest) {
 
     const data = await response.json();
     console.log(`[Results API] Successfully fetched results for ${userId}`);
+    
+    // Override currentSemester with the actual value from profile if available
+    if (actualCurrentSemester && data.success) {
+      console.log(`[Results API] Overriding currentSemester from ${data.currentSemester} to ${actualCurrentSemester}`);
+      data.currentSemester = actualCurrentSemester;
+    }
+    
     return NextResponse.json(data);
   } catch (error) {
     console.error("[Results API] Edge function error:", error);
