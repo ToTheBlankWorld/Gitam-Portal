@@ -83,6 +83,7 @@ export async function GET(request: NextRequest) {
         const sem6Items = sem6Data.filter((item: any) => parseInt(item.semester || "0") >= 6);
         if (sem6Items.length > 0) {
           console.log(`[Results API] Found ${sem6Items.length} semester 6+ items from direct GITAM fetch`);
+          console.log(`[Results API] Sample sem6 item:`, JSON.stringify(sem6Items[0], null, 2));
 
           // Parse and add to sem5Plus if not already there
           if (!Array.isArray(data.sem5Plus)) data.sem5Plus = [];
@@ -94,17 +95,32 @@ export async function GET(request: NextRequest) {
             if (sem < 6) continue; // Only semester 6+
 
             if (!semesterMap.has(sem)) {
-              semesterMap.set(sem, { subjects: new Map(), sgpa: item.sgpa, cgpa: item.cgpa, credits: item.sem_credits });
+              semesterMap.set(sem, {
+                subjects: new Map(),
+                sgpa: item.sgpa || "",
+                cgpa: item.cgpa || "",
+                credits: item.sem_credits || "",
+                items: []
+              });
             }
 
             const semData = semesterMap.get(sem);
+            semData.items.push(item);
             const code = item.subjectcode;
+
             if (!semData.subjects.has(code)) {
               semData.subjects.set(code, {
                 subject: item.subjectname,
                 code: code,
                 grade: item.grade || "",
                 credits: item.subject_credits || "",
+                marks: item.marks || "",
+                internalGrade: item.internal_grade || item.InternalGrade || "",
+                internalMarks: item.internal_marks || item.internalMarks || "",
+                s1Marks: item.s1Marks || item.marks || "",
+                s1Grade: item.s1Grade || item.grade || "",
+                s2Marks: item.s2Marks || "",
+                s2Grade: item.s2Grade || "",
               });
             }
           }
@@ -113,22 +129,32 @@ export async function GET(request: NextRequest) {
           for (const [semester, semData] of semesterMap.entries()) {
             const exists = data.sem5Plus.some((s: any) => s.semester === semester);
             if (!exists && semData.subjects.size > 0) {
+              const externalMarks = Array.from(semData.subjects.values()).map((s: any) => ({
+                subject: s.subject,
+                code: s.code,
+                credits: s.credits,
+                type: "",
+                category: "",
+                marks: s.marks || s.s2Marks || s.s1Marks || "",
+                grade: s.grade || s.s2Grade || s.s1Grade || "",
+                s1Marks: s.s1Marks || "",
+                s1Grade: s.s1Grade || "",
+                s2Marks: s.s2Marks || "",
+                s2Grade: s.s2Grade || "",
+              }));
+
+              const internalMarks = Array.from(semData.subjects.values()).map((s: any) => ({
+                subject: s.subject,
+                code: s.code,
+                credits: s.credits,
+                internalMarks: s.internalMarks || "",
+                internalGrade: s.internalGrade || "",
+              }));
+
               data.sem5Plus.push({
                 semester,
-                internal: [],
-                external: Array.from(semData.subjects.values()).map((s: any) => ({
-                  subject: s.subject,
-                  code: s.code,
-                  credits: s.credits,
-                  type: "",
-                  category: "",
-                  marks: "",
-                  grade: "",
-                  s1Marks: "",
-                  s1Grade: "",
-                  s2Marks: "",
-                  s2Grade: "",
-                })),
+                internal: internalMarks,
+                external: externalMarks,
                 performance: {
                   semester: semester.toString(),
                   sgpa: semData.sgpa || "",
@@ -136,7 +162,7 @@ export async function GET(request: NextRequest) {
                   credits: semData.credits || "",
                 },
               });
-              console.log(`[Results API] Added semester ${semester} to response`);
+              console.log(`[Results API] Added semester ${semester} to response with ${semData.subjects.size} subjects`);
             }
           }
         }
