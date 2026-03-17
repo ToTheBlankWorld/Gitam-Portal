@@ -116,11 +116,12 @@ export async function GET(request: NextRequest) {
                 credits: item.subject_credits || "",
                 marks: item.marks || "",
                 internalGrade: item.internal_grade || item.InternalGrade || "",
-                internalMarks: item.internal_marks || item.internalMarks || "",
-                s1Marks: item.s1Marks || item.marks || "",
+                internalMarks: item.marks || "", // Use marks for internal
+                s1Marks: item.marks || "", // Use marks for S1
                 s1Grade: item.s1Grade || item.grade || "",
-                s2Marks: item.s2Marks || "",
-                s2Grade: item.s2Grade || "",
+                s2Marks: item.marks || "", // Use marks for S2
+                s2Grade: item.s2Grade || item.grade || "",
+                assestype: item.assestype || item.assesmenttype || "",
               });
             }
           }
@@ -133,22 +134,22 @@ export async function GET(request: NextRequest) {
                 subject: s.subject,
                 code: s.code,
                 credits: s.credits,
-                type: "",
+                type: s.assestype || "",
                 category: "",
-                marks: s.marks || s.s2Marks || s.s1Marks || "",
+                marks: s.marks || "",
                 grade: s.grade || s.s2Grade || s.s1Grade || "",
-                s1Marks: s.s1Marks || "",
-                s1Grade: s.s1Grade || "",
-                s2Marks: s.s2Marks || "",
-                s2Grade: s.s2Grade || "",
+                s1Marks: s.assestype === "S1" || s.assestype === "1" ? (s.marks || "") : "",
+                s1Grade: s.assestype === "S1" || s.assestype === "1" ? (s.s1Grade || s.grade || "") : "",
+                s2Marks: s.assestype === "S2" || s.assestype === "2" ? (s.marks || "") : "",
+                s2Grade: s.assestype === "S2" || s.assestype === "2" ? (s.s2Grade || s.grade || "") : "",
               }));
 
               const internalMarks = Array.from(semData.subjects.values()).map((s: any) => ({
                 subject: s.subject,
                 code: s.code,
                 credits: s.credits,
-                internalMarks: s.internalMarks || "",
-                internalGrade: s.internalGrade || "",
+                internalMarks: s.internalMarks || s.marks || "",
+                internalGrade: s.internalGrade || s.grade || "",
               }));
 
               data.sem5Plus.push({
