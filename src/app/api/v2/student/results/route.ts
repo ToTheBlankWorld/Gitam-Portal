@@ -136,7 +136,7 @@ export async function GET(request: NextRequest) {
                 credits: item.subject_credits || "",
                 marks: item.marks || "",
                 internalGrade: item.internal_grade || item.InternalGrade || "",
-                internalMarks: item.marks || "", // Use marks for internal
+                internalMarks: item.internal_marks || "",
                 s1Marks: item.assestype === "S1" || item.assesmenttype === "S1" ? (item.marks || "") : "",
                 s1Grade: item.assestype === "S1" || item.assesmenttype === "S1" ? (item.grade || "") : "",
                 s2Marks: item.assestype === "S2" || item.assesmenttype === "S2" ? (item.marks || "") : "",
@@ -169,7 +169,7 @@ export async function GET(request: NextRequest) {
                 code: s.code,
                 credits: s.credits,
                 internalMarks: s.internalMarks || "",
-                internalGrade: s.internalGrade || s.grade || "",
+                internalGrade: s.internalGrade || "",
               }));
 
               data.sem5Plus.push({
