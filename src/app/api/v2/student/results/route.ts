@@ -83,10 +83,6 @@ export async function GET(request: NextRequest) {
 
     const data = await response.json();
     console.log(`[Results API] Successfully fetched results for ${userId}`);
-    console.log(`[Results API] sem5Plus count:`, data.sem5Plus?.length || 0);
-    if (data.sem5Plus?.length > 0) {
-      console.log(`[Results API] sem5Plus semesters:`, data.sem5Plus.map((s: any) => s.semester));
-    }
 
     // Fetch semester 6+ directly from GITAM API if not in response
     try {
@@ -100,7 +96,6 @@ export async function GET(request: NextRequest) {
         const sem6Items = sem6Data.filter((item: any) => parseInt(item.semester || "0") >= 6);
         if (sem6Items.length > 0) {
           console.log(`[Results API] Found ${sem6Items.length} semester 6+ items from direct GITAM fetch`);
-          console.log(`[Results API] Sample sem6 item:`, JSON.stringify(sem6Items[0], null, 2));
 
           // Parse and add to sem5Plus if not already there
           if (!Array.isArray(data.sem5Plus)) data.sem5Plus = [];
