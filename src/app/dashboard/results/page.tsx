@@ -74,6 +74,8 @@ interface ExternalMark {
   credits: string;
   type: string;
   category: string;
+  marks: string;
+  grade: string;
   // Sessional 1
   s1Marks: string;
   s1Grade: string;

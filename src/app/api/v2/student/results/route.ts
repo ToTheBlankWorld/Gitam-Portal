@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
-import { getProfile } from "@/lib/gitam/mobile-api";
+import { getProfile, getTimetable } from "@/lib/gitam/mobile-api";
 
 const INSFORGE_URL = process.env.NEXT_PUBLIC_INSFORGE_URL;
 const INSFORGE_ANON_KEY = process.env.NEXT_PUBLIC_INSFORGE_ANON_KEY;
@@ -37,6 +37,23 @@ export async function GET(request: NextRequest) {
     } catch (error) {
       console.error(`[Results API] Error fetching profile for semester info:`, error);
       // Continue without profile data
+    }
+
+    // Fetch timetable to build course code -> subject name mapping for sem6+ enrichment
+    let courseCodeMap = new Map<string, string>();
+    try {
+      const timetable = await getTimetable(userId);
+      const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+      for (const day of days) {
+        const slots = (timetable as any)[day] || [];
+        for (const slot of slots) {
+          courseCodeMap.set(slot.subjecT_CODE, slot.subject_name);
+        }
+      }
+      console.log(`[Results API] Built course code map with ${courseCodeMap.size} courses`);
+    } catch (error) {
+      console.error(`[Results API] Error fetching timetable for enrichment:`, error);
+      // Continue without timetable enrichment
     }
 
     // Extract project ID from InsForge URL (e.g., y3hgvyb8 from https://y3hgvyb8.ap-southeast.insforge.app)
@@ -108,19 +125,22 @@ export async function GET(request: NextRequest) {
             semData.items.push(item);
             const code = item.subjectcode;
 
+            // Enrich subject name from timetable if available, otherwise use from API
+            const enrichedSubjectName = courseCodeMap.get(code) || item.subjectname || code;
+
             if (!semData.subjects.has(code)) {
               semData.subjects.set(code, {
-                subject: item.subjectname,
+                subject: enrichedSubjectName,
                 code: code,
                 grade: item.grade || "",
                 credits: item.subject_credits || "",
                 marks: item.marks || "",
                 internalGrade: item.internal_grade || item.InternalGrade || "",
                 internalMarks: item.marks || "", // Use marks for internal
-                s1Marks: item.marks || "", // Use marks for S1
-                s1Grade: item.s1Grade || item.grade || "",
-                s2Marks: item.marks || "", // Use marks for S2
-                s2Grade: item.s2Grade || item.grade || "",
+                s1Marks: item.assestype === "S1" || item.assesmenttype === "S1" ? (item.marks || "") : "",
+                s1Grade: item.assestype === "S1" || item.assesmenttype === "S1" ? (item.grade || "") : "",
+                s2Marks: item.assestype === "S2" || item.assesmenttype === "S2" ? (item.marks || "") : "",
+                s2Grade: item.assestype === "S2" || item.assesmenttype === "S2" ? (item.grade || "") : "",
                 assestype: item.assestype || item.assesmenttype || "",
               });
             }
@@ -137,18 +157,18 @@ export async function GET(request: NextRequest) {
                 type: s.assestype || "",
                 category: "",
                 marks: s.marks || "",
-                grade: s.grade || s.s2Grade || s.s1Grade || "",
-                s1Marks: s.assestype === "S1" || s.assestype === "1" ? (s.marks || "") : "",
-                s1Grade: s.assestype === "S1" || s.assestype === "1" ? (s.s1Grade || s.grade || "") : "",
-                s2Marks: s.assestype === "S2" || s.assestype === "2" ? (s.marks || "") : "",
-                s2Grade: s.assestype === "S2" || s.assestype === "2" ? (s.s2Grade || s.grade || "") : "",
+                grade: s.grade || "",
+                s1Marks: s.s1Marks || "",
+                s1Grade: s.s1Grade || "",
+                s2Marks: s.s2Marks || "",
+                s2Grade: s.s2Grade || "",
               }));
 
               const internalMarks = Array.from(semData.subjects.values()).map((s: any) => ({
                 subject: s.subject,
                 code: s.code,
                 credits: s.credits,
-                internalMarks: s.internalMarks || s.marks || "",
+                internalMarks: s.internalMarks || "",
                 internalGrade: s.internalGrade || s.grade || "",
               }));
 
