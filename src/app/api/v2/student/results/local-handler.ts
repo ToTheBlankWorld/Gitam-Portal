@@ -61,6 +61,12 @@ interface Sem5PlusData {
   semester: number;
   internal: InternalMark[];
   external: ExternalMark[];
+  performance?: {
+    semester: string;
+    sgpa: string;
+    cgpa: string;
+    credits: string;
+  };
 }
 
 interface ResultsResponse {
