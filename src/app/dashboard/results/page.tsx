@@ -262,7 +262,7 @@ export default function ResultsPage() {
   // Build SGPA history from all semesters
   const sgpaHistory = useMemo(() => {
     const history: { semester: number; sgpa: number; credits: number }[] = [];
-    
+
     // From semesters 1-4
     data?.semesters?.forEach(sem => {
       if (sem.performance?.sgpa) {
@@ -273,7 +273,18 @@ export default function ResultsPage() {
         });
       }
     });
-    
+
+    // From semesters 5+ (sessional system)
+    data?.sem5Plus?.forEach(sem => {
+      if (sem.performance?.sgpa) {
+        history.push({
+          semester: sem.semester,
+          sgpa: parseFloat(sem.performance.sgpa) || 0,
+          credits: parseInt(sem.performance.credits) || 0,
+        });
+      }
+    });
+
     return history.sort((a, b) => a.semester - b.semester);
   }, [data]);
 

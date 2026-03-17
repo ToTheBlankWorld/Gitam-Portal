@@ -324,6 +324,12 @@ export async function getResultsData(regdno: string): Promise<ResultsResponse> {
             semester,
             internal: internalMarks,
             external: externalMarks,
+            performance: {
+              semester: semester.toString(),
+              sgpa: semData.sgpa || "",
+              cgpa: semData.cgpa || "",
+              credits: semData.semCredits || "",
+            },
           });
 
           results.currentSemester = Math.max(results.currentSemester, semester);
