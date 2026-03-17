@@ -29,16 +29,20 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "GitamRepo G-Repo | Score Smarter. Study Faster.",
+  title: "GitamRepo | GITAM Student Search Platform - Gitamrepo",
   description:
-    "Your partner for exam success. Access attendance, results, timetable, and more with a better student experience.",
+    "GitamRepo is a student search platform for GITAM University. Find students, access attendance, results, timetable, and more. Your partner for exam success with gitamrepo.",
   keywords: [
+    "gitamrepo",
     "GitamRepo",
+    "gitam repo",
+    "gitam student search",
     "GITAM",
     "student portal",
     "attendance",
     "results",
     "exam preparation",
+    "GITAM University",
   ],
   authors: [{ name: "GitamRepo" }],
   creator: "GitamRepo",
@@ -46,25 +50,25 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    url: "https://grepo.gitamrepo.in",
-    siteName: "GitamRepo G-Repo",
-    title: "GitamRepo G-Repo | Score Smarter. Study Faster.",
+    url: "https://gitamrepo.vercel.app",
+    siteName: "GitamRepo - GITAM Student Search",
+    title: "GitamRepo | GITAM Student Search Platform",
     description:
-      "Your partner for exam success. Access attendance, results, timetable, and more.",
+      "GitamRepo is a student search platform for GITAM University. Find students and access academic information with gitamrepo.",
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "GitamRepo G-Repo",
+        alt: "GitamRepo - GITAM Student Search Platform",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "GitamRepo G-Repo | Score Smarter. Study Faster.",
+    title: "GitamRepo | GITAM Student Search Platform",
     description:
-      "Your partner for exam success. Access attendance, results, timetable, and more.",
+      "GitamRepo is a student search platform for GITAM University. Find students and access academic information.",
     images: ["/og-image.png"],
   },
   manifest: "/manifest.json",
