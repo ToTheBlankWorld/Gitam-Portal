@@ -66,13 +66,91 @@ export async function GET(request: NextRequest) {
 
     const data = await response.json();
     console.log(`[Results API] Successfully fetched results for ${userId}`);
-    
+    console.log(`[Results API] sem5Plus count:`, data.sem5Plus?.length || 0);
+    if (data.sem5Plus?.length > 0) {
+      console.log(`[Results API] sem5Plus semesters:`, data.sem5Plus.map((s: any) => s.semester));
+    }
+
+    // Fetch semester 6+ directly from GITAM API if not in response
+    try {
+      const sem6Response = await fetch(`https://glearn.gitam.edu/Student/Student_assessement?regdno=${userId}`, {
+        method: "GET",
+        headers: { "User-Agent": "Mozilla/5.0" },
+      });
+      const sem6Data = sem6Response.ok ? await sem6Response.json() : [];
+
+      if (Array.isArray(sem6Data)) {
+        const sem6Items = sem6Data.filter((item: any) => parseInt(item.semester || "0") >= 6);
+        if (sem6Items.length > 0) {
+          console.log(`[Results API] Found ${sem6Items.length} semester 6+ items from direct GITAM fetch`);
+
+          // Parse and add to sem5Plus if not already there
+          if (!Array.isArray(data.sem5Plus)) data.sem5Plus = [];
+
+          // Group by semester
+          const semesterMap = new Map();
+          for (const item of sem6Items) {
+            const sem = parseInt(item.semester || "0");
+            if (sem < 6) continue; // Only semester 6+
+
+            if (!semesterMap.has(sem)) {
+              semesterMap.set(sem, { subjects: new Map(), sgpa: item.sgpa, cgpa: item.cgpa, credits: item.sem_credits });
+            }
+
+            const semData = semesterMap.get(sem);
+            const code = item.subjectcode;
+            if (!semData.subjects.has(code)) {
+              semData.subjects.set(code, {
+                subject: item.subjectname,
+                code: code,
+                grade: item.grade || "",
+                credits: item.subject_credits || "",
+              });
+            }
+          }
+
+          // Add missing semesters to sem5Plus
+          for (const [semester, semData] of semesterMap.entries()) {
+            const exists = data.sem5Plus.some((s: any) => s.semester === semester);
+            if (!exists && semData.subjects.size > 0) {
+              data.sem5Plus.push({
+                semester,
+                internal: [],
+                external: Array.from(semData.subjects.values()).map((s: any) => ({
+                  subject: s.subject,
+                  code: s.code,
+                  credits: s.credits,
+                  type: "",
+                  category: "",
+                  marks: "",
+                  grade: "",
+                  s1Marks: "",
+                  s1Grade: "",
+                  s2Marks: "",
+                  s2Grade: "",
+                })),
+                performance: {
+                  semester: semester.toString(),
+                  sgpa: semData.sgpa || "",
+                  cgpa: semData.cgpa || "",
+                  credits: semData.credits || "",
+                },
+              });
+              console.log(`[Results API] Added semester ${semester} to response`);
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.error(`[Results API] Error fetching sem6+ from GITAM:`, err);
+    }
+
     // Override currentSemester with the actual value from profile if available
     if (actualCurrentSemester && data.success) {
       console.log(`[Results API] Overriding currentSemester from ${data.currentSemester} to ${actualCurrentSemester}`);
       data.currentSemester = actualCurrentSemester;
     }
-    
+
     return NextResponse.json(data);
   } catch (error) {
     console.error("[Results API] Edge function error:", error);
