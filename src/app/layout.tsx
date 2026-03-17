@@ -29,9 +29,10 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "GitamRepo | GITAM Student Search Platform - Gitamrepo",
-  description:
-    "GitamRepo is a student search platform for GITAM University. Find students, access attendance, results, timetable, and more. Your partner for exam success with gitamrepo.",
+  metadataBase: new URL("https://gitamrepo.vercel.app"),
+  title: "GitamRepo | GITAM Student Search Platform",
+  description: "Search GITAM student records easily with GitamRepo - your student search platform for GITAM University.",
+  applicationName: "GitamRepo",
   keywords: [
     "gitamrepo",
     "GitamRepo",
@@ -51,31 +52,29 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     url: "https://gitamrepo.vercel.app",
-    siteName: "GitamRepo - GITAM Student Search",
-    title: "GitamRepo | GITAM Student Search Platform",
-    description:
-      "GitamRepo is a student search platform for GITAM University. Find students and access academic information with gitamrepo.",
+    siteName: "GitamRepo",
+    title: "GitamRepo",
+    description: "Search GITAM student records easily",
     images: [
       {
-        url: "/og-image.png",
-        width: 1200,
-        height: 630,
-        alt: "GitamRepo - GITAM Student Search Platform",
+        url: "/icon.png",
+        width: 512,
+        height: 512,
+        alt: "GitamRepo Logo",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "GitamRepo | GITAM Student Search Platform",
-    description:
-      "GitamRepo is a student search platform for GITAM University. Find students and access academic information.",
-    images: ["/og-image.png"],
+    title: "GitamRepo",
+    description: "Search GITAM students easily",
+    images: ["/icon.png"],
   },
   manifest: "/manifest.json",
   icons: {
-    icon: "/favicon.ico",
-    shortcut: "/favicon-16x16.png",
-    apple: "/apple-touch-icon.png",
+    icon: "/icon.png",
+    shortcut: "/icon.png",
+    apple: "/icon.png",
   },
 };
 
@@ -93,6 +92,33 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        {/* Organization Schema */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: "GitamRepo",
+              url: "https://gitamrepo.vercel.app",
+              logo: "https://gitamrepo.vercel.app/icon.png",
+            }),
+          }}
+        />
+        {/* WebSite Schema */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: "GitamRepo",
+              url: "https://gitamrepo.vercel.app",
+            }),
+          }}
+        />
+      </head>
       <body className={`${inter.variable} font-sans antialiased`} suppressHydrationWarning>
         <ThemeProvider
           attribute="class"
