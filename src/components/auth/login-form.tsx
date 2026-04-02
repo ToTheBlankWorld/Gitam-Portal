@@ -58,52 +58,140 @@ export function LoginForm() {
     }
   }, [loginStatus]);
 
-  // Check if user is already logged in as owner and redirect
+  // Single consolidated auth check - handles all scenarios
   useEffect(() => {
-    const checkOwnerRedirect = async () => {
+    const checkAuthAndRedirect = async () => {
       try {
+        console.log("[LoginForm] Starting auth check...");
         const insforge = createInsForgeClient();
-        const {
-          data: { session },
-        } = await insforge.auth.getCurrentSession();
+        
+        // On iOS Safari, session may need extra time to be available
+        // Retry a few times with short delays
+        let session = null;
+        let attempts = 0;
+        const maxAttempts = 3;
+        
+        while (attempts < maxAttempts && !session) {
+          const { data } = await insforge.auth.getCurrentSession();
+          session = data?.session;
+          
+          if (!session && attempts < maxAttempts - 1) {
+            console.log(`[LoginForm] Session check attempt ${attempts + 1}/${maxAttempts}, waiting...`);
+            await new Promise(resolve => setTimeout(resolve, 300));
+          }
+          attempts++;
+        }
 
         if (session?.user?.email) {
-          console.log("[LoginForm] Session exists:", session.user.email);
+          const email = session.user.email;
+          console.log("[LoginForm] Session exists:", email);
           
-          // Check if user chose G-Repo from choice page (and stay in G-Repo mode)
-          const ownerChosenGRepo = localStorage.getItem("ownerChosenGRepo");
-          if (ownerChosenGRepo === "true") {
-            console.log("[LoginForm] User is in G-Repo mode, showing regdno form...");
-            setUserEmail(session.user.email);
-            setStep("regdno");
+          // Validate email domain
+          const isValidDomain = email.endsWith("@gitam.in") || email.endsWith("@student.gitam.edu");
+          if (!isValidDomain) {
+            console.log("[LoginForm] Invalid email domain");
+            toast({
+              title: "Invalid email domain",
+              description: "Please sign in with your @gitam.in or @student.gitam.edu email address",
+              variant: "destructive",
+            });
+            await insforge.auth.signOut();
             setShouldRender(true);
             return;
           }
           
-          // Check if user role is owner in localStorage
-          const userRole = localStorage.getItem("userRole");
+          // FIRST: Check if user chose G-Repo from choice page (highest priority)
+          const ownerChosenGRepo = localStorage.getItem("ownerChosenGRepo");
+          if (ownerChosenGRepo === "true") {
+            console.log("[LoginForm] User chose G-Repo mode, showing regdno form...");
+            setUserEmail(email);
+            // Store user data
+            localStorage.setItem("userEmail", email);
+            if (session.user.profile?.avatar_url) {
+              localStorage.setItem("userPhoto", session.user.profile.avatar_url);
+            }
+            if (session.user.profile?.name) {
+              localStorage.setItem("userFullName", session.user.profile.name);
+            }
+            setStep("regdno");
+            setShouldRender(true);
+            return;
+          }
+
+          // Check user role from database
+          let userRole = "user";
+          try {
+            const { data: userData } = await insforge.database
+              .from("users")
+              .select("role")
+              .eq("email", email)
+              .single();
+            
+            if (userData?.role) {
+              userRole = userData.role;
+              localStorage.setItem("userRole", userRole);
+              console.log("[LoginForm] User role from DB:", userRole);
+            }
+          } catch (err) {
+            console.error("[LoginForm] Error checking user role:", err);
+          }
+
+          // If owner (and didn't choose G-Repo), redirect to choice page
           if (userRole === "owner") {
-            console.log("[LoginForm] Owner detected from localStorage, redirecting to choice...");
+            console.log("[LoginForm] Owner detected, redirecting to choice page...");
+            setUserEmail(email);
+            localStorage.setItem("userEmail", email);
+            if (session.user.profile?.avatar_url) {
+              localStorage.setItem("userPhoto", session.user.profile.avatar_url);
+            }
+            if (session.user.profile?.name) {
+              localStorage.setItem("userFullName", session.user.profile.name);
+            }
             setShouldRender(false);
             router.push("/choice-page");
             return;
           }
 
-          // Otherwise show regdno form
-          setUserEmail(session.user.email);
+          // Regular user - check server status first
+          console.log("[LoginForm] Checking server status...");
+          try {
+            const healthResponse = await fetch("/api/health");
+            const healthData = await healthResponse.json();
+            
+            if (!healthData.enabled) {
+              console.log("[LoginForm] Server is off, redirecting to maintenance page");
+              setShouldRender(false);
+              router.push("/server-off");
+              return;
+            }
+          } catch (error) {
+            console.error("[LoginForm] Error checking server status:", error);
+          }
+
+          // Show registration number form
+          console.log("[LoginForm] Showing regdno form for:", email);
+          setUserEmail(email);
+          localStorage.setItem("userEmail", email);
+          if (session.user.profile?.avatar_url) {
+            localStorage.setItem("userPhoto", session.user.profile.avatar_url);
+          }
+          if (session.user.profile?.name) {
+            localStorage.setItem("userFullName", session.user.profile.name);
+          }
           setStep("regdno");
           setShouldRender(true);
         } else {
+          console.log("[LoginForm] No session found, showing Google sign-in");
           setShouldRender(true);
         }
       } catch (error) {
-        console.error("[LoginForm] Error in checkOwnerRedirect:", error);
+        console.error("[LoginForm] Error in auth check:", error);
         setShouldRender(true);
       }
     };
 
-    checkOwnerRedirect();
-  }, [router]);
+    checkAuthAndRedirect();
+  }, [router, toast]);
 
   const {
     register,
@@ -152,105 +240,6 @@ export function LoginForm() {
     }
   };
 
-  // Check if user is authenticated with Google
-  useEffect(() => {
-    const checkAuth = async () => {
-      try {
-        console.log("[LoginForm] Checking auth session...");
-        const insforge = createInsForgeClient();
-        const {
-          data: { session },
-        } = await insforge.auth.getCurrentSession();
-
-        console.log("[LoginForm] Session:", session?.user?.email);
-
-        if (session?.user?.email) {
-          // Check if email is @gitam.in or @student.gitam.edu
-          const isValidDomain = session.user.email.endsWith("@gitam.in") || session.user.email.endsWith("@student.gitam.edu");
-          if (!isValidDomain) {
-            console.log("[LoginForm] Invalid email domain");
-            toast({
-              title: "Invalid email domain",
-              description: "Please sign in with your @gitam.in or @student.gitam.edu email address",
-              variant: "destructive",
-            });
-            await insforge.auth.signOut();
-            return;
-          }
-
-          // Check if user is owner from users table
-          try {
-            const { data: userData } = await insforge.database
-              .from("users")
-              .select("role")
-              .eq("email", session.user.email)
-              .single();
-
-            if (userData?.role === "owner") {
-              // Check if owner chose G-Repo mode
-              const ownerChosenGRepo = localStorage.getItem("ownerChosenGRepo");
-              if (ownerChosenGRepo === "true") {
-                console.log("[LoginForm] Owner in G-Repo mode, showing regdno form");
-                setUserEmail(session.user.email);
-                setStep("regdno");
-                return;
-              }
-
-              console.log("[LoginForm] Owner detected, redirecting to owner choice");
-              setUserEmail(session.user.email);
-              localStorage.setItem("userEmail", session.user.email);
-              if (session.user.profile?.avatar_url) {
-                localStorage.setItem("userPhoto", session.user.profile.avatar_url);
-              }
-              if (session.user.profile?.name) {
-                localStorage.setItem("userFullName", session.user.profile.name);
-              }
-              localStorage.setItem("userRole", "owner");
-              setShouldRender(false);
-              router.push("/choice-page");
-              return;
-            }
-          } catch (error) {
-            console.error("[LoginForm] Error checking user role:", error);
-          }
-
-          console.log("[LoginForm] Checking server status before showing regdno form...");
-          // Check server status
-          try {
-            const healthResponse = await fetch("/api/health");
-            const healthData = await healthResponse.json();
-            
-            if (!healthData.enabled) {
-              console.log("[LoginForm] Server is off, redirecting to maintenance page");
-              setShouldRender(false);
-              router.push("/server-off");
-              return;
-            }
-          } catch (error) {
-            console.error("[LoginForm] Error checking server status:", error);
-          }
-
-          console.log("[LoginForm] Setting step to regdno");
-          setUserEmail(session.user.email);
-          // Store email, photo, and full name for dashboard
-          localStorage.setItem("userEmail", session.user.email);
-          if (session.user.profile?.avatar_url) {
-            localStorage.setItem("userPhoto", session.user.profile.avatar_url);
-          }
-          if (session.user.profile?.name) {
-            localStorage.setItem("userFullName", session.user.profile.name);
-          }
-          setStep("regdno");
-        }
-      } catch (error) {
-        console.error("Auth check error:", error);
-      }
-    };
-
-    // Initial check
-    checkAuth();
-  }, [toast, router]);
-
   const onRegdnoSubmit = async (data: RegnoFormData) => {
     setIsLoading(true);
     setLoginStatus("idle");
@@ -286,12 +275,12 @@ export function LoginForm() {
         console.error("[LoginForm] Error checking user role:", err);
       }
 
-      // CHECK IF REGISTRATION IS PROTECTED (but allow if owner)
+      // CHECK IF REGISTRATION IS PROTECTED (but allow if owner OR if user's email matches owner_email)
       console.log("[LoginForm] Checking if registration is protected...");
       try {
         const { data: protectionData, error: protectionError } = await insforge.database
           .from("protection_list")
-          .select("protection_message")
+          .select("protection_message, owner_email")
           .eq("registration_number", data.regdno)
           .single();
 
@@ -299,12 +288,19 @@ export function LoginForm() {
           // Registration is protected
           console.log("[LoginForm] Registration is protected!");
           
-          // If user is owner, allow access (no restrictions for owner)
-          if (userRole === "owner") {
-            console.log("[LoginForm] Owner detected - bypassing protection check");
+          // Check if the signed-in user is the owner of this protected data (by email match)
+          const isOwnerOfData = protectionData.owner_email && userEmail && 
+            protectionData.owner_email.toLowerCase() === userEmail.toLowerCase();
+          
+          if (isOwnerOfData) {
+            console.log("[LoginForm] User email matches owner_email - allowing access to own protected data");
+            // Owner of the data can see their own info - continue with normal login
+          } else if (userRole === "owner") {
+            // Site owner can always access
+            console.log("[LoginForm] Site owner detected - bypassing protection check");
             // Continue with normal login flow
           } else {
-            // Not owner, redirect to protected page with message
+            // Not site owner and not the data owner, redirect to protected page with message
             console.log("[LoginForm] Non-owner trying to access protected registration. Redirecting...");
             const encodedMessage = encodeURIComponent(protectionData.protection_message);
             setShouldRender(false);

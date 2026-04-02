@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import { Trash2, Plus, Search, AlertCircle, X, Edit2 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Trash2, Plus, Search, AlertCircle, X, Edit2, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -11,18 +11,25 @@ interface ProtectionEntry {
   id: string;
   registration_number: string;
   protection_message: string;
+  owner_email: string | null;
   created_at: string;
 }
 
 export default function ProtectionListPage() {
   const [entries, setEntries] = useState<ProtectionEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
+  const [showAddForm, setShowAddForm] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [formData, setFormData] = useState({
+  const [addFormData, setAddFormData] = useState({
     regdno: "",
     message: "",
+    ownerEmail: "",
+  });
+  const [editFormData, setEditFormData] = useState({
+    regdno: "",
+    message: "",
+    ownerEmail: "",
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { toast } = useToast();
@@ -32,7 +39,9 @@ export default function ProtectionListPage() {
     const fetchProtectionList = async () => {
       try {
         setLoading(true);
-        const response = await fetch("/api/admin/protection-list");
+        const response = await fetch("/api/admin/protection-list", {
+          credentials: "include",
+        });
         
         if (response.status === 401) {
           toast({
@@ -74,9 +83,9 @@ export default function ProtectionListPage() {
     fetchProtectionList();
   }, [toast]);
 
-  // Add or update protection
+  // Add new protection
   const handleAddProtection = async () => {
-    if (!formData.regdno.trim() || !formData.message.trim()) {
+    if (!addFormData.regdno.trim() || !addFormData.message.trim()) {
       toast({
         title: "Validation Error",
         description: "Please fill in all fields",
@@ -88,70 +97,97 @@ export default function ProtectionListPage() {
     try {
       setIsSubmitting(true);
 
-      if (editingId) {
-        // Update existing protection - support both message and registration_number changes
-        const response = await fetch(`/api/admin/protection-list/${editingId}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            protection_message: formData.message,
-            registration_number: formData.regdno,
-          }),
-        });
+      const response = await fetch("/api/admin/protection-list", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          registration_number: addFormData.regdno,
+          protection_message: addFormData.message,
+          owner_email: addFormData.ownerEmail || null,
+        }),
+      });
 
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.message || "Failed to update protection");
-        }
-
-        const result = await response.json();
-        setEntries(
-          entries.map((e) =>
-            e.id === editingId
-              ? {
-                  ...e,
-                  protection_message: formData.message,
-                  registration_number: formData.regdno,
-                }
-              : e
-          )
-        );
-        toast({
-          title: "Success",
-          description: `Protection updated successfully`,
-        });
-      } else {
-        // Add new protection
-        const response = await fetch("/api/admin/protection-list", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            registration_number: formData.regdno,
-            protection_message: formData.message,
-          }),
-        });
-
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.message || "Failed to add protection");
-        }
-
-        const result = await response.json();
-        setEntries([...entries, result.data]);
-        toast({
-          title: "Success",
-          description: `Registration ${formData.regdno} added to protection list`,
-        });
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to add protection");
       }
 
-      setFormData({ regdno: "", message: "" });
-      setEditingId(null);
-      setShowForm(false);
+      const result = await response.json();
+      setEntries([result.data, ...entries]);
+      toast({
+        title: "Success",
+        description: `Registration ${addFormData.regdno} added to protection list`,
+      });
+
+      setAddFormData({ regdno: "", message: "", ownerEmail: "" });
+      setShowAddForm(false);
     } catch (error: any) {
-      console.error("[ProtectionList] Add/Update error:", error);
+      console.error("[ProtectionList] Add error:", error);
       toast({
         title: "Error",
-        description: error.message || "Failed to update protection list",
+        description: error.message || "Failed to add protection",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Update existing protection (inline edit)
+  const handleUpdateProtection = async (id: string) => {
+    if (!editFormData.regdno.trim() || !editFormData.message.trim()) {
+      toast({
+        title: "Validation Error",
+        description: "Please fill in all fields",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+
+      const response = await fetch(`/api/admin/protection-list/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          protection_message: editFormData.message,
+          registration_number: editFormData.regdno,
+          owner_email: editFormData.ownerEmail || null,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || "Failed to update protection");
+      }
+
+      setEntries(
+        entries.map((e) =>
+          e.id === id
+            ? {
+                ...e,
+                protection_message: editFormData.message,
+                registration_number: editFormData.regdno,
+                owner_email: editFormData.ownerEmail || null,
+              }
+            : e
+        )
+      );
+      toast({
+        title: "Success",
+        description: `Protection updated successfully`,
+      });
+
+      setEditingId(null);
+      setEditFormData({ regdno: "", message: "", ownerEmail: "" });
+    } catch (error: any) {
+      console.error("[ProtectionList] Update error:", error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update protection",
         variant: "destructive",
       });
     } finally {
@@ -174,10 +210,10 @@ export default function ProtectionListPage() {
     try {
       const deleteUrl = `/api/admin/protection-list/${id}`;
       console.log(`[ProtectionList] Deleting entry for ${regdno}, URL: ${deleteUrl}`);
-      console.log(`[ProtectionList] ID value: "${id}", ID length: ${id.length}`);
 
       const response = await fetch(deleteUrl, {
         method: "DELETE",
+        credentials: "include",
       });
 
       console.log(`[ProtectionList] Delete response status: ${response.status}`);
@@ -210,21 +246,26 @@ export default function ProtectionListPage() {
     }
   };
 
-  // Edit protection
+  // Start editing (inline)
   const handleEditProtection = (entry: ProtectionEntry) => {
     setEditingId(entry.id);
-    setFormData({
+    setEditFormData({
       regdno: entry.registration_number,
       message: entry.protection_message,
+      ownerEmail: entry.owner_email || "",
     });
-    setShowForm(true);
   };
 
   // Cancel edit
   const handleCancelEdit = () => {
     setEditingId(null);
-    setFormData({ regdno: "", message: "" });
-    setShowForm(false);
+    setEditFormData({ regdno: "", message: "", ownerEmail: "" });
+  };
+
+  // Cancel add
+  const handleCancelAdd = () => {
+    setShowAddForm(false);
+    setAddFormData({ regdno: "", message: "", ownerEmail: "" });
   };
 
   const filteredEntries = entries.filter((entry) =>
@@ -241,9 +282,9 @@ export default function ProtectionListPage() {
             Manage protected student registrations
           </p>
         </div>
-        {!showForm && (
+        {!showAddForm && (
           <Button
-            onClick={() => setShowForm(true)}
+            onClick={() => setShowAddForm(true)}
             className="bg-purple-600 hover:bg-purple-700"
           >
             <Plus className="w-4 h-4 mr-2" />
@@ -252,76 +293,85 @@ export default function ProtectionListPage() {
         )}
       </div>
 
-      {/* Add Protection Form */}
-      {showForm && (
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="bg-chitti-dark-light border border-purple-500/30 rounded-lg p-6 space-y-4"
-        >
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-semibold text-white">
-              {editingId ? "Edit Protection" : "Add Protection"}
-            </h2>
-            <button
-              onClick={handleCancelEdit}
-              className="p-1 text-gray-400 hover:text-white transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+      {/* Add Protection Form (only for adding new) */}
+      <AnimatePresence>
+        {showAddForm && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="bg-chitti-dark-light border border-purple-500/30 rounded-lg p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-semibold text-white">Add Protection</h2>
+              <button
+                onClick={handleCancelAdd}
+                className="p-1 text-gray-400 hover:text-white transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-          <div>
-            <label className="text-sm font-medium text-gray-200 block mb-2">
-              Registration Number
-            </label>
-            <Input
-              placeholder="e.g., 2023001127"
-              value={formData.regdno}
-              onChange={
-                (e) =>
-                  setFormData({ ...formData, regdno: e.target.value })
-              }
-              className="bg-chitti-dark border-white/10"
-            />
-          </div>
+            <div>
+              <label className="text-sm font-medium text-gray-200 block mb-2">
+                Registration Number
+              </label>
+              <Input
+                placeholder="e.g., 2023001127"
+                value={addFormData.regdno}
+                onChange={(e) =>
+                  setAddFormData({ ...addFormData, regdno: e.target.value })
+                }
+                className="bg-chitti-dark border-white/10"
+              />
+            </div>
 
-          <div>
-            <label className="text-sm font-medium text-gray-200 block mb-2">
-              Protection Message
-            </label>
-            <textarea
-              placeholder="Message to show when others try to search this registration"
-              value={formData.message}
-              onChange={
-                (e) =>
-                  setFormData({ ...formData, message: e.target.value })
-              }
-              className="w-full bg-chitti-dark border border-white/10 rounded-md px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:border-purple-600 min-h-24"
-            />
-            <p className="text-xs text-gray-500 mt-1">
-              This message will be displayed instead of the student data
-            </p>
-          </div>
+            <div>
+              <label className="text-sm font-medium text-gray-200 block mb-2">
+                Protection Message
+              </label>
+              <textarea
+                placeholder="Message to show when others try to search this registration"
+                value={addFormData.message}
+                onChange={(e) =>
+                  setAddFormData({ ...addFormData, message: e.target.value })
+                }
+                className="w-full bg-chitti-dark border border-white/10 rounded-md px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:border-purple-600 min-h-24"
+              />
+            </div>
 
-          <div className="flex gap-3">
-            <Button
-              onClick={handleAddProtection}
-              disabled={isSubmitting}
-              className="flex-1 bg-purple-600 hover:bg-purple-700"
-            >
-              {isSubmitting ? (editingId ? "Updating..." : "Adding...") : (editingId ? "Update Protection" : "Add Protection")}
-            </Button>
-            <Button
-              onClick={handleCancelEdit}
-              variant="outline"
-              className="flex-1"
-            >
-              Cancel
-            </Button>
-          </div>
-        </motion.div>
-      )}
+            <div>
+              <label className="text-sm font-medium text-gray-200 block mb-2">
+                Owner Email (GITAM Email)
+              </label>
+              <Input
+                placeholder="e.g., 2023001154@gitam.in"
+                value={addFormData.ownerEmail}
+                onChange={(e) =>
+                  setAddFormData({ ...addFormData, ownerEmail: e.target.value })
+                }
+                className="bg-chitti-dark border-white/10"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                This user can see their own data. Leave empty if not needed.
+              </p>
+            </div>
+
+            <div className="flex gap-3">
+              <Button
+                onClick={handleAddProtection}
+                disabled={isSubmitting}
+                className="flex-1 bg-purple-600 hover:bg-purple-700"
+              >
+                {isSubmitting ? "Adding..." : "Add Protection"}
+              </Button>
+              <Button onClick={handleCancelAdd} variant="outline" className="flex-1">
+                Cancel
+              </Button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Search */}
       <div className="relative">
@@ -370,35 +420,113 @@ export default function ProtectionListPage() {
               animate={{ opacity: 1, y: 0 }}
               className="bg-chitti-dark-light border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors"
             >
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <h3 className="text-lg font-semibold text-white">
-                    {entry.registration_number}
-                  </h3>
-                  <p className="text-gray-400 text-sm mt-1">
-                    {entry.protection_message}
-                  </p>
-                  <p className="text-xs text-gray-500 mt-2">
-                    Added: {new Date(entry.created_at).toLocaleDateString()}
-                  </p>
+              {editingId === entry.id ? (
+                // Inline Edit Form
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-lg font-semibold text-purple-400">Editing Protection</h3>
+                    <button
+                      onClick={handleCancelEdit}
+                      className="p-1 text-gray-400 hover:text-white transition-colors"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-gray-200 block mb-2">
+                      Registration Number
+                    </label>
+                    <Input
+                      value={editFormData.regdno}
+                      onChange={(e) =>
+                        setEditFormData({ ...editFormData, regdno: e.target.value })
+                      }
+                      className="bg-chitti-dark border-white/10"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-gray-200 block mb-2">
+                      Protection Message
+                    </label>
+                    <textarea
+                      value={editFormData.message}
+                      onChange={(e) =>
+                        setEditFormData({ ...editFormData, message: e.target.value })
+                      }
+                      className="w-full bg-chitti-dark border border-white/10 rounded-md px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:border-purple-600 min-h-20"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-sm font-medium text-gray-200 block mb-2">
+                      Owner Email (GITAM Email)
+                    </label>
+                    <Input
+                      placeholder="e.g., 2023001154@gitam.in"
+                      value={editFormData.ownerEmail}
+                      onChange={(e) =>
+                        setEditFormData({ ...editFormData, ownerEmail: e.target.value })
+                      }
+                      className="bg-chitti-dark border-white/10"
+                    />
+                    <p className="text-xs text-gray-500 mt-1">
+                      This user can see their own data. Leave empty if not needed.
+                    </p>
+                  </div>
+
+                  <div className="flex gap-3">
+                    <Button
+                      onClick={() => handleUpdateProtection(entry.id)}
+                      disabled={isSubmitting}
+                      className="flex-1 bg-green-600 hover:bg-green-700"
+                    >
+                      <Check className="w-4 h-4 mr-2" />
+                      {isSubmitting ? "Saving..." : "Save Changes"}
+                    </Button>
+                    <Button onClick={handleCancelEdit} variant="outline" className="flex-1">
+                      Cancel
+                    </Button>
+                  </div>
                 </div>
-                <div className="flex gap-2 flex-shrink-0">
-                  <button
-                    onClick={() => handleEditProtection(entry)}
-                    className="p-2 text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors"
-                    title="Edit protection"
-                  >
-                    <Edit2 className="w-5 h-5" />
-                  </button>
-                  <button
-                    onClick={() => handleRemoveProtection(entry.id, entry.registration_number)}
-                    className="p-2 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
-                    title="Remove protection"
-                  >
-                    <Trash2 className="w-5 h-5" />
-                  </button>
+              ) : (
+                // Display Mode
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <h3 className="text-lg font-semibold text-white">
+                      {entry.registration_number}
+                    </h3>
+                    <p className="text-gray-400 text-sm mt-1">
+                      {entry.protection_message}
+                    </p>
+                    {entry.owner_email && (
+                      <p className="text-xs text-purple-400 mt-1">
+                        📧 Self-access: {entry.owner_email}
+                      </p>
+                    )}
+                    <p className="text-xs text-gray-500 mt-2">
+                      Added: {new Date(entry.created_at).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <div className="flex gap-2 flex-shrink-0">
+                    <button
+                      onClick={() => handleEditProtection(entry)}
+                      className="p-2 text-blue-400 hover:bg-blue-500/10 rounded-lg transition-colors"
+                      title="Edit protection"
+                    >
+                      <Edit2 className="w-5 h-5" />
+                    </button>
+                    <button
+                      onClick={() => handleRemoveProtection(entry.id, entry.registration_number)}
+                      className="p-2 text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
+                      title="Remove protection"
+                    >
+                      <Trash2 className="w-5 h-5" />
+                    </button>
+                  </div>
                 </div>
-              </div>
+              )}
             </motion.div>
           ))}
         </motion.div>

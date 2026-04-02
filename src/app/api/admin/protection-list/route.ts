@@ -9,12 +9,17 @@ import { createInsForgeServiceClient } from "@/lib/insforge/server";
  */
 export async function GET(request: NextRequest) {
   try {
+    console.log("[Protection List API] GET request received");
     const session = await getSession();
+    console.log("[Protection List API] Session:", session ? "exists" : "null");
+    
     if (!session) {
+      console.log("[Protection List API] No session found - returning 401");
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const userEmail = (session.email || session.userEmail || "").toLowerCase();
+    console.log("[Protection List API] User email:", userEmail);
     
     if (!userEmail) {
       console.error("[Protection List API] No email in session");
@@ -25,6 +30,7 @@ export async function GET(request: NextRequest) {
     }
 
     const userRole = await getUserRole(userEmail);
+    console.log("[Protection List API] User role:", userRole);
 
     if (userRole !== "owner") {
       return NextResponse.json(
@@ -44,6 +50,7 @@ export async function GET(request: NextRequest) {
       throw error;
     }
 
+    console.log("[Protection List API] Returning", data?.length || 0, "entries");
     return NextResponse.json({ data: data || [] });
   } catch (error: any) {
     console.error("[Protection List API] GET error:", error);
@@ -84,7 +91,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { registration_number, protection_message } = body;
+    const { registration_number, protection_message, owner_email } = body;
 
     if (!registration_number || !protection_message) {
       return NextResponse.json(
@@ -107,13 +114,14 @@ export async function POST(request: NextRequest) {
       throw new Error("Failed to get user ID");
     }
 
-    // Add to protection list
+    // Add to protection list (owner_email allows user to see their own protected data)
     const { data, error } = await insforge.database
       .from("protection_list")
       .insert({
         registration_number,
         protection_message,
         protected_by: userData.id,
+        owner_email: owner_email ? owner_email.toLowerCase() : null,
       })
       .select()
       .single();

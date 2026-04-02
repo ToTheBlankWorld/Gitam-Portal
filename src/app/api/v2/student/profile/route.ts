@@ -29,30 +29,40 @@ export async function GET() {
         
         const { data: protectionData, error: protectionError } = await insforge.database
           .from("protection_list")
-          .select("id, protection_message")
+          .select("id, protection_message, owner_email")
           .eq("registration_number", regdno)
           .single();
 
         console.log(`[DEBUG v2] Protection query result - data: ${JSON.stringify(protectionData)}, error: ${JSON.stringify(protectionError)}`);
 
         if (protectionData) {
-          console.log(`[DEBUG v2] Protection data found! ID: ${protectionData.id}, Message: ${protectionData.protection_message}`);
-          // Registration is protected, check if user is owner
-          const userRole = await getUserRole(userEmail);
-          console.log(`[DEBUG v2] User email: ${userEmail}, Role: ${userRole}`);
+          console.log(`[DEBUG v2] Protection data found! ID: ${protectionData.id}, Message: ${protectionData.protection_message}, Owner Email: ${protectionData.owner_email}`);
           
-          if (userRole !== "owner") {
-            // User is not owner, return protection message
-            console.log(`[Profile API v2] 🚫 BLOCKING access to protected registration ${regdno} by ${userEmail} (role: ${userRole})`);
-            return NextResponse.json({
-              success: false,
-              error: "PROTECTED_REGISTRATION",
-              message: protectionData.protection_message,
-              code: 403
-            }, { status: 403 });
+          // Check if the signed-in user is the owner of this protected registration (by email)
+          const isOwnerOfData = protectionData.owner_email && userEmail && 
+            protectionData.owner_email.toLowerCase() === userEmail.toLowerCase();
+          
+          if (isOwnerOfData) {
+            console.log(`[Profile API v2] ✅ User ${userEmail} is the owner of protected registration ${regdno} - allowing access`);
+            // Owner of the data can see their own info - continue with normal flow
+          } else {
+            // Registration is protected, check if user is site owner
+            const userRole = await getUserRole(userEmail);
+            console.log(`[DEBUG v2] User email: ${userEmail}, Role: ${userRole}`);
+            
+            if (userRole !== "owner") {
+              // User is not site owner and not the data owner, return protection message
+              console.log(`[Profile API v2] 🚫 BLOCKING access to protected registration ${regdno} by ${userEmail} (role: ${userRole})`);
+              return NextResponse.json({
+                success: false,
+                error: "PROTECTED_REGISTRATION",
+                message: protectionData.protection_message,
+                code: 403
+              }, { status: 403 });
+            }
+            // Site owner can access - continue with normal flow
+            console.log(`[Profile API v2] ✅ Owner ${userEmail} accessing protected registration ${regdno}`);
           }
-          // Owner can access - continue with normal flow
-          console.log(`[Profile API v2] ✅ Owner ${userEmail} accessing protected registration ${regdno}`);
         } else {
           console.log(`[DEBUG v2] No protection data found for ${regdno} (protectionError: ${protectionError})`);
         }

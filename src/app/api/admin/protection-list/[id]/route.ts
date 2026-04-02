@@ -39,15 +39,16 @@ export async function PATCH(
     }
 
     const body = await request.json();
-    const { protection_message, registration_number } = body;
+    const { protection_message, registration_number, owner_email } = body;
 
     // At least one field should be updated
     if (
       (!protection_message || !protection_message.trim()) &&
-      (!registration_number || !registration_number.trim())
+      (!registration_number || !registration_number.trim()) &&
+      owner_email === undefined
     ) {
       return NextResponse.json(
-        { error: "At least one field (message or registration_number) is required" },
+        { error: "At least one field (message, registration_number, or owner_email) is required" },
         { status: 400 }
       );
     }
@@ -61,6 +62,9 @@ export async function PATCH(
     }
     if (registration_number && registration_number.trim()) {
       updateData.registration_number = registration_number;
+    }
+    if (owner_email !== undefined) {
+      updateData.owner_email = owner_email ? owner_email.toLowerCase() : null;
     }
 
     console.log(`[Protection List API] PATCH ${id}:`, updateData);
