@@ -20,7 +20,6 @@
 
 ---
 
-
 ## 🎯 Overview
 
 **Gitam-Repo** is a modern, full-stack web application designed specifically for GITAM (GITAM Deemed to be University) students. It integrates with GITAM's official systems to provide students with a unified platform for accessing their academic information, attendance, results, timetables, and more.
