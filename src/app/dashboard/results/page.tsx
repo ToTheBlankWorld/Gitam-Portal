@@ -15,7 +15,6 @@ import {
   Star,
   Minus,
   BarChart3,
-  Loader2,
   RefreshCw,
   AlertTriangle,
   FileText,
@@ -32,6 +31,80 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { SkeletonBox } from "@/components/ui/skeleton-loader";
+
+function ResultsPageSkeleton() {
+  return (
+    <div className="space-y-6 pb-20">
+      {/* Header skeleton */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-2">
+          <SkeletonBox width={180} height={28} rounded="md" />
+          <SkeletonBox width={280} height={16} rounded="sm" />
+        </div>
+        <SkeletonBox width={100} height={36} rounded="md" />
+      </div>
+
+      {/* Stats grid skeleton */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="glass rounded-xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <SkeletonBox width={100} height={14} rounded="sm" />
+              <SkeletonBox width={24} height={24} rounded="sm" />
+            </div>
+            <SkeletonBox width={80} height={36} rounded="md" />
+            <SkeletonBox width={60} height={12} rounded="sm" />
+          </div>
+        ))}
+      </div>
+
+      {/* Tabs skeleton */}
+      <div className="flex gap-2 mb-6">
+        {[...Array(4)].map((_, i) => (
+          <SkeletonBox key={i} width={100} height={40} rounded="md" />
+        ))}
+      </div>
+
+      {/* CGPA chart area skeleton */}
+      <div className="glass rounded-xl p-6 space-y-4">
+        <SkeletonBox width={150} height={20} rounded="sm" />
+        <div className="h-48 flex items-end justify-around gap-3 pt-8">
+          {[...Array(8)].map((_, i) => (
+            <div key={i} className="flex-1 flex flex-col items-center gap-2">
+              <SkeletonBox width="100%" height={`${30 + Math.random() * 70}%`} rounded="lg" />
+              <SkeletonBox width={30} height={12} rounded="sm" />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Semester results skeleton */}
+      <div className="space-y-3">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="glass rounded-xl p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                <SkeletonBox width={48} height={48} rounded="lg" />
+                <div className="space-y-2">
+                  <SkeletonBox width={120} height={18} rounded="sm" />
+                  <SkeletonBox width={80} height={14} rounded="sm" />
+                </div>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="text-right space-y-2">
+                  <SkeletonBox width={60} height={20} rounded="sm" className="ml-auto" />
+                  <SkeletonBox width={80} height={14} rounded="sm" className="ml-auto" />
+                </div>
+                <SkeletonBox width={24} height={24} rounded="sm" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 // Manual subject entry for calculator
 interface ManualSubject {
@@ -309,14 +382,7 @@ export default function ResultsPage() {
   }, [data]);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-chitti-yellow" />
-          <p className="text-gray-400">Loading results...</p>
-        </div>
-      </div>
-    );
+    return <ResultsPageSkeleton />;
   }
 
   return (

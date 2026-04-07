@@ -4,6 +4,26 @@ import { getUserRole } from "@/lib/roles";
 import { createInsForgeServiceClient } from "@/lib/insforge/server";
 
 /**
+ * Helper to get authenticated email from session or headers
+ */
+async function getAuthenticatedEmail(request: NextRequest): Promise<string | null> {
+  // First try session (for users who went through G-Student flow)
+  const session = await getSession();
+  if (session) {
+    const email = (session.email || session.userEmail || "").toLowerCase();
+    if (email) return email;
+  }
+  
+  // Fallback to x-user-email header (for owners who went directly to admin)
+  const headerEmail = request.headers.get("x-user-email");
+  if (headerEmail) {
+    return headerEmail.toLowerCase();
+  }
+  
+  return null;
+}
+
+/**
  * PATCH /api/admin/protection-list/[id]
  * Update a protection entry (message and/or registration_number)
  */
@@ -12,12 +32,11 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getSession();
-    if (!session) {
+    const userEmail = await getAuthenticatedEmail(request);
+    if (!userEmail) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const userEmail = (session.email || session.userEmail || "").toLowerCase();
     const userRole = await getUserRole(userEmail);
 
     if (userRole !== "owner") {
@@ -104,12 +123,11 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getSession();
-    if (!session) {
+    const userEmail = await getAuthenticatedEmail(request);
+    if (!userEmail) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const userEmail = (session.email || session.userEmail || "").toLowerCase();
     const userRole = await getUserRole(userEmail);
 
     if (userRole !== "owner") {

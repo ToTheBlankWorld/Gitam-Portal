@@ -39,8 +39,12 @@ export default function ProtectionListPage() {
     const fetchProtectionList = async () => {
       try {
         setLoading(true);
+        const userEmail = localStorage.getItem("userEmail") || "";
         const response = await fetch("/api/admin/protection-list", {
           credentials: "include",
+          headers: {
+            "x-user-email": userEmail,
+          },
         });
         
         if (response.status === 401) {
@@ -96,10 +100,14 @@ export default function ProtectionListPage() {
 
     try {
       setIsSubmitting(true);
+      const userEmail = localStorage.getItem("userEmail") || "";
 
       const response = await fetch("/api/admin/protection-list", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "x-user-email": userEmail,
+        },
         credentials: "include",
         body: JSON.stringify({
           registration_number: addFormData.regdno,
@@ -147,10 +155,14 @@ export default function ProtectionListPage() {
 
     try {
       setIsSubmitting(true);
+      const userEmail = localStorage.getItem("userEmail") || "";
 
       const response = await fetch(`/api/admin/protection-list/${id}`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { 
+          "Content-Type": "application/json",
+          "x-user-email": userEmail,
+        },
         credentials: "include",
         body: JSON.stringify({
           protection_message: editFormData.message,
@@ -210,10 +222,14 @@ export default function ProtectionListPage() {
     try {
       const deleteUrl = `/api/admin/protection-list/${id}`;
       console.log(`[ProtectionList] Deleting entry for ${regdno}, URL: ${deleteUrl}`);
+      const userEmail = localStorage.getItem("userEmail") || "";
 
       const response = await fetch(deleteUrl, {
         method: "DELETE",
         credentials: "include",
+        headers: {
+          "x-user-email": userEmail,
+        },
       });
 
       console.log(`[ProtectionList] Delete response status: ${response.status}`);

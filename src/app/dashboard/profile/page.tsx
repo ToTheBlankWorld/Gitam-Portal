@@ -14,7 +14,6 @@ import {
   Bell,
   Moon,
   Sun,
-  Loader2,
   RefreshCw,
   BookOpen,
   TrendingUp,
@@ -29,6 +28,79 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BlurredContactDetails } from "@/components/dashboard/blurred-contact-details";
 import { cn } from "@/lib/utils";
+import { SkeletonBox, SkeletonAvatar } from "@/components/ui/skeleton-loader";
+
+function ProfilePageSkeleton() {
+  return (
+    <div className="space-y-6 pb-20">
+      {/* Header Card Skeleton */}
+      <div className="glass-card overflow-hidden">
+        {/* Banner */}
+        <div className="h-36 bg-gradient-to-br from-chitti-yellow/20 via-chitti-yellow/10 to-transparent relative">
+          <div className="absolute top-4 right-4 z-10">
+            <SkeletonBox width={80} height={32} rounded="md" />
+          </div>
+        </div>
+        
+        {/* Profile Info Skeleton */}
+        <div className="px-6 pb-6 relative z-10">
+          <div className="flex flex-col sm:flex-row gap-6 -mt-16">
+            {/* Avatar Skeleton */}
+            <SkeletonAvatar size={112} className="border-4 border-chitti-dark" />
+            
+            {/* Info Skeleton */}
+            <div className="flex-1 pt-4 sm:pt-10">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+                <div className="space-y-3">
+                  <SkeletonBox width={200} height={28} rounded="md" />
+                  <div className="flex items-center gap-2">
+                    <SkeletonBox width={120} height={16} rounded="sm" />
+                    <SkeletonBox width={80} height={16} rounded="sm" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick Stats Skeleton */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="glass-card p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <SkeletonBox width={36} height={36} rounded="md" />
+              <SkeletonBox width={50} height={20} rounded="md" />
+            </div>
+            <SkeletonBox width="70%" height={14} rounded="sm" />
+          </div>
+        ))}
+      </div>
+
+      {/* Tabs Skeleton */}
+      <div className="glass-card p-4">
+        <div className="flex gap-2 mb-6">
+          {[...Array(3)].map((_, i) => (
+            <SkeletonBox key={i} width={100} height={36} rounded="md" />
+          ))}
+        </div>
+        
+        {/* Tab content skeleton */}
+        <div className="space-y-4">
+          {[...Array(5)].map((_, i) => (
+            <div key={i} className="flex items-center gap-4 p-4 bg-white/5 rounded-lg">
+              <SkeletonBox width={36} height={36} rounded="md" />
+              <div className="flex-1 space-y-2">
+                <SkeletonBox width="30%" height={14} rounded="sm" />
+                <SkeletonBox width="60%" height={16} rounded="sm" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface ProfileData {
   registrationNumber?: string;
@@ -206,14 +278,7 @@ export default function ProfilePage() {
       : undefined);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-chitti-yellow" />
-          <p className="text-gray-400">Loading profile...</p>
-        </div>
-      </div>
-    );
+    return <ProfilePageSkeleton />;
   }
 
   return (

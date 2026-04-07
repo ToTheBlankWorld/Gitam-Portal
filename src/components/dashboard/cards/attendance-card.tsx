@@ -8,16 +8,63 @@ import {
   ChevronRight,
   AlertTriangle,
   CheckCircle,
-  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { cn, getAttendanceColor, getAttendanceProgressColor } from "@/lib/utils";
+import { SkeletonBox } from "@/components/ui/skeleton-loader";
 
 interface AttendanceRecord {
   code: string;
   name: string;
   percentage: number;
+}
+
+function AttendanceCardSkeleton() {
+  return (
+    <div className="glass rounded-xl p-6">
+      {/* Header skeleton */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <SkeletonBox width={40} height={40} rounded="lg" />
+          <div className="space-y-2">
+            <SkeletonBox width={140} height={18} rounded="sm" />
+            <SkeletonBox width={100} height={14} rounded="sm" />
+          </div>
+        </div>
+        <SkeletonBox width={70} height={32} rounded="md" />
+      </div>
+
+      {/* Overall attendance skeleton */}
+      <div className="mb-6 p-4 rounded-lg bg-white/5 border border-white/10">
+        <div className="flex items-center justify-between mb-3">
+          <SkeletonBox width={120} height={14} rounded="sm" />
+          <SkeletonBox width={60} height={28} rounded="md" />
+        </div>
+        <SkeletonBox width="100%" height={8} rounded="full" />
+        <div className="flex items-center gap-2 mt-3">
+          <SkeletonBox width={16} height={16} rounded="full" />
+          <SkeletonBox width={150} height={14} rounded="sm" />
+        </div>
+      </div>
+
+      {/* Course list skeleton */}
+      <div className="space-y-4">
+        {[...Array(3)].map((_, i) => (
+          <div key={i}>
+            <div className="flex items-center justify-between mb-1">
+              <div className="flex-1 space-y-1">
+                <SkeletonBox width="70%" height={14} rounded="sm" />
+                <SkeletonBox width="30%" height={12} rounded="sm" />
+              </div>
+              <SkeletonBox width={48} height={16} rounded="sm" className="ml-4" />
+            </div>
+            <SkeletonBox width="100%" height={6} rounded="full" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function AttendanceCard() {
@@ -53,13 +100,7 @@ export function AttendanceCard() {
   const displayedCourses = showAll ? attendanceData : attendanceData.slice(0, 3);
 
   if (loading) {
-    return (
-      <div className="glass rounded-xl p-6">
-        <div className="flex items-center justify-center h-48">
-          <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
-        </div>
-      </div>
-    );
+    return <AttendanceCardSkeleton />;
   }
 
   return (

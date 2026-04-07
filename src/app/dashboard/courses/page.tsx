@@ -2,10 +2,66 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { BookOpen, User, Loader2, Search, GraduationCap, Calendar, Award, Clock, FileText, CheckCircle, AlertCircle, X } from "lucide-react";
+import { BookOpen, User, Search, GraduationCap, Calendar, Award, Clock, FileText, CheckCircle, AlertCircle, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SkeletonBox } from "@/components/ui/skeleton-loader";
+
+function CoursesPageSkeleton() {
+  return (
+    <div className="space-y-6">
+      {/* Header skeleton */}
+      <div className="space-y-2">
+        <SkeletonBox width={120} height={28} rounded="md" />
+        <SkeletonBox width={200} height={16} rounded="sm" />
+      </div>
+
+      {/* Main content skeleton */}
+      <div className="flex flex-col lg:flex-row gap-6">
+        {/* Left side - course list */}
+        <div className="lg:w-1/3 space-y-4">
+          <SkeletonBox width="100%" height={40} rounded="md" />
+          <div className="flex gap-2">
+            {[...Array(5)].map((_, i) => (
+              <SkeletonBox key={i} width={60} height={32} rounded="md" />
+            ))}
+          </div>
+          <div className="space-y-2">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="p-4 bg-white/5 rounded-lg space-y-3">
+                <SkeletonBox width="80%" height={16} rounded="sm" />
+                <SkeletonBox width="50%" height={14} rounded="sm" />
+                <SkeletonBox width={60} height={20} rounded="full" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Right side - course details */}
+        <div className="lg:w-2/3">
+          <div className="glass rounded-xl p-6 space-y-6">
+            <div className="flex items-start gap-4">
+              <SkeletonBox width={56} height={56} rounded="lg" />
+              <div className="flex-1 space-y-2">
+                <SkeletonBox width="70%" height={24} rounded="md" />
+                <SkeletonBox width="40%" height={16} rounded="sm" />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="p-4 bg-white/5 rounded-lg space-y-2">
+                  <SkeletonBox width={60} height={12} rounded="sm" />
+                  <SkeletonBox width={40} height={20} rounded="sm" />
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface Course {
   courseCode: string;
@@ -79,12 +135,7 @@ export default function CoursesPage() {
   );
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-chitti-yellow" />
-        <span className="ml-3 text-gray-400">Loading courses...</span>
-      </div>
-    );
+    return <CoursesPageSkeleton />;
   }
 
   return (

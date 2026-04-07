@@ -17,6 +17,52 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { format, formatDistanceToNow, parseISO } from "date-fns";
+import { SkeletonBox, SkeletonAvatar } from "@/components/ui/skeleton-loader";
+
+function SearchLogsPageSkeleton() {
+  return (
+    <div className="space-y-6">
+      {/* Header skeleton */}
+      <div className="glass-card p-6 rounded-xl">
+        <div className="flex items-center gap-3 mb-2">
+          <SkeletonBox width={32} height={32} rounded="md" />
+          <SkeletonBox width={250} height={32} rounded="md" />
+        </div>
+        <SkeletonBox width={200} height={16} rounded="sm" className="mt-2" />
+      </div>
+
+      {/* Controls skeleton */}
+      <div className="flex flex-col md:flex-row gap-4 items-start md:items-center justify-between">
+        <SkeletonBox width={300} height={40} rounded="md" />
+        <div className="flex gap-3">
+          <SkeletonBox width={100} height={36} rounded="md" />
+          <SkeletonBox width={100} height={36} rounded="md" />
+        </div>
+      </div>
+
+      {/* User list skeleton */}
+      <div className="space-y-3">
+        {[...Array(5)].map((_, i) => (
+          <div key={i} className="glass-card p-5 rounded-xl">
+            <div className="flex items-start justify-between">
+              <div className="flex items-center gap-4">
+                <SkeletonAvatar size={48} />
+                <div className="space-y-2">
+                  <SkeletonBox width={180} height={18} rounded="sm" />
+                  <SkeletonBox width={140} height={14} rounded="sm" />
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <SkeletonBox width={60} height={24} rounded="full" />
+                <SkeletonBox width={24} height={24} rounded="sm" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 // IST Timezone helper functions
 const IST_OFFSET = 5.5 * 60 * 60 * 1000; // 5:30 hours in milliseconds
@@ -283,12 +329,7 @@ export default function AdminSearchLogsByUserPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-500 mr-3" />
-        <span>Loading search logs...</span>
-      </div>
-    );
+    return <SearchLogsPageSkeleton />;
   }
 
   if (error) {

@@ -4,29 +4,39 @@ import { getUserRole } from "@/lib/roles";
 import { createInsForgeServiceClient } from "@/lib/insforge/server";
 
 /**
+ * Helper to get authenticated email from session or headers
+ */
+async function getAuthenticatedEmail(request: NextRequest): Promise<string | null> {
+  // First try session (for users who went through G-Student flow)
+  const session = await getSession();
+  if (session) {
+    const email = (session.email || session.userEmail || "").toLowerCase();
+    if (email) return email;
+  }
+  
+  // Fallback to x-user-email header (for owners who went directly to admin)
+  const headerEmail = request.headers.get("x-user-email");
+  if (headerEmail) {
+    return headerEmail.toLowerCase();
+  }
+  
+  return null;
+}
+
+/**
  * GET /api/admin/protection-list
  * Fetch all protected registrations
  */
 export async function GET(request: NextRequest) {
   try {
     console.log("[Protection List API] GET request received");
-    const session = await getSession();
-    console.log("[Protection List API] Session:", session ? "exists" : "null");
     
-    if (!session) {
-      console.log("[Protection List API] No session found - returning 401");
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    }
-
-    const userEmail = (session.email || session.userEmail || "").toLowerCase();
+    const userEmail = await getAuthenticatedEmail(request);
     console.log("[Protection List API] User email:", userEmail);
     
     if (!userEmail) {
-      console.error("[Protection List API] No email in session");
-      return NextResponse.json(
-        { error: "User email not found in session" },
-        { status: 401 }
-      );
+      console.log("[Protection List API] No authentication found - returning 401");
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const userRole = await getUserRole(userEmail);
@@ -67,18 +77,10 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await getSession();
-    if (!session) {
-      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
-    }
-
-    const userEmail = (session.email || session.userEmail || "").toLowerCase();
+    const userEmail = await getAuthenticatedEmail(request);
     
     if (!userEmail) {
-      return NextResponse.json(
-        { error: "User email not found in session" },
-        { status: 401 }
-      );
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
     const userRole = await getUserRole(userEmail);

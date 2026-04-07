@@ -9,7 +9,6 @@ import {
   Tag,
   ExternalLink,
   RefreshCw,
-  Loader2,
   Search,
   CalendarDays,
   PartyPopper,
@@ -17,6 +16,54 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { SkeletonBox } from "@/components/ui/skeleton-loader";
+
+function EventsPageSkeleton() {
+  return (
+    <div className="space-y-6 pb-20">
+      {/* Header skeleton */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-2">
+          <SkeletonBox width={200} height={28} rounded="md" />
+          <SkeletonBox width={250} height={16} rounded="sm" />
+        </div>
+        <div className="flex gap-2">
+          <SkeletonBox width={90} height={36} rounded="md" />
+          <SkeletonBox width={110} height={36} rounded="md" />
+        </div>
+      </div>
+
+      {/* Search and filter skeleton */}
+      <div className="flex flex-col sm:flex-row gap-4">
+        <SkeletonBox width="100%" height={40} rounded="md" className="flex-1" />
+        <div className="flex gap-2">
+          {[...Array(4)].map((_, i) => (
+            <SkeletonBox key={i} width={80} height={32} rounded="full" />
+          ))}
+        </div>
+      </div>
+
+      {/* Events grid skeleton */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {[...Array(6)].map((_, i) => (
+          <div key={i} className="glass rounded-xl overflow-hidden">
+            <SkeletonBox width="100%" height={180} rounded="none" />
+            <div className="p-5 space-y-4">
+              <SkeletonBox width="80%" height={20} rounded="sm" />
+              <SkeletonBox width="100%" height={14} rounded="sm" />
+              <SkeletonBox width="70%" height={14} rounded="sm" />
+              <div className="flex items-center gap-4">
+                <SkeletonBox width={100} height={14} rounded="sm" />
+                <SkeletonBox width={80} height={14} rounded="sm" />
+              </div>
+              <SkeletonBox width="100%" height={36} rounded="md" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 interface Event {
   id: string;
@@ -86,14 +133,7 @@ export default function EventsPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <div className="text-center">
-          <Loader2 className="w-8 h-8 animate-spin mx-auto mb-4 text-chitti-yellow" />
-          <p className="text-gray-400">Loading events...</p>
-        </div>
-      </div>
-    );
+    return <EventsPageSkeleton />;
   }
 
   return (

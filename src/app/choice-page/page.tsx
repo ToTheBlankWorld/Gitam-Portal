@@ -3,9 +3,46 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
-import { Settings, Zap, Crown, Loader2 } from "lucide-react";
+import { Settings, Zap, Crown } from "lucide-react";
+import { SkeletonBox, SkeletonAvatar } from "@/components/ui/skeleton-loader";
+
+function ChoicePageSkeleton() {
+  return (
+    <div className="min-h-screen bg-black dark:bg-black light:bg-white flex items-center justify-center px-4">
+      <div className="w-full max-w-lg">
+        <div className="rounded-xl border border-white/10 dark:border-white/10 light:border-gray-300 bg-chitti-dark-light dark:bg-chitti-dark-light light:bg-gray-100 p-8 space-y-8">
+          {/* Header skeleton */}
+          <div className="text-center space-y-3">
+            <SkeletonBox width={250} height={36} rounded="md" className="mx-auto" />
+            <SkeletonBox width={200} height={16} rounded="sm" className="mx-auto" />
+            <SkeletonBox width={180} height={14} rounded="sm" className="mx-auto mt-4" />
+          </div>
+
+          {/* Cards skeleton */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="h-32 rounded-lg bg-white/5 p-6 flex flex-col items-center justify-center gap-3">
+              <SkeletonBox width={32} height={32} rounded="md" />
+              <SkeletonBox width={80} height={16} rounded="sm" />
+              <SkeletonBox width={100} height={12} rounded="sm" />
+            </div>
+            <div className="h-32 rounded-lg bg-white/5 p-6 flex flex-col items-center justify-center gap-3">
+              <SkeletonBox width={32} height={32} rounded="md" />
+              <SkeletonBox width={70} height={16} rounded="sm" />
+              <SkeletonBox width={90} height={12} rounded="sm" />
+            </div>
+          </div>
+
+          {/* Description skeleton */}
+          <div className="p-4 bg-white/5 rounded-lg">
+            <SkeletonBox width="100%" height={14} rounded="sm" className="mb-2" />
+            <SkeletonBox width="80%" height={14} rounded="sm" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function OwnerChoicePage() {
   const router = useRouter();
@@ -77,11 +114,7 @@ export default function OwnerChoicePage() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-chitti-yellow" />
-      </div>
-    );
+    return <ChoicePageSkeleton />;
   }
 
   const displayName = userFullName && userFullName !== "Student" 

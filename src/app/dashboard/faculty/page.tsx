@@ -4,8 +4,61 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Users, Search, Building, User, Loader2, BookOpen, Mail } from "lucide-react";
+import { Users, Search, Building, User, BookOpen, Mail } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SkeletonBox, SkeletonAvatar } from "@/components/ui/skeleton-loader";
+
+function FacultyPageSkeleton() {
+  return (
+    <div className="space-y-6">
+      {/* Header skeleton */}
+      <div className="flex items-center gap-3">
+        <SkeletonBox width={32} height={32} rounded="md" />
+        <SkeletonBox width={100} height={28} rounded="md" />
+      </div>
+
+      {/* Search box skeleton */}
+      <div className="glass rounded-xl p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <SkeletonBox width={20} height={20} rounded="sm" />
+          <SkeletonBox width={220} height={18} rounded="sm" />
+        </div>
+        <div className="flex gap-3 flex-col sm:flex-row">
+          <SkeletonBox width="100%" height={40} rounded="md" className="flex-1" />
+          <SkeletonBox width={100} height={40} rounded="md" />
+        </div>
+      </div>
+
+      {/* Your Faculty section skeleton */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <SkeletonBox width={20} height={20} rounded="sm" />
+          <SkeletonBox width={150} height={18} rounded="sm" />
+        </div>
+        <SkeletonBox width="100%" height={40} rounded="md" />
+        
+        {/* Faculty grid skeleton */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="glass rounded-xl p-6">
+              <div className="flex items-center gap-4 mb-4">
+                <SkeletonAvatar size={56} />
+                <div className="flex-1 space-y-2">
+                  <SkeletonBox width="80%" height={16} rounded="sm" />
+                  <SkeletonBox width="50%" height={14} rounded="sm" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <SkeletonBox width="60%" height={12} rounded="sm" />
+                <SkeletonBox width="40%" height={12} rounded="sm" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface FacultyMember {
   name: string;
@@ -75,12 +128,7 @@ export default function FacultyPage() {
   );
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-chitti-yellow" />
-        <span className="ml-3 text-gray-400">Loading faculty...</span>
-      </div>
-    );
+    return <FacultyPageSkeleton />;
   }
 
   return (

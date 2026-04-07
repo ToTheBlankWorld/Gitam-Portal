@@ -3,9 +3,10 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Bell, ChevronRight, AlertCircle, Info, Loader2, Megaphone } from "lucide-react";
+import { Bell, ChevronRight, Megaphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SkeletonBox } from "@/components/ui/skeleton-loader";
 
 interface Notice {
   id: string;
@@ -13,6 +14,40 @@ interface Notice {
   content: string;
   date: string;
   category?: string;
+}
+
+function NotificationsCardSkeleton() {
+  return (
+    <div className="glass rounded-xl p-6">
+      {/* Header skeleton */}
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <SkeletonBox width={40} height={40} rounded="lg" />
+          <SkeletonBox width={70} height={18} rounded="sm" />
+        </div>
+        <SkeletonBox width={32} height={32} rounded="md" />
+      </div>
+
+      {/* Notices list skeleton */}
+      <div className="space-y-3">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="p-3 rounded-lg bg-white/5 border-l-2 border-white/10">
+            <div className="flex items-start gap-3">
+              <SkeletonBox width={16} height={16} rounded="sm" className="mt-0.5" />
+              <div className="flex-1 space-y-2">
+                <SkeletonBox width="90%" height={14} rounded="sm" />
+                <SkeletonBox width="70%" height={12} rounded="sm" />
+                <SkeletonBox width={60} height={10} rounded="sm" />
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Button skeleton */}
+      <SkeletonBox width="100%" height={36} rounded="md" className="mt-4" />
+    </div>
+  );
 }
 
 export function NotificationsCard() {
@@ -51,13 +86,7 @@ export function NotificationsCard() {
   };
 
   if (loading) {
-    return (
-      <div className="glass rounded-xl p-6">
-        <div className="flex items-center justify-center h-48">
-          <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
-        </div>
-      </div>
-    );
+    return <NotificationsCardSkeleton />;
   }
 
   return (

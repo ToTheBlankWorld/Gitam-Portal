@@ -5,7 +5,6 @@ import { motion } from "framer-motion";
 import {
   MessageCircle,
   RefreshCw,
-  Loader2,
   AlertCircle,
   MessageSquare,
   Calendar,
@@ -13,6 +12,30 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SMSMessage } from "@/lib/gitam/mobile-api";
+import { SkeletonBox } from "@/components/ui/skeleton-loader";
+
+function SMSMessagesSkeleton() {
+  return (
+    <div className="space-y-3">
+      <SkeletonBox width={120} height={14} rounded="sm" />
+      {[...Array(5)].map((_, i) => (
+        <div key={i} className="p-4 rounded-lg bg-white/5 border border-white/10 space-y-3">
+          <div className="flex items-start gap-3">
+            <SkeletonBox width={20} height={20} rounded="sm" className="mt-0.5" />
+            <div className="flex-1 space-y-2">
+              <SkeletonBox width="90%" height={16} rounded="sm" />
+              <SkeletonBox width="70%" height={14} rounded="sm" />
+            </div>
+          </div>
+          <div className="flex items-center gap-2 ml-8">
+            <SkeletonBox width={14} height={14} rounded="sm" />
+            <SkeletonBox width={140} height={12} rounded="sm" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function SMSHistoryPage() {
   const [messages, setMessages] = useState<SMSMessage[]>([]);
@@ -160,16 +183,7 @@ export default function SMSHistoryPage() {
 
       {/* Loading State */}
       {loading && !messages.length && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="flex flex-col items-center justify-center py-12"
-        >
-          <Loader2 className="w-8 h-8 animate-spin text-blue-500 mb-4" />
-          <p className="text-gray-400 dark:text-gray-400 light:text-gray-600">
-            Loading SMS history...
-          </p>
-        </motion.div>
+        <SMSMessagesSkeleton />
       )}
 
       {/* Error State */}

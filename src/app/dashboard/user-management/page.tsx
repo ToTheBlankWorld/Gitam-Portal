@@ -6,6 +6,46 @@ import { Shield, Ban, UserCheck, Loader2, Edit2, Copy, ChevronLeft, ChevronRight
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { SkeletonBox, SkeletonAvatar } from "@/components/ui/skeleton-loader";
+
+function UserManagementSkeleton() {
+  return (
+    <div className="space-y-6">
+      {/* Header skeleton */}
+      <div className="glass-card p-6 space-y-4">
+        <div className="flex items-center gap-3">
+          <SkeletonBox width={24} height={24} rounded="md" />
+          <SkeletonBox width={180} height={28} rounded="md" />
+        </div>
+        <SkeletonBox width={220} height={16} rounded="sm" />
+      </div>
+
+      {/* Search skeleton */}
+      <div className="glass-card p-4">
+        <SkeletonBox width="100%" height={40} rounded="md" />
+      </div>
+
+      {/* User list skeleton */}
+      <div className="glass-card p-4 space-y-4">
+        {[...Array(8)].map((_, i) => (
+          <div key={i} className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
+            <div className="flex items-center gap-4">
+              <SkeletonAvatar size={40} />
+              <div className="space-y-2">
+                <SkeletonBox width={200} height={16} rounded="sm" />
+                <SkeletonBox width={120} height={14} rounded="sm" />
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <SkeletonBox width={60} height={24} rounded="full" />
+              <SkeletonBox width={32} height={32} rounded="md" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 interface User {
   id: string;
@@ -108,11 +148,7 @@ export default function UserManagementPage() {
   const paginatedUsers = filteredUsers.slice(startIndex, endIndex);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="w-8 h-8 animate-spin text-blue-500" />
-      </div>
-    );
+    return <UserManagementSkeleton />;
   }
 
   return (

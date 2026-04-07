@@ -3,9 +3,10 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Clock, ChevronRight, MapPin, User, Loader2 } from "lucide-react";
+import { Clock, ChevronRight, MapPin, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SkeletonBox } from "@/components/ui/skeleton-loader";
 
 interface TimetableSlot {
   time: string;
@@ -30,6 +31,53 @@ interface CourseDetail {
 
 const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const weekDays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+function TimetableCardSkeleton() {
+  return (
+    <div className="glass rounded-xl p-6">
+      {/* Header skeleton */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <SkeletonBox width={40} height={40} rounded="lg" />
+          <div className="space-y-2">
+            <SkeletonBox width={140} height={18} rounded="sm" />
+            <SkeletonBox width={120} height={14} rounded="sm" />
+          </div>
+        </div>
+        <SkeletonBox width={100} height={32} rounded="md" />
+      </div>
+
+      {/* Timeline skeleton */}
+      <div className="relative">
+        <div className="absolute left-[72px] top-4 bottom-4 w-0.5 bg-white/10" />
+        <div className="space-y-3">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="relative flex items-start gap-4 p-3 rounded-lg border border-white/10 bg-white/5">
+              {/* Time */}
+              <div className="w-16 flex-shrink-0 text-right space-y-1">
+                <SkeletonBox width={50} height={14} rounded="sm" className="ml-auto" />
+                <SkeletonBox width={40} height={12} rounded="sm" className="ml-auto" />
+              </div>
+
+              {/* Dot */}
+              <SkeletonBox width={12} height={12} rounded="full" className="mt-1.5 flex-shrink-0" />
+
+              {/* Content */}
+              <div className="flex-1 min-w-0 space-y-2">
+                <SkeletonBox width="80%" height={14} rounded="sm" />
+                <SkeletonBox width="40%" height={12} rounded="sm" />
+                <div className="flex gap-4 mt-2">
+                  <SkeletonBox width={80} height={12} rounded="sm" />
+                  <SkeletonBox width={60} height={12} rounded="sm" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export function TimetableCard() {
   const [currentTime, setCurrentTime] = useState(new Date());
@@ -143,13 +191,7 @@ export function TimetableCard() {
   };
 
   if (loading) {
-    return (
-      <div className="glass rounded-xl p-6">
-        <div className="flex items-center justify-center h-48">
-          <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
-        </div>
-      </div>
-    );
+    return <TimetableCardSkeleton />;
   }
 
   return (

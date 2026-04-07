@@ -4,6 +4,70 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BarChart3, TrendingUp, Clock, Users, Activity, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { SkeletonBox } from "@/components/ui/skeleton-loader";
+
+function AdminPageSkeleton() {
+  return (
+    <div className="space-y-6">
+      {/* Header skeleton */}
+      <div className="flex items-center justify-between">
+        <div className="space-y-2">
+          <SkeletonBox width={200} height={32} rounded="md" />
+          <SkeletonBox width={180} height={16} rounded="sm" />
+        </div>
+        <SkeletonBox width={100} height={40} rounded="md" />
+      </div>
+
+      {/* Key Metrics skeleton */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+            <div className="flex items-start justify-between mb-4">
+              <SkeletonBox width={44} height={44} rounded="lg" />
+              <SkeletonBox width={40} height={20} rounded="sm" />
+            </div>
+            <SkeletonBox width={80} height={14} rounded="sm" className="mb-2" />
+            <SkeletonBox width={60} height={28} rounded="md" className="mb-2" />
+            <SkeletonBox width={70} height={12} rounded="sm" />
+          </div>
+        ))}
+      </div>
+
+      {/* Chart skeleton */}
+      <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+        <div className="flex items-center justify-between mb-6">
+          <div className="space-y-2">
+            <SkeletonBox width={120} height={20} rounded="sm" />
+            <SkeletonBox width={80} height={14} rounded="sm" />
+          </div>
+          <SkeletonBox width={60} height={20} rounded="sm" />
+        </div>
+        
+        <div className="h-64 flex items-end justify-around gap-2 px-2">
+          {[65, 45, 52, 71, 68, 92, 85].map((height, index) => (
+            <div key={index} className="flex-1 flex flex-col items-center gap-2">
+              <SkeletonBox width="100%" height={`${height}%`} rounded="lg" />
+              <SkeletonBox width={40} height={12} rounded="sm" />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Quick links skeleton */}
+      <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+        <SkeletonBox width={100} height={20} rounded="sm" className="mb-4" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="p-4 border border-white/10 rounded-lg">
+              <SkeletonBox width="60%" height={18} rounded="sm" className="mb-2" />
+              <SkeletonBox width="80%" height={14} rounded="sm" />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function AdminPage() {
   const router = useRouter();
@@ -57,14 +121,7 @@ export default function AdminPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center space-y-4">
-          <div className="w-12 h-12 border-4 border-purple-600/30 border-t-purple-600 rounded-full animate-spin mx-auto" />
-          <p className="text-gray-400">Loading...</p>
-        </div>
-      </div>
-    );
+    return <AdminPageSkeleton />;
   }
 
   return (

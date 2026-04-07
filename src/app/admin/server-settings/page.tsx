@@ -6,6 +6,44 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Power, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SkeletonBox } from "@/components/ui/skeleton-loader";
+
+function ServerSettingsSkeleton() {
+  return (
+    <div className="space-y-6">
+      {/* Server toggle card skeleton */}
+      <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <SkeletonBox width={140} height={24} rounded="md" />
+            <SkeletonBox width={220} height={14} rounded="sm" />
+          </div>
+          <SkeletonBox width={64} height={32} rounded="full" />
+        </div>
+        <SkeletonBox width="100%" height={100} rounded="md" />
+        <SkeletonBox width={120} height={36} rounded="md" />
+      </div>
+
+      {/* Alert settings card skeleton */}
+      <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6 space-y-4">
+        <div className="flex items-center justify-between">
+          <div className="space-y-2">
+            <SkeletonBox width={120} height={24} rounded="md" />
+            <SkeletonBox width={200} height={14} rounded="sm" />
+          </div>
+          <SkeletonBox width={64} height={32} rounded="full" />
+        </div>
+        <div className="flex gap-2">
+          {[...Array(3)].map((_, i) => (
+            <SkeletonBox key={i} width={80} height={32} rounded="md" />
+          ))}
+        </div>
+        <SkeletonBox width="100%" height={80} rounded="md" />
+        <SkeletonBox width={120} height={36} rounded="md" />
+      </div>
+    </div>
+  );
+}
 
 export default function ServerSettingsPage() {
   const router = useRouter();
@@ -141,11 +179,7 @@ export default function ServerSettingsPage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <Loader2 className="w-8 h-8 text-blue-400 animate-spin" />
-      </div>
-    );
+    return <ServerSettingsSkeleton />;
   }
 
   return (

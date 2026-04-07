@@ -10,13 +10,73 @@ import {
   ChevronRight,
   BookOpen,
   Coffee,
-  Loader2,
   X,
   Building,
   Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SkeletonBox } from "@/components/ui/skeleton-loader";
+
+function TimetablePageSkeleton() {
+  return (
+    <div className="space-y-6">
+      {/* Header skeleton */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-2">
+          <SkeletonBox width={180} height={28} rounded="md" />
+          <SkeletonBox width={240} height={16} rounded="sm" />
+        </div>
+        <div className="flex gap-2">
+          <SkeletonBox width={80} height={36} rounded="md" />
+          <SkeletonBox width={80} height={36} rounded="md" />
+        </div>
+      </div>
+
+      {/* Day selector skeleton */}
+      <div className="flex justify-center gap-2">
+        {[...Array(5)].map((_, i) => (
+          <SkeletonBox key={i} width={60} height={36} rounded="md" />
+        ))}
+      </div>
+
+      {/* Week view skeleton */}
+      <div className="glass rounded-xl overflow-hidden">
+        {/* Header row */}
+        <div className="grid grid-cols-6 border-b border-white/10">
+          <div className="p-3 border-r border-white/10">
+            <SkeletonBox width={40} height={16} rounded="sm" />
+          </div>
+          {[...Array(5)].map((_, i) => (
+            <div key={i} className="p-3 border-r border-white/10 last:border-r-0">
+              <SkeletonBox width={60} height={16} rounded="sm" className="mx-auto" />
+            </div>
+          ))}
+        </div>
+
+        {/* Time slots skeleton */}
+        {[...Array(8)].map((_, rowIdx) => (
+          <div key={rowIdx} className="grid grid-cols-6 border-b border-white/10 last:border-b-0">
+            <div className="p-3 border-r border-white/10">
+              <SkeletonBox width={80} height={14} rounded="sm" />
+            </div>
+            {[...Array(5)].map((_, colIdx) => (
+              <div key={colIdx} className="p-2 border-r border-white/10 last:border-r-0 min-h-[80px]">
+                {Math.random() > 0.4 && (
+                  <div className="p-2 bg-white/5 rounded-lg space-y-2">
+                    <SkeletonBox width="90%" height={14} rounded="sm" />
+                    <SkeletonBox width="60%" height={12} rounded="sm" />
+                    <SkeletonBox width="40%" height={10} rounded="sm" />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 interface CourseDetail {
   courseCode: string;
@@ -146,12 +206,7 @@ export default function TimetablePage() {
   };
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-chitti-yellow" />
-        <span className="ml-3 text-gray-400">Loading timetable...</span>
-      </div>
-    );
+    return <TimetablePageSkeleton />;
   }
 
   const DayView = () => {

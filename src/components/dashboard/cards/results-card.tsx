@@ -3,14 +3,62 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { GraduationCap, ChevronRight, TrendingUp, TrendingDown, Loader2 } from "lucide-react";
+import { GraduationCap, ChevronRight, TrendingUp, TrendingDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SkeletonBox } from "@/components/ui/skeleton-loader";
 
 interface SemesterSGPA {
   semester: number;
   sgpa: number;
   credits: number;
+}
+
+function ResultsCardSkeleton() {
+  return (
+    <div className="glass rounded-xl p-6">
+      {/* Header skeleton */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <SkeletonBox width={40} height={40} rounded="lg" />
+          <SkeletonBox width={80} height={18} rounded="sm" />
+        </div>
+        <SkeletonBox width={32} height={32} rounded="md" />
+      </div>
+
+      {/* CGPA Display skeleton */}
+      <div className="text-center mb-6">
+        <SkeletonBox width={100} height={40} rounded="md" className="mx-auto" />
+        <SkeletonBox width={80} height={14} rounded="sm" className="mx-auto mt-2" />
+      </div>
+
+      {/* Chart skeleton */}
+      <div className="flex items-end justify-between gap-2 h-24 mb-4">
+        {[...Array(6)].map((_, i) => (
+          <SkeletonBox key={i} width="100%" height={`${30 + Math.random() * 70}%`} rounded="lg" className="flex-1" />
+        ))}
+      </div>
+
+      {/* Labels skeleton */}
+      <div className="flex justify-between mb-4">
+        {[...Array(6)].map((_, i) => (
+          <SkeletonBox key={i} width={20} height={12} rounded="sm" className="flex-1 mx-1" />
+        ))}
+      </div>
+
+      {/* Stats skeleton */}
+      <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/10">
+        <div>
+          <SkeletonBox width={70} height={12} rounded="sm" className="mb-1" />
+          <SkeletonBox width={50} height={24} rounded="md" />
+        </div>
+        <div>
+          <SkeletonBox width={70} height={12} rounded="sm" className="mb-1" />
+          <SkeletonBox width={30} height={24} rounded="md" />
+        </div>
+      </div>
+    </div>
+  );
 }
 
 export function ResultsCard() {
@@ -59,13 +107,7 @@ export function ResultsCard() {
   const maxSGPA = sgpaHistory.length > 0 ? Math.max(...sgpaHistory.map((s) => s.sgpa)) : 10;
 
   if (loading) {
-    return (
-      <div className="glass rounded-xl p-6">
-        <div className="flex items-center justify-center h-48">
-          <Loader2 className="w-6 h-6 animate-spin text-blue-400" />
-        </div>
-      </div>
-    );
+    return <ResultsCardSkeleton />;
   }
 
   return (

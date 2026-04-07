@@ -348,6 +348,38 @@
     }
   }
   
+  /* Skeleton shimmer effect for loading states */
+  .skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.03) 0%,
+      rgba(255, 255, 255, 0.08) 50%,
+      rgba(255, 255, 255, 0.03) 100%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  }
+  
+  @keyframes skeleton-shimmer {
+    0% {
+      background-position: 200% 0;
+    }
+    100% {
+      background-position: -200% 0;
+    }
+  }
+  
+  /* Light mode skeleton */
+  html.light .skeleton-shimmer {
+    background: linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.04) 0%,
+      rgba(0, 0, 0, 0.08) 50%,
+      rgba(0, 0, 0, 0.04) 100%
+    );
+    background-size: 200% 100%;
+  }
+  
   /* Notification badge - glossy */
   .notification-badge {
     @apply absolute -top-1 -right-1 w-5 h-5 rounded-full bg-gradient-to-b from-red-500 to-red-700 text-white text-xs flex items-center justify-center font-medium;

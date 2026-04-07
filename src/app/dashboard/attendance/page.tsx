@@ -13,7 +13,6 @@ import {
   Filter,
   RefreshCw,
   Calculator,
-  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -28,6 +27,67 @@ import {
   getAttendanceColor,
   getAttendanceProgressColor,
 } from "@/lib/utils";
+import { SkeletonBox } from "@/components/ui/skeleton-loader";
+
+function AttendancePageSkeleton() {
+  return (
+    <div className="space-y-6">
+      {/* Header skeleton */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="space-y-2">
+          <SkeletonBox width={200} height={28} rounded="md" />
+          <SkeletonBox width={300} height={16} rounded="sm" />
+        </div>
+        <SkeletonBox width={130} height={36} rounded="md" />
+      </div>
+
+      {/* Stats cards skeleton */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        {[...Array(3)].map((_, i) => (
+          <div key={i} className="glass rounded-xl p-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <SkeletonBox width={120} height={14} rounded="sm" />
+              <SkeletonBox width={20} height={20} rounded="sm" />
+            </div>
+            <SkeletonBox width={80} height={36} rounded="md" />
+            <SkeletonBox width="100%" height={8} rounded="full" />
+          </div>
+        ))}
+      </div>
+
+      {/* Tabs skeleton */}
+      <div className="flex gap-2 mb-4">
+        {[...Array(3)].map((_, i) => (
+          <SkeletonBox key={i} width={100} height={36} rounded="md" />
+        ))}
+      </div>
+
+      {/* Course list skeleton */}
+      <div className="space-y-3">
+        {[...Array(6)].map((_, i) => (
+          <div key={i} className="glass rounded-xl p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4 flex-1">
+                <SkeletonBox width={48} height={48} rounded="lg" />
+                <div className="flex-1 space-y-2">
+                  <SkeletonBox width="40%" height={16} rounded="sm" />
+                  <SkeletonBox width="25%" height={12} rounded="sm" />
+                </div>
+              </div>
+              <div className="text-right space-y-2">
+                <SkeletonBox width={60} height={24} rounded="md" className="ml-auto" />
+                <SkeletonBox width={80} height={12} rounded="sm" className="ml-auto" />
+              </div>
+            </div>
+            <div className="mt-4">
+              <SkeletonBox width="100%" height={6} rounded="full" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 interface AttendanceRecord {
   code: string;
@@ -124,14 +184,9 @@ export default function AttendancePage() {
     return { level: "danger", color: "text-red-500", bg: "bg-red-500/10" };
   };
 
-  // Show loading spinner while fetching
+  // Show loading skeleton while fetching
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-chitti-yellow" />
-        <span className="ml-3 text-gray-400">Loading attendance data...</span>
-      </div>
-    );
+    return <AttendancePageSkeleton />;
   }
 
   // Use demo data if API returns empty
