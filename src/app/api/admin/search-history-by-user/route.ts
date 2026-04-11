@@ -79,16 +79,26 @@ export async function GET(request: NextRequest) {
     // Get user details from users table (only if there are emails)
     let usersData: Array<{ email: string; full_name?: string }> = [];
     if (uniqueEmails.length > 0) {
-      const { data, error: usersError } = await insforge.database
-        .from("users")
-        .select("email, full_name")
-        .in("email", uniqueEmails);
+      try {
+        // Fetch user details in smaller batches to avoid gateway timeout
+        const batchSize = 50;
+        for (let i = 0; i < uniqueEmails.length; i += batchSize) {
+          const batch = uniqueEmails.slice(i, i + batchSize);
+          const { data, error: usersError } = await insforge.database
+            .from("users")
+            .select("email, full_name")
+            .in("email", batch);
 
-      if (usersError) {
-        console.error("[Admin Search Logs By User] Error fetching users:", usersError);
+          if (usersError) {
+            console.error(`[Admin Search Logs By User] Error fetching users batch ${i / batchSize}:`, usersError);
+            // Continue with next batch
+          } else {
+            usersData = usersData.concat(data || []);
+          }
+        }
+      } catch (error) {
+        console.error("[Admin Search Logs By User] Error in user fetch loop:", error);
         // Continue without user details
-      } else {
-        usersData = data || [];
       }
     }
 
