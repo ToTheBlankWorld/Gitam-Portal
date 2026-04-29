@@ -33,6 +33,7 @@ export function LoginForm() {
   const [loginStatus, setLoginStatus] = useState<"idle" | "success" | "error">("idle");
   const [userEmail, setUserEmail] = useState<string>("");
   const [shouldRender, setShouldRender] = useState(true);
+  const [serverCheckComplete, setServerCheckComplete] = useState(false); // Track server check status
   const submitButtonRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const { toast } = useToast();
@@ -57,6 +58,32 @@ export function LoginForm() {
       }, 0);
     }
   }, [loginStatus]);
+
+  // FIRST: Check server status immediately before showing any login UI
+  useEffect(() => {
+    const checkServerStatus = async () => {
+      console.log("[LoginForm] Checking server status before auth...");
+      try {
+        const healthResponse = await fetch("/api/health");
+        const healthData = await healthResponse.json();
+        
+        if (!healthData.enabled) {
+          console.log("[LoginForm] Server is offline, redirecting to maintenance page");
+          setShouldRender(false);
+          router.push("/server-off");
+          return;
+        }
+      } catch (error) {
+        console.error("[LoginForm] Error checking server status:", error);
+        // Continue on error - server might be down but we'll let other checks handle it
+      } finally {
+        // Mark server check as complete regardless of result
+        setServerCheckComplete(true);
+      }
+    };
+
+    checkServerStatus();
+  }, [router]);
 
   // Single consolidated auth check - handles all scenarios
   useEffect(() => {
@@ -152,23 +179,7 @@ export function LoginForm() {
             return;
           }
 
-          // Regular user - check server status first
-          console.log("[LoginForm] Checking server status...");
-          try {
-            const healthResponse = await fetch("/api/health");
-            const healthData = await healthResponse.json();
-            
-            if (!healthData.enabled) {
-              console.log("[LoginForm] Server is off, redirecting to maintenance page");
-              setShouldRender(false);
-              router.push("/server-off");
-              return;
-            }
-          } catch (error) {
-            console.error("[LoginForm] Error checking server status:", error);
-          }
-
-          // Show registration number form
+          // Show registration number form (server status already checked above)
           console.log("[LoginForm] Showing regdno form for:", email);
           setUserEmail(email);
           localStorage.setItem("userEmail", email);
@@ -419,6 +430,18 @@ export function LoginForm() {
           <div className="bg-card rounded-2xl p-8 shadow-lg border border-border/40 flex flex-col items-center justify-center gap-4 min-h-[300px]">
             <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-chitti-yellow"></div>
             <p className="text-gray-300 dark:text-gray-300 light:text-gray-700 text-center">Redirecting...</p>
+          </div>
+        </motion.div>
+      ) : !serverCheckComplete ? (
+        // Show loading screen while checking server status
+        <motion.div
+          className="w-full max-w-sm mx-auto px-4"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+        >
+          <div className="bg-card rounded-2xl p-8 shadow-lg border border-border/40 flex flex-col items-center justify-center gap-4 min-h-[300px]">
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-chitti-yellow"></div>
+            <p className="text-gray-300 dark:text-gray-300 light:text-gray-700 text-center">Loading...</p>
           </div>
         </motion.div>
       ) : (

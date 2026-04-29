@@ -4,12 +4,10 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
-import { AlertTriangle, RefreshCw, LogOut } from "lucide-react";
-import { createInsForgeClient } from "@/lib/insforge/client";
+import { AlertTriangle, RefreshCw } from "lucide-react";
 
 export default function ServerOffPage() {
   const router = useRouter();
-  const insforge = createInsForgeClient();
   const [offlineMessage, setOfflineMessage] = useState("We're conducting scheduled maintenance. Please check back shortly.");
 
   useEffect(() => {
@@ -46,20 +44,6 @@ export default function ServerOffPage() {
 
   const handleRefresh = () => {
     window.location.reload();
-  };
-
-  const handleSignOut = async () => {
-    try {
-      await insforge.auth.signOut();
-      localStorage.removeItem("ownerChosenGRepo");
-      localStorage.removeItem("userRole");
-      localStorage.removeItem("userEmail");
-      localStorage.removeItem("userPhoto");
-      localStorage.removeItem("userFullName");
-      router.push("/");
-    } catch (error) {
-      console.error("Error signing out:", error);
-    }
   };
 
   return (
@@ -104,14 +88,6 @@ export default function ServerOffPage() {
             >
               <RefreshCw className="w-5 h-5" />
               Refresh Page
-            </Button>
-
-            <Button
-              onClick={handleSignOut}
-              className="w-full bg-red-600 hover:bg-red-700 h-11 flex items-center justify-center gap-2"
-            >
-              <LogOut className="w-5 h-5" />
-              Sign Out
             </Button>
           </div>
 
