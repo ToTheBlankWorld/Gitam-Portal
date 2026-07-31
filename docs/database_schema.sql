@@ -31,7 +31,7 @@ CREATE TABLE students (
     gitam_session_token TEXT,
     gitam_session_expires_at TIMESTAMP,
     
-    -- CHITTI specific
+    -- GitamRepo specific
     is_premium BOOLEAN DEFAULT FALSE,
     premium_expires_at TIMESTAMP,
     notification_preferences JSONB DEFAULT '{"email": true, "push": true, "sms": false}',

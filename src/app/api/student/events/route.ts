@@ -33,7 +33,7 @@ interface Event {
 export async function GET() {
   try {
     const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get("chitti_session")?.value;
+    const sessionCookie = cookieStore.get("gitamrepo_session")?.value;
 
     if (!sessionCookie) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });

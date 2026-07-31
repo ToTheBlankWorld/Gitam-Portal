@@ -229,7 +229,7 @@ export default function BenefitsPage() {
       {/* Header */}
       <div>
         <div className="flex items-center gap-3 mb-2">
-          <Gift className="h-8 w-8 text-chitti-yellow" />
+          <Gift className="h-8 w-8 text-gitamrepo-blue" />
           <h1 className="text-2xl font-bold text-white">Student Benefits</h1>
         </div>
         <p className="text-gray-400">
@@ -241,10 +241,10 @@ export default function BenefitsPage() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="glass rounded-xl p-4 bg-gradient-to-r from-chitti-yellow/10 to-transparent border border-chitti-yellow/20"
+        className="glass rounded-xl p-4 bg-gradient-to-r from-gitamrepo-blue/10 to-transparent border border-gitamrepo-blue/20"
       >
         <div className="flex items-start gap-3">
-          <Sparkles className="h-5 w-5 text-chitti-yellow mt-0.5" />
+          <Sparkles className="h-5 w-5 text-gitamrepo-blue mt-0.5" />
           <div>
             <h3 className="font-semibold text-white">Pro Tip</h3>
             <p className="text-sm text-gray-400 mt-1">
@@ -264,7 +264,7 @@ export default function BenefitsPage() {
             onClick={() => setSelectedCategory(cat.id)}
             className={cn(
               "flex items-center gap-2",
-              selectedCategory === cat.id && "bg-chitti-yellow text-black"
+              selectedCategory === cat.id && "bg-gitamrepo-blue text-black"
             )}
           >
             <cat.icon className="h-4 w-4" />
@@ -283,7 +283,7 @@ export default function BenefitsPage() {
             transition={{ delay: index * 0.05 }}
             className={cn(
               "glass rounded-xl overflow-hidden hover:bg-white/10 transition-all",
-              expandedBenefit === benefit.id && "ring-2 ring-chitti-yellow"
+              expandedBenefit === benefit.id && "ring-2 ring-gitamrepo-blue"
             )}
           >
             {/* Header */}
@@ -340,7 +340,7 @@ export default function BenefitsPage() {
                 >
                   <Button 
                     size="sm" 
-                    className="w-full bg-chitti-yellow text-black hover:bg-chitti-yellow/90"
+                    className="w-full bg-gitamrepo-blue text-black hover:bg-gitamrepo-blue/90"
                   >
                     <ExternalLink className="h-4 w-4 mr-1" />
                     Get

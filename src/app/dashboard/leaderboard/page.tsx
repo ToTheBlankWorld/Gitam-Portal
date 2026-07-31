@@ -18,17 +18,17 @@ export default function LeaderboardPage() {
           transition={{ type: "spring", delay: 0.2 }}
           className="relative mb-8"
         >
-          <div className="w-24 h-24 mx-auto rounded-full bg-chitti-yellow/10 flex items-center justify-center">
-            <Trophy className="w-12 h-12 text-chitti-yellow" />
+          <div className="w-24 h-24 mx-auto rounded-full bg-gitamrepo-blue/10 flex items-center justify-center">
+            <Trophy className="w-12 h-12 text-gitamrepo-blue" />
           </div>
           <motion.div
             animate={{ rotate: 360 }}
             transition={{ duration: 20, repeat: Infinity, ease: "linear" }}
             className="absolute inset-0"
           >
-            <Sparkles className="w-6 h-6 text-chitti-yellow/50 absolute -top-2 left-1/2 -translate-x-1/2" />
-            <Star className="w-4 h-4 text-chitti-yellow/30 absolute top-1/2 -right-2 -translate-y-1/2" />
-            <Star className="w-5 h-5 text-chitti-yellow/40 absolute bottom-0 left-1/4" />
+            <Sparkles className="w-6 h-6 text-gitamrepo-blue/50 absolute -top-2 left-1/2 -translate-x-1/2" />
+            <Star className="w-4 h-4 text-gitamrepo-blue/30 absolute top-1/2 -right-2 -translate-y-1/2" />
+            <Star className="w-5 h-5 text-gitamrepo-blue/40 absolute bottom-0 left-1/4" />
           </motion.div>
         </motion.div>
 
@@ -61,19 +61,19 @@ export default function LeaderboardPage() {
           <p className="text-sm font-medium text-gray-300">What&apos;s coming:</p>
           <ul className="text-sm text-gray-400 space-y-2">
             <li className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-chitti-yellow" />
+              <span className="w-1.5 h-1.5 rounded-full bg-gitamrepo-blue" />
               Attendance rankings
             </li>
             <li className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-chitti-yellow" />
+              <span className="w-1.5 h-1.5 rounded-full bg-gitamrepo-blue" />
               CGPA leaderboards
             </li>
             <li className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-chitti-yellow" />
+              <span className="w-1.5 h-1.5 rounded-full bg-gitamrepo-blue" />
               Section & branch comparisons
             </li>
             <li className="flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-chitti-yellow" />
+              <span className="w-1.5 h-1.5 rounded-full bg-gitamrepo-blue" />
               Achievement badges
             </li>
           </ul>

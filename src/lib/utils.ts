@@ -22,21 +22,21 @@ export function formatTime(time: string): string {
 
 export function getAttendanceColor(percentage: number): string {
   if (percentage >= 85) return "text-green-500";
-  if (percentage >= 75) return "text-chitti-yellow";
+  if (percentage >= 75) return "text-gitamrepo-blue";
   if (percentage >= 60) return "text-orange-500";
   return "text-red-500";
 }
 
 export function getAttendanceProgressColor(percentage: number): string {
   if (percentage >= 85) return "bg-green-500";
-  if (percentage >= 75) return "bg-chitti-yellow";
+  if (percentage >= 75) return "bg-gitamrepo-blue";
   if (percentage >= 60) return "bg-orange-500";
   return "bg-red-500";
 }
 
 export function getGradeColor(grade: string): string {
   if (["S", "A+", "A"].includes(grade)) return "text-green-500";
-  if (["B+", "B"].includes(grade)) return "text-chitti-yellow";
+  if (["B+", "B"].includes(grade)) return "text-gitamrepo-blue";
   if (["C+", "C"].includes(grade)) return "text-orange-500";
   return "text-red-500";
 }

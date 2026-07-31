@@ -428,7 +428,7 @@ export function LoginForm() {
           animate={{ opacity: 1 }}
         >
           <div className="bg-card rounded-2xl p-8 shadow-lg border border-border/40 flex flex-col items-center justify-center gap-4 min-h-[300px]">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-chitti-yellow"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gitamrepo-blue"></div>
             <p className="text-gray-300 dark:text-gray-300 light:text-gray-700 text-center">Redirecting...</p>
           </div>
         </motion.div>
@@ -440,7 +440,7 @@ export function LoginForm() {
           animate={{ opacity: 1 }}
         >
           <div className="bg-card rounded-2xl p-8 shadow-lg border border-border/40 flex flex-col items-center justify-center gap-4 min-h-[300px]">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-chitti-yellow"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gitamrepo-blue"></div>
             <p className="text-gray-300 dark:text-gray-300 light:text-gray-700 text-center">Loading...</p>
           </div>
         </motion.div>

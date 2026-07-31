@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { GAPITimetableData, gapiAuthenticatedRequest } from "@/lib/gitam/gapi";
-import { getSession, getCredentials } from "@/lib/session";
+import { getCourses, getCurrentSemester } from "@/lib/gitam/glearn";
+import { getSession } from "@/lib/session";
 
 export async function GET() {
   try {
@@ -10,40 +10,38 @@ export async function GET() {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
 
-    const credentials = getCredentials(session);
-    if (!credentials) {
-      return NextResponse.json({ error: "Session expired" }, { status: 401 });
+    const regdno = session.studentId || session.userId;
+    if (!regdno) {
+      return NextResponse.json({ error: "No student ID found" }, { status: 400 });
     }
 
-    const result = await gapiAuthenticatedRequest<GAPITimetableData>(
-      "/api/timetable",
-      credentials
-    );
+    console.log(`[Courses API] Fetching course data for ${regdno} via glearn`);
 
-    if (!result.success || !result.courses) {
-      return NextResponse.json({
-        success: true,
-        semesters: [],
-      });
-    }
+    const [semesters, currentSemester] = await Promise.all([
+      getCourses(regdno),
+      getCurrentSemester(regdno),
+    ]);
 
-    // Group courses into current semester
     return NextResponse.json({
       success: true,
-      semesters: [{
-        semester: 1,
-        courses: result.courses.map(c => ({
-          courseCode: c["Course Code"],
-          courseName: c["Course Title"],
-          courseType: c.Type,
-          category: c.Category,
-          audit: "No",
-          credits: parseInt(c.Credits) || 0,
+      currentSemester,
+      semesters: semesters.map((sem) => ({
+        semester: sem.semester,
+        isRegular: sem.isRegular,
+        totalCredits: sem.totalCredits,
+        courses: sem.courses.map((c) => ({
+          courseCode: c.courseCode,
+          courseName: c.courseName,
+          courseType: c.courseType,
+          category: c.category,
+          audit: c.countsForCredit ? "No" : "Yes",
+          credits: c.credits,
+          section: c.section,
         })),
-      }],
+      })),
     });
   } catch (error) {
-    console.error("[API] Error fetching course structure:", error);
+    console.error("[Courses API] Error fetching course data:", error);
     return NextResponse.json(
       { error: "Failed to fetch course data" },
       { status: 500 }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import crypto from "crypto";
 import { gapiLogin, gapiGetProfile, getStudentPhotoUrl } from "@/lib/gitam/gapi";
+import { purgeLegacyAuthCookies } from "@/lib/session";
 
 // Encryption helper for storing sensitive data
 function encrypt(text: string, key: string): string {
@@ -54,7 +55,11 @@ export async function POST(request: NextRequest) {
       
       const encryptionKey = process.env.SESSION_SECRET || "default-key-change-this";
       const cookieStore = await cookies();
-      
+
+      // Sweep out auth cookies from any previous name this app used, so a user
+      // who never logged out stops replaying them.
+      await purgeLegacyAuthCookies();
+
       // Store credentials for re-authentication (GAPI sessions expire quickly)
       // Credentials stored as JSON - will be encrypted with whole session
       const sessionData = {
@@ -68,7 +73,7 @@ export async function POST(request: NextRequest) {
       };
 
       // Store encrypted session
-      cookieStore.set("chitti_session", encrypt(JSON.stringify(sessionData), encryptionKey), {
+      cookieStore.set("gitamrepo_session", encrypt(JSON.stringify(sessionData), encryptionKey), {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
@@ -77,7 +82,7 @@ export async function POST(request: NextRequest) {
       });
 
       // Store user ID in a non-httpOnly cookie for client access
-      cookieStore.set("chitti_user", userId, {
+      cookieStore.set("gitamrepo_user", userId, {
         httpOnly: false,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",

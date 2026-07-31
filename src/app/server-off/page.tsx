@@ -54,7 +54,7 @@ export default function ServerOffPage() {
       </div>
 
       <div className="w-full max-w-md">
-        <div className="rounded-xl border border-white/10 dark:border-white/10 light:border-gray-300 bg-chitti-dark-light dark:bg-chitti-dark-light light:bg-gray-100 p-8 space-y-6 text-center">
+        <div className="rounded-xl border border-white/10 dark:border-white/10 light:border-gray-300 bg-gitamrepo-dark-light dark:bg-gitamrepo-dark-light light:bg-gray-100 p-8 space-y-6 text-center">
           {/* Icon */}
           <div className="flex justify-center">
             <div className="p-4 bg-red-500/20 rounded-full">

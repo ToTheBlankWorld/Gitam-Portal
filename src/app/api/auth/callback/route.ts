@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import crypto from "crypto";
 import { createInsForgeServiceClient } from "@/lib/insforge/server";
+import { purgeLegacyAuthCookies } from "@/lib/session";
 
 // Encryption helper for storing sensitive data
 function encrypt(text: string, key: string): string {
@@ -115,7 +116,10 @@ export async function POST(request: NextRequest) {
     // Store user info in cookies for compatibility with existing code
     const cookieStore = await cookies();
     const encryptionKey = process.env.SESSION_SECRET || "default-key-change-this";
-    
+
+    // Sweep out auth cookies from any previous name this app used.
+    await purgeLegacyAuthCookies();
+
     // Create session data
     const sessionData = {
       userId: regdno,
@@ -127,7 +131,7 @@ export async function POST(request: NextRequest) {
     };
 
     // Store encrypted session cookie (required by dashboard)
-    cookieStore.set("chitti_session", encrypt(JSON.stringify(sessionData), encryptionKey), {
+    cookieStore.set("gitamrepo_session", encrypt(JSON.stringify(sessionData), encryptionKey), {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
@@ -136,7 +140,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Store user ID in a non-httpOnly cookie for client access
-    cookieStore.set("chitti_user", regdno, {
+    cookieStore.set("gitamrepo_user", regdno, {
       httpOnly: false,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
@@ -145,7 +149,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Store email for reference
-    cookieStore.set("chitti_email", email, {
+    cookieStore.set("gitamrepo_email", email, {
       httpOnly: false,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",

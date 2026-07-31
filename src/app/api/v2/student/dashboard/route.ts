@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getAllStudentData, getTodayClasses, getOverallAttendance, getTotalFeesPaid } from "@/lib/gitam/mobile-api";
+import { getAllStudentData, getTodayClasses, getOverallAttendance } from "@/lib/gitam/mobile-api";
+import { getProfile, getFees, getPhotoUrl } from "@/lib/gitam/glearn";
 import { getSession } from "@/lib/session";
 
 export async function GET() {
@@ -11,62 +12,57 @@ export async function GET() {
     }
 
     const regdno = session.studentId || session.userId;
-    
+
     if (!regdno) {
       return NextResponse.json({ error: "No student ID found" }, { status: 400 });
     }
 
-    console.log(`[API] Fetching all dashboard data for ${regdno} via Mobile API`);
+    console.log(`[Dashboard API] Fetching dashboard data for ${regdno}`);
     const startTime = Date.now();
-    
-    const data = await getAllStudentData(regdno);
-    
-    const elapsed = Date.now() - startTime;
-    console.log(`[API] Dashboard data fetched in ${elapsed}ms (server: ${data.elapsed})`);
 
-    // Build response
+    // Profile and fees come from glearn. Timetable/attendance still come from the
+    // legacy batch edge function, which may be down - degrade instead of failing.
+    const [profile, fees, legacy] = await Promise.all([
+      getProfile(regdno),
+      getFees(regdno),
+      getAllStudentData(regdno).catch((error) => {
+        console.warn(`[Dashboard API] Timetable/attendance unavailable: ${error instanceof Error ? error.message : error}`);
+        return null;
+      }),
+    ]);
+
+    const elapsed = Date.now() - startTime;
+
     const response: Record<string, unknown> = {
       success: true,
-      fetchedAt: data.fetchedAt,
+      fetchedAt: new Date().toISOString(),
       elapsed: `${elapsed}ms`,
-      serverElapsed: data.elapsed,
+      // Signals to the UI that live class/attendance data could not be loaded.
+      scheduleUnavailable: !legacy,
     };
 
-    // Quick stats for dashboard cards
+    const todayClasses = legacy?.timetable ? getTodayClasses(legacy.timetable) : [];
+
     response.quickStats = {
-      attendance: data.attendance ? getOverallAttendance(data.attendance) : null,
-      classesToday: data.timetable ? getTodayClasses(data.timetable).length : 0,
-      totalFeesPaid: data.fees ? getTotalFeesPaid(data.fees) : null,
+      attendance: legacy?.attendance ? getOverallAttendance(legacy.attendance) : null,
+      classesToday: todayClasses.length,
+      totalFeesPaid: fees.totals.total,
     };
 
-    // Student info from profile or timetable
-    if (data.profile) {
+    if (profile) {
       response.student = {
-        name: data.profile.name,
-        regdno: data.profile.regdno,
-        email: data.profile.emailid,
-        campus: data.profile.campus,
-        branch: data.profile.branch_code,
-        semester: data.profile.curr_sem,
-        batch: data.profile.batch,
-        photoUrl: `https://doeresults.gitam.edu/photo/img.aspx?id=${data.profile.regdno}`,
-      };
-    } else if (data.timetable) {
-      response.student = {
-        name: data.timetable.name,
-        regdno: data.timetable.regdno,
-        campus: data.timetable.campus,
-        branch: data.timetable.branch,
-        semester: data.timetable.semester || data.timetable.curr_sem,
-        batch: data.timetable.batch,
-        photoUrl: `https://doeresults.gitam.edu/photo/img.aspx?id=${data.timetable.regdno}`,
+        name: profile.name,
+        regdno: profile.regdno,
+        email: profile.email,
+        campus: profile.campus,
+        branch: profile.branch,
+        semester: profile.semester,
+        photoUrl: getPhotoUrl(profile.regdno),
       };
     }
 
-    // Today's classes from timetable
-    if (data.timetable) {
-      const todayClasses = getTodayClasses(data.timetable);
-      response.todayClasses = todayClasses.map(slot => ({
+    if (legacy?.timetable) {
+      response.todayClasses = todayClasses.map((slot) => ({
         time: slot.timeslots?.match(/Slot: (\d{2}:\d{2} to \d{2}:\d{2})/)?.[1] || slot.timeslots,
         courseCode: slot.subjecT_CODE,
         courseName: slot.subject_name?.trim(),
@@ -76,18 +72,16 @@ export async function GET() {
       }));
     }
 
-    // Attendance breakdown (semester-wise)
-    if (data.attendance?.sem && Array.isArray(data.attendance.sem)) {
-      response.attendanceBreakdown = data.attendance.sem.map(r => ({
+    if (Array.isArray(legacy?.attendance?.sem)) {
+      response.attendanceBreakdown = legacy.attendance.sem.map((r) => ({
         courseCode: r.coursecode,
         courseName: r.coursename,
         percentage: parseFloat(r.percentage) || 0,
       }));
     }
 
-    // Today's attendance
-    if (data.attendance?.today && Array.isArray(data.attendance.today)) {
-      response.todayAttendance = data.attendance.today.map(t => ({
+    if (Array.isArray(legacy?.attendance?.today)) {
+      response.todayAttendance = legacy.attendance.today.map((t) => ({
         time: t.date,
         course: t.course,
         faculty: t.faculty,
@@ -95,32 +89,23 @@ export async function GET() {
       }));
     }
 
-    // Fee summary
-    if (data.fees) {
-      const totalPaid = getTotalFeesPaid(data.fees);
-      const allTransactions = [
-        ...(data.fees.tuition || []),
-        ...(data.fees.hostel || []),
-        ...(data.fees.evaluation || []),
-        ...(data.fees.others || []),
-      ];
-      response.feesSummary = {
-        totalPaid,
-        recentTransactions: allTransactions
-          .sort((a, b) => new Date(b.payment_date).getTime() - new Date(a.payment_date).getTime())
-          .slice(0, 5)
-          .map(t => ({
-            id: t.transaction_ID,
-            date: t.payment_date,
-            amount: parseInt(t.total_fare) || 0,
-            type: t.fee_type,
-          })),
-      };
-    }
+    const allTransactions = [...fees.tuition, ...fees.evaluation, ...fees.others];
+    response.feesSummary = {
+      totalPaid: fees.totals.total,
+      recentTransactions: allTransactions
+        .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
+        .slice(0, 5)
+        .map((t) => ({
+          id: t.transactionId,
+          date: t.date,
+          amount: t.amount,
+          type: t.description,
+        })),
+    };
 
     return NextResponse.json(response);
   } catch (error) {
-    console.error("[API] Error fetching dashboard data:", error);
+    console.error("[Dashboard API] Error fetching dashboard data:", error);
     return NextResponse.json(
       { error: "Failed to fetch dashboard data" },
       { status: 500 }

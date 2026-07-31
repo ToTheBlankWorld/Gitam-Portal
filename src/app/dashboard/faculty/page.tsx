@@ -1,277 +1,351 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Users, Search, Building, User, BookOpen, Mail } from "lucide-react";
+import {
+  Users,
+  Search,
+  Loader2,
+  BadgeCheck,
+  UserX,
+  Download,
+  History,
+  Info,
+  AlertTriangle,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
-import { SkeletonBox, SkeletonAvatar } from "@/components/ui/skeleton-loader";
 
-function FacultyPageSkeleton() {
+const RECENT_KEY = "faculty_recent_ids";
+const RECENT_LIMIT = 8;
+
+type LookupState =
+  | { status: "idle" }
+  | { status: "loading"; employeeId: string }
+  | { status: "found"; employeeId: string; photo: string }
+  | { status: "missing"; employeeId: string }
+  | { status: "error"; employeeId: string; message: string };
+
+interface LookupResponse {
+  success: boolean;
+  employeeId?: string;
+  found?: boolean;
+  photo?: string | null;
+  error?: string;
+}
+
+export default function FacultyPage() {
+  const [empId, setEmpId] = useState("");
+  const [result, setResult] = useState<LookupState>({ status: "idle" });
+  const [recent, setRecent] = useState<string[]>([]);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(RECENT_KEY);
+      if (stored) setRecent(JSON.parse(stored));
+    } catch {
+      // A malformed entry just means there is no history to show.
+    }
+  }, []);
+
+  const rememberId = useCallback((id: string) => {
+    setRecent((prev) => {
+      const next = [id, ...prev.filter((r) => r !== id)].slice(0, RECENT_LIMIT);
+      try {
+        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      } catch {
+        // Private-mode storage failure is not worth interrupting the lookup.
+      }
+      return next;
+    });
+  }, []);
+
+  const lookup = useCallback(
+    async (rawId: string) => {
+      const id = rawId.trim();
+      if (!id) return;
+
+      if (!/^\d{1,10}$/.test(id)) {
+        setResult({ status: "error", employeeId: id, message: "Employee ID must be numbers only." });
+        return;
+      }
+
+      setEmpId(id);
+      setResult({ status: "loading", employeeId: id });
+
+      try {
+        const response = await fetch(`/api/faculty/lookup?empid=${id}`);
+        const data: LookupResponse = await response.json();
+
+        if (!data.success) {
+          setResult({
+            status: "error",
+            employeeId: id,
+            message: data.error || "Lookup failed. Try again.",
+          });
+          return;
+        }
+
+        if (data.found && data.photo) {
+          setResult({ status: "found", employeeId: id, photo: data.photo });
+          rememberId(id);
+        } else {
+          setResult({ status: "missing", employeeId: id });
+        }
+      } catch {
+        setResult({
+          status: "error",
+          employeeId: id,
+          message: "Network error. Check your connection and try again.",
+        });
+      }
+    },
+    [rememberId]
+  );
+
+  const clearRecent = () => {
+    setRecent([]);
+    try {
+      localStorage.removeItem(RECENT_KEY);
+    } catch {
+      // Nothing to do - the in-memory list is already cleared.
+    }
+  };
+
   return (
     <div className="space-y-6">
-      {/* Header skeleton */}
+      {/* Header */}
       <div className="flex items-center gap-3">
-        <SkeletonBox width={32} height={32} rounded="md" />
-        <SkeletonBox width={100} height={28} rounded="md" />
-      </div>
-
-      {/* Search box skeleton */}
-      <div className="glass rounded-xl p-6 space-y-4">
-        <div className="flex items-center gap-2">
-          <SkeletonBox width={20} height={20} rounded="sm" />
-          <SkeletonBox width={220} height={18} rounded="sm" />
+        <div className="p-2.5 rounded-xl bg-blue-500/10">
+          <Users className="h-6 w-6 text-blue-500" />
         </div>
-        <div className="flex gap-3 flex-col sm:flex-row">
-          <SkeletonBox width="100%" height={40} rounded="md" className="flex-1" />
-          <SkeletonBox width={100} height={40} rounded="md" />
+        <div>
+          <h1 className="text-2xl font-bold text-white dark:text-white light:text-gray-900">
+            Faculty Lookup
+          </h1>
+          <p className="text-sm text-gray-400 dark:text-gray-400 light:text-gray-600">
+            Search the GITAM staff directory by employee ID
+          </p>
         </div>
       </div>
 
-      {/* Your Faculty section skeleton */}
-      <div className="space-y-4">
-        <div className="flex items-center gap-2">
-          <SkeletonBox width={20} height={20} rounded="sm" />
-          <SkeletonBox width={150} height={18} rounded="sm" />
+      {/* Search */}
+      <div className="glass rounded-xl p-6">
+        <div className="flex items-center gap-2 mb-4">
+          <Search className="h-4 w-4 text-gray-400" />
+          <h2 className="text-sm font-semibold text-white dark:text-white light:text-gray-900">
+            Employee ID
+          </h2>
         </div>
-        <SkeletonBox width="100%" height={40} rounded="md" />
-        
-        {/* Faculty grid skeleton */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[...Array(6)].map((_, i) => (
-            <div key={i} className="glass rounded-xl p-6">
-              <div className="flex items-center gap-4 mb-4">
-                <SkeletonAvatar size={56} />
-                <div className="flex-1 space-y-2">
-                  <SkeletonBox width="80%" height={16} rounded="sm" />
-                  <SkeletonBox width="50%" height={14} rounded="sm" />
-                </div>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Input
+            inputMode="numeric"
+            placeholder="e.g. 2001"
+            value={empId}
+            onChange={(e) => setEmpId(e.target.value.replace(/[^\d]/g, ""))}
+            onKeyDown={(e) => e.key === "Enter" && lookup(empId)}
+            className="bg-white/5 border-white/10 flex-1 h-11 text-base"
+          />
+          <Button
+            onClick={() => lookup(empId)}
+            disabled={!empId.trim() || result.status === "loading"}
+            className="h-11 px-6 bg-blue-600 text-white hover:bg-blue-500 disabled:opacity-40"
+          >
+            {result.status === "loading" ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Search className="h-4 w-4 mr-2" />
+            )}
+            Look up
+          </Button>
+        </div>
+
+        {/* Recent lookups */}
+        {recent.length > 0 && (
+          <div className="mt-5 pt-4 border-t border-white/10">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-1.5 text-xs text-gray-500">
+                <History className="h-3.5 w-3.5" />
+                Recent
               </div>
-              <div className="space-y-2">
-                <SkeletonBox width="60%" height={12} rounded="sm" />
-                <SkeletonBox width="40%" height={12} rounded="sm" />
-              </div>
+              <button
+                onClick={clearRecent}
+                className="text-xs text-gray-500 hover:text-gray-300 transition-colors flex items-center gap-1"
+              >
+                <X className="h-3 w-3" />
+                Clear
+              </button>
             </div>
-          ))}
+            <div className="flex flex-wrap gap-2">
+              {recent.map((id) => (
+                <button
+                  key={id}
+                  onClick={() => lookup(id)}
+                  className={cn(
+                    "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors",
+                    "bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white",
+                    result.status !== "idle" &&
+                      result.employeeId === id &&
+                      "bg-blue-600/20 text-blue-300"
+                  )}
+                >
+                  {id}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Result */}
+      {result.status === "loading" && <ResultSkeleton employeeId={result.employeeId} />}
+
+      {result.status === "found" && (
+        <FacultyCard employeeId={result.employeeId} photo={result.photo} />
+      )}
+
+      {result.status === "missing" && (
+        <StatusPanel
+          tone="warning"
+          icon={UserX}
+          title={`No record for ${result.employeeId}`}
+          body="The staff directory has no photo filed against this employee ID. Either the ID does not exist or the record carries no photo."
+        />
+      )}
+
+      {result.status === "error" && (
+        <StatusPanel
+          tone="critical"
+          icon={AlertTriangle}
+          title="Lookup failed"
+          body={result.message}
+        />
+      )}
+
+      {result.status === "idle" && (
+        <div className="glass rounded-xl p-10 text-center">
+          <div className="inline-flex p-3 rounded-full bg-white/5 mb-4">
+            <Search className="h-6 w-6 text-gray-500" />
+          </div>
+          <p className="text-white dark:text-white light:text-gray-900 font-medium">
+            Enter an employee ID to begin
+          </p>
+          <p className="text-sm text-gray-400 mt-1 max-w-md mx-auto">
+            IDs are numeric and appear on staff profiles and course allocations.
+          </p>
+        </div>
+      )}
+
+      {/* What this page can and cannot show */}
+      <div className="glass rounded-xl p-4 flex gap-3">
+        <Info className="h-4 w-4 text-gray-400 flex-shrink-0 mt-0.5" />
+        <p className="text-xs text-gray-400 dark:text-gray-400 light:text-gray-600 leading-relaxed">
+          GITAM publishes no open faculty-details API - every name, department and email
+          endpoint sits behind the staff login. The official portrait is the only record
+          reachable without credentials, so that is what this lookup returns.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function FacultyCard({ employeeId, photo }: { employeeId: string; photo: string }) {
+  return (
+    <div className="glass rounded-xl p-6 flex flex-col sm:flex-row gap-6">
+      {/* Portrait */}
+      <div className="w-40 h-40 mx-auto sm:mx-0 flex-shrink-0 rounded-xl overflow-hidden bg-white/5 ring-1 ring-white/10">
+        {/* Data URI from our own API - next/image optimisation adds nothing here. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={photo} alt={`Faculty ${employeeId}`} className="w-full h-full object-cover" />
+      </div>
+
+      {/* Details */}
+      <div className="flex-1 min-w-0 flex flex-col justify-center text-center sm:text-left">
+        <div className="inline-flex items-center gap-1.5 self-center sm:self-start px-2.5 py-1 rounded-full bg-emerald-500/10 mb-3">
+          <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" />
+          <span className="text-xs font-medium text-emerald-400">Record found</span>
+        </div>
+
+        <p className="text-xs uppercase tracking-wider text-gray-500">Employee ID</p>
+        <p className="text-3xl font-bold text-white dark:text-white light:text-gray-900 tabular-nums">
+          {employeeId}
+        </p>
+
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+          <Field label="Source" value="GITAM staff directory" />
+          <Field label="Portrait" value="On record" />
+        </div>
+
+        <div className="mt-5 flex flex-wrap gap-2 justify-center sm:justify-start">
+          <a href={photo} download={`faculty-${employeeId}.jpg`}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-gray-300 hover:text-white bg-white/5 hover:bg-white/10"
+            >
+              <Download className="h-4 w-4 mr-2" />
+              Download photo
+            </Button>
+          </a>
         </div>
       </div>
     </div>
   );
 }
 
-interface FacultyMember {
-  name: string;
-  employeeId: string;
-  designation?: string;
-  department?: string;
-  email?: string;
-  photoUrl: string | null;
-  courses?: string[];
-  photoLoaded?: boolean;
-  photoError?: boolean;
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-lg bg-white/5 px-3 py-2">
+      <p className="text-[11px] uppercase tracking-wider text-gray-500">{label}</p>
+      <p className="text-sm text-white dark:text-white light:text-gray-900 mt-0.5">{value}</p>
+    </div>
+  );
 }
 
-export default function FacultyPage() {
-  const [faculty, setFaculty] = useState<FacultyMember[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [empIdSearch, setEmpIdSearch] = useState("");
-  const [customFaculty, setCustomFaculty] = useState<FacultyMember | null>(null);
-  const [photoStatus, setPhotoStatus] = useState<Record<string, 'loading' | 'loaded' | 'error'>>({});
-
-  useEffect(() => {
-    fetchFaculty();
-  }, []);
-
-  const fetchFaculty = async () => {
-    try {
-      // Use v2 API which gets faculty from mobile API timetable (includes empid)
-      const response = await fetch("/api/v2/student/faculty");
-      const data = await response.json();
-      
-      if (data.success && data.faculty && data.faculty.length > 0) {
-        setFaculty(data.faculty);
-      } else {
-        // Fallback to v1 API if v2 fails
-        const v1Response = await fetch("/api/student/faculty");
-        const v1Data = await v1Response.json();
-        if (v1Data.success && v1Data.faculty) {
-          setFaculty(v1Data.faculty);
-        }
-      }
-    } catch (error) {
-      console.error("Error fetching faculty:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const searchFacultyByEmpId = () => {
-    if (!empIdSearch.trim()) return;
-    
-    // Use proxy API to avoid CORS issues
-    const photoUrl = `/api/faculty-photo?empid=${empIdSearch.trim()}`;
-    
-    setCustomFaculty({
-      name: "Faculty Member",
-      employeeId: empIdSearch.trim(),
-      photoUrl,
-    });
-    // Reset photo status for custom search
-    setPhotoStatus(prev => ({ ...prev, custom: 'loading' }));
-  };
-
-  const filteredFaculty = faculty.filter((f) =>
-    f.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    f.department?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
-
-  if (loading) {
-    return <FacultyPageSkeleton />;
-  }
+function StatusPanel({
+  tone,
+  icon: Icon,
+  title,
+  body,
+}: {
+  tone: "warning" | "critical";
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  body: string;
+}) {
+  // Status colour always ships with an icon and a label, never colour alone.
+  const styles =
+    tone === "critical"
+      ? { ring: "ring-red-500/20", bg: "bg-red-500/10", fg: "text-red-400" }
+      : { ring: "ring-amber-500/20", bg: "bg-amber-500/10", fg: "text-amber-400" };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Users className="h-8 w-8 text-chitti-yellow" />
-        <h1 className="text-2xl font-bold text-white dark:text-white light:text-gray-900">Faculty</h1>
+    <div className={cn("glass rounded-xl p-6 ring-1 flex gap-4", styles.ring)}>
+      <div className={cn("p-2 rounded-lg h-fit", styles.bg)}>
+        <Icon className={cn("h-5 w-5", styles.fg)} />
       </div>
-
-      {/* Search by Employee ID */}
-      <div className="glass rounded-xl p-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Search className="h-5 w-5 text-gray-400" />
-          <h2 className="font-semibold text-white dark:text-white light:text-gray-900">Look Up Faculty by Employee ID</h2>
-        </div>
-        
-        <div className="flex gap-3 flex-col sm:flex-row">
-          <Input
-            placeholder="Enter Employee ID (e.g., 12345)"
-            value={empIdSearch}
-            onChange={(e) => setEmpIdSearch(e.target.value)}
-            className="bg-white/5 border-white/10 flex-1"
-            onKeyDown={(e) => e.key === "Enter" && searchFacultyByEmpId()}
-          />
-          <Button onClick={searchFacultyByEmpId} className="bg-chitti-yellow text-black hover:bg-chitti-yellow/90">
-            <Search className="h-4 w-4 mr-2" />
-            Search
-          </Button>
-        </div>
-
-        {customFaculty && (
-          <div className="mt-4 p-4 bg-white/5 rounded-lg flex items-center gap-4">
-            <div className="w-20 h-20 rounded-lg overflow-hidden bg-gradient-to-br from-blue-500 to-purple-600 flex-shrink-0 relative">
-              {customFaculty.photoUrl && (
-                <Image
-                  src={customFaculty.photoUrl}
-                  alt={customFaculty.name}
-                  width={80}
-                  height={80}
-                  className={cn(
-                    "object-cover w-full h-full transition-opacity duration-300",
-                    photoStatus['custom'] === 'loaded' ? "opacity-100" : "opacity-0"
-                  )}
-                  unoptimized
-                  onLoad={() => setPhotoStatus(prev => ({ ...prev, custom: 'loaded' }))}
-                  onError={() => setPhotoStatus(prev => ({ ...prev, custom: 'error' }))}
-                />
-              )}
-              {(!customFaculty.photoUrl || photoStatus['custom'] !== 'loaded') && (
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <User className="h-10 w-10 text-white/50" />
-                </div>
-              )}
-            </div>
-            <div>
-              <h3 className="font-semibold text-white dark:text-white light:text-gray-900">{customFaculty.name}</h3>
-              <p className="text-sm text-gray-400 dark:text-gray-400 light:text-gray-600">Employee ID: {customFaculty.employeeId}</p>
-            </div>
-          </div>
-        )}
+      <div>
+        <p className={cn("font-semibold", styles.fg)}>{title}</p>
+        <p className="text-sm text-gray-400 dark:text-gray-400 light:text-gray-600 mt-1 max-w-xl">
+          {body}
+        </p>
       </div>
+    </div>
+  );
+}
 
-      {/* Your Course Instructors */}
-      <div className="glass rounded-xl p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="font-semibold text-white">Your Course Instructors</h2>
-          <div className="relative w-64">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <Input
-              placeholder="Search faculty..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 bg-white/5 border-white/10"
-            />
-          </div>
-        </div>
-
-        {filteredFaculty.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
-            {filteredFaculty.map((member, index) => (
-              <div
-                key={`${member.name}-${index}`}
-                className="glass rounded-xl overflow-hidden hover:bg-white/10 transition-all group"
-              >
-                {/* Photo Section - Square aspect ratio */}
-                <div className="relative aspect-square bg-gradient-to-br from-blue-600 to-purple-700 overflow-hidden">
-                  {member.photoUrl && (
-                    <Image
-                      src={member.photoUrl}
-                      alt={member.name}
-                      fill
-                      className={cn(
-                        "object-cover transition-opacity duration-300",
-                        photoStatus[member.employeeId] === 'loaded' ? "opacity-100" : "opacity-0"
-                      )}
-                      unoptimized
-                      onLoad={() => setPhotoStatus(prev => ({ ...prev, [member.employeeId]: 'loaded' }))}
-                      onError={() => setPhotoStatus(prev => ({ ...prev, [member.employeeId]: 'error' }))}
-                    />
-                  )}
-                  {/* Show fallback icon only if no photo or photo failed to load */}
-                  {(!member.photoUrl || photoStatus[member.employeeId] !== 'loaded') && (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="w-16 h-16 rounded-full bg-gradient-to-b from-secondary to-secondary/80 shadow-md border border-border/30 flex items-center justify-center">
-                        <User className="h-8 w-8 text-foreground" />
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Info Section - Compact */}
-                <div className="p-3">
-                  <h3 className="font-semibold text-white text-sm truncate group-hover:text-chitti-yellow transition-colors">
-                    {member.name}
-                  </h3>
-                  
-                  {member.employeeId && (
-                    <p className="text-[10px] text-gray-500 mt-0.5 font-mono">ID: {member.employeeId}</p>
-                  )}
-
-                  {member.courses && member.courses.length > 0 && (
-                    <div className="flex items-center gap-1 mt-1.5 text-[10px] text-gray-500">
-                      <BookOpen className="h-3 w-3 flex-shrink-0" />
-                      <span className="truncate">{member.courses[0]}</span>
-                    </div>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="text-center py-12 text-gray-400">
-            <Users className="h-12 w-12 mx-auto mb-4 opacity-50" />
-            <p>No faculty members found</p>
-            <p className="text-sm mt-2">Faculty information is extracted from your timetable</p>
-          </div>
-        )}
+function ResultSkeleton({ employeeId }: { employeeId: string }) {
+  return (
+    <div className="glass rounded-xl p-6 flex flex-col sm:flex-row gap-6">
+      <div className="w-40 h-40 mx-auto sm:mx-0 rounded-xl bg-white/5 animate-pulse flex items-center justify-center">
+        <Loader2 className="h-6 w-6 text-gray-600 animate-spin" />
       </div>
-
-      {/* Note about photos */}
-      <div className="text-center text-sm text-gray-500">
-        <p>Faculty photos are loaded from GITAM staff portal.</p>
+      <div className="flex-1 flex flex-col justify-center gap-3">
+        <div className="h-3 w-24 rounded bg-white/5 animate-pulse" />
+        <div className="h-8 w-40 rounded bg-white/5 animate-pulse" />
+        <p className="text-sm text-gray-500">Checking the staff directory for {employeeId}...</p>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAttendance, getOverallAttendance, getTimetable } from "@/lib/gitam/mobile-api";
+import { getProfile } from "@/lib/gitam/glearn";
 import { getSession } from "@/lib/session";
 
 export async function GET() {
@@ -11,57 +12,62 @@ export async function GET() {
     }
 
     const regdno = session.studentId || session.userId;
-    
+
     if (!regdno) {
       return NextResponse.json({ error: "No student ID found" }, { status: 400 });
     }
 
-    console.log(`[API] Fetching attendance for ${regdno} via Mobile API`);
-    
-    // getAttendance returns AttendanceResponse with today/yesterday/sem
-    const result = await getAttendance(regdno);
-    
-    // Also get timetable for student info and daily class counts
-    const timetable = await getTimetable(regdno);
+    console.log(`[Attendance API] Fetching attendance for ${regdno}`);
 
-    // Calculate overall attendance
+    const profile = await getProfile(regdno);
+    const studentInfo = {
+      name: profile?.name || "",
+      regdno: profile?.regdno || regdno,
+      campus: profile?.campus || "",
+      branch: profile?.branch || "",
+      semester: profile?.semester || "",
+    };
+
+    // Attendance and timetable still come from the legacy batch edge function.
+    let result: Awaited<ReturnType<typeof getAttendance>>;
+    let timetable: Awaited<ReturnType<typeof getTimetable>>;
+    try {
+      [result, timetable] = await Promise.all([getAttendance(regdno), getTimetable(regdno)]);
+    } catch (error) {
+      console.warn(`[Attendance API] Upstream unavailable: ${error instanceof Error ? error.message : error}`);
+      return NextResponse.json({
+        success: false,
+        unavailable: true,
+        error: "Attendance service is temporarily unavailable",
+        overall: 0,
+        records: [],
+        today: [],
+        yesterday: [],
+        dailyClassCounts: {},
+        studentInfo,
+      });
+    }
+
     const overall = getOverallAttendance(result);
-    
-    // Calculate daily class counts from timetable
+
     const dailyClassCounts: Record<string, number> = {};
     const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
     for (const day of days) {
       const slots = (timetable as Record<string, any>)[day] || [];
       dailyClassCounts[day] = slots.length;
     }
-    
-    // Map semester attendance records
-    // We only have percentage, so we'll estimate counts based on a typical semester
-    const records = result.sem?.map(r => {
-      const percentage = parseFloat(r.percentage) || 0;
-      // Estimate: typical course has ~40-50 classes per semester
-      // We'll show what we know and let the UI handle missing data
-      return {
-        courseCode: r.coursecode,
-        courseName: r.coursename,
-        percentage,
-        // These are estimates - actual data may vary
-        totalClasses: 0, // Unknown from API
-        present: 0,
-        absent: 0,
-      };
-    }) || [];
 
-    // Today's attendance
-    const todayAttendance = result.today?.map(t => ({
-      time: t.date,
-      course: t.course,
-      faculty: t.faculty,
-      status: t.status,
+    // The upstream only exposes a percentage, not raw class counts.
+    const records = result.sem?.map(r => ({
+      courseCode: r.coursecode,
+      courseName: r.coursename,
+      percentage: parseFloat(r.percentage) || 0,
+      totalClasses: 0,
+      present: 0,
+      absent: 0,
     })) || [];
 
-    // Yesterday's attendance
-    const yesterdayAttendance = result.yesterday?.map(t => ({
+    const mapDay = (rows: typeof result.today) => rows?.map(t => ({
       time: t.date,
       course: t.course,
       faculty: t.faculty,
@@ -72,19 +78,13 @@ export async function GET() {
       success: true,
       overall,
       records,
-      today: todayAttendance,
-      yesterday: yesterdayAttendance,
+      today: mapDay(result.today),
+      yesterday: mapDay(result.yesterday),
       dailyClassCounts,
-      studentInfo: {
-        name: timetable.name,
-        regdno: timetable.regdno,
-        campus: timetable.campus,
-        branch: timetable.branch,
-        semester: timetable.semester || timetable.curr_sem,
-      },
+      studentInfo,
     });
   } catch (error) {
-    console.error("[API] Error fetching attendance:", error);
+    console.error("[Attendance API] Error fetching attendance:", error);
     return NextResponse.json(
       { error: "Failed to fetch attendance data" },
       { status: 500 }

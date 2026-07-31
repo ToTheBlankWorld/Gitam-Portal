@@ -10,8 +10,8 @@ export default async function DashboardRootLayout({
 }) {
   // Check authentication
   const cookieStore = await cookies();
-  const session = cookieStore.get("chitti_session");
-  const userId = cookieStore.get("chitti_user");
+  const session = cookieStore.get("gitamrepo_session");
+  const userId = cookieStore.get("gitamrepo_user");
 
   if (!session || !userId) {
     redirect("/");

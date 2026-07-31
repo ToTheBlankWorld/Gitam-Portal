@@ -33,7 +33,7 @@ function ProtectedRegistrationContent() {
   if (!mounted) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-chitti-dark via-chitti-dark-light to-chitti-dark flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-gitamrepo-dark via-gitamrepo-dark-light to-gitamrepo-dark flex items-center justify-center p-4">
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         <div className="absolute top-20 right-20 w-72 h-72 bg-red-500/10 rounded-full blur-3xl" />
         <div className="absolute bottom-20 left-20 w-96 h-96 bg-orange-500/10 rounded-full blur-3xl" />
@@ -45,7 +45,7 @@ function ProtectedRegistrationContent() {
         transition={{ duration: 0.6 }}
         className="relative max-w-2xl"
       >
-        <div className="bg-chitti-dark-light border border-red-500/30 rounded-2xl p-8 md:p-12 shadow-2xl">
+        <div className="bg-gitamrepo-dark-light border border-red-500/30 rounded-2xl p-8 md:p-12 shadow-2xl">
           {/* Icon */}
           <motion.div
             initial={{ scale: 0 }}
@@ -130,7 +130,7 @@ import { Suspense } from "react";
 
 export default function ProtectedRegistrationPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-gradient-to-br from-chitti-dark via-chitti-dark-light to-chitti-dark flex items-center justify-center"><div className="text-gray-300">Loading...</div></div>}>
+    <Suspense fallback={<div className="min-h-screen bg-gradient-to-br from-gitamrepo-dark via-gitamrepo-dark-light to-gitamrepo-dark flex items-center justify-center"><div className="text-gray-300">Loading...</div></div>}>
       <ProtectedRegistrationContent />
     </Suspense>
   );

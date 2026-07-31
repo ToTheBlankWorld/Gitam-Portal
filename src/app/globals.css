@@ -83,11 +83,11 @@
   }
   
   ::-webkit-scrollbar-track {
-    @apply bg-chitti-dark-lighter rounded-full;
+    @apply bg-gitamrepo-dark-lighter rounded-full;
   }
   
   ::-webkit-scrollbar-thumb {
-    @apply bg-chitti-dark-light rounded-full;
+    @apply bg-gitamrepo-dark-light rounded-full;
   }
   
   ::-webkit-scrollbar-thumb:hover {
@@ -183,7 +183,7 @@
   
   /* Gradient text - warm metallic */
   .text-gradient {
-    @apply bg-gradient-to-r from-chitti-yellow to-chitti-yellow-light bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-gitamrepo-blue to-gitamrepo-blue-light bg-clip-text text-transparent;
     filter: drop-shadow(0 2px 4px rgba(244, 164, 96, 0.2));
   }
   
@@ -232,7 +232,7 @@
   /* Input focus effect - glass-like */
   .input-focus {
     @apply transition-all duration-200;
-    @apply focus:ring-2 focus:ring-chitti-yellow/50 focus:border-chitti-yellow;
+    @apply focus:ring-2 focus:ring-gitamrepo-blue/50 focus:border-gitamrepo-blue;
   }
   
   /* Button shine effect - skeuomorphic gloss */
@@ -393,7 +393,7 @@
   }
   
   .progress-good {
-    @apply bg-gradient-to-r from-chitti-yellow to-chitti-yellow-light;
+    @apply bg-gradient-to-r from-gitamrepo-blue to-gitamrepo-blue-light;
     box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   }
   
@@ -437,8 +437,8 @@
   }
 }
 
-/* CHITTI Logo animation */
-.chitti-logo {
+/* GitamRepo Logo animation */
+.gitamrepo-logo {
   animation: float 3s ease-in-out infinite;
 }
 
@@ -478,9 +478,9 @@ html.light svg {
 
 /* Light mode background conversions */
 html.light {
-  --chitti-dark: #ffffff;
-  --chitti-dark-light: #f3f4f6;
-  --chitti-dark-lighter: #e5e7eb;
+  --gitamrepo-dark: #ffffff;
+  --gitamrepo-dark-light: #f3f4f6;
+  --gitamrepo-dark-lighter: #e5e7eb;
 }
 
 /* Page transition */

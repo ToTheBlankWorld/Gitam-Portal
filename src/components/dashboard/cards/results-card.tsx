@@ -14,6 +14,10 @@ interface SemesterSGPA {
   credits: number;
 }
 
+// Deterministic placeholder bars: a random height here renders differently on the
+// server and the client, which trips React's hydration check.
+const SKELETON_BAR_HEIGHTS = [48, 72, 58, 84, 66, 92];
+
 function ResultsCardSkeleton() {
   return (
     <div className="glass rounded-xl p-6">
@@ -32,10 +36,10 @@ function ResultsCardSkeleton() {
         <SkeletonBox width={80} height={14} rounded="sm" className="mx-auto mt-2" />
       </div>
 
-      {/* Chart skeleton */}
+      {/* Chart skeleton - fixed heights so SSR and client markup match */}
       <div className="flex items-end justify-between gap-2 h-24 mb-4">
-        {[...Array(6)].map((_, i) => (
-          <SkeletonBox key={i} width="100%" height={`${30 + Math.random() * 70}%`} rounded="lg" className="flex-1" />
+        {SKELETON_BAR_HEIGHTS.map((height, i) => (
+          <SkeletonBox key={i} width="100%" height={`${height}%`} rounded="lg" className="flex-1" />
         ))}
       </div>
 
@@ -77,20 +81,15 @@ export function ResultsCard() {
       
       if (data.success) {
         setCgpa(parseFloat(data.latestCgpa) || 0);
-        // Merge semesters (Sem 1–4) and sem5Plus into one history array
-        const fromSemesters: SemesterSGPA[] = (data.semesters || []).map((sem: { semester: number; performance?: { sgpa: string; credits: string } }) => ({
-          semester: sem.semester,
-          sgpa: parseFloat(sem.performance?.sgpa || "0"),
-          credits: parseInt(sem.performance?.credits || "0"),
-        }));
-        const fromSem5Plus: SemesterSGPA[] = (data.sem5Plus || [])
-          .filter((sem: { performance?: { sgpa: string } | null }) => sem.performance?.sgpa)
+        // The results API now returns every graded semester in one ordered array.
+        const history: SemesterSGPA[] = (data.semesters || [])
           .map((sem: { semester: number; performance?: { sgpa: string; credits: string } }) => ({
             semester: sem.semester,
             sgpa: parseFloat(sem.performance?.sgpa || "0"),
             credits: parseInt(sem.performance?.credits || "0"),
-          }));
-        const history = [...fromSemesters, ...fromSem5Plus].sort((a, b) => a.semester - b.semester);
+          }))
+          .filter((sem: SemesterSGPA) => Number.isFinite(sem.sgpa) && sem.sgpa > 0)
+          .sort((a: SemesterSGPA, b: SemesterSGPA) => a.semester - b.semester);
         setSgpaHistory(history);
       }
     } catch (error) {
@@ -167,9 +166,9 @@ export function ResultsCard() {
                   className={cn(
                     "flex-1 rounded-t-lg transition-colors cursor-pointer",
                     sem.sgpa === maxSGPA
-                      ? "bg-chitti-yellow"
+                      ? "bg-emerald-500"
                       : index === sgpaHistory.length - 1
-                      ? "bg-blue-500/50"
+                      ? "bg-blue-500"
                       : "bg-white/20 hover:bg-white/30"
                   )}
                   title={`Sem ${sem.semester}: ${sem.sgpa}`}

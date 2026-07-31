@@ -10,14 +10,14 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        // Skeuomorphism Brand Colors - black and blue palette
-        chitti: {
-          yellow: "#3b82f6",
-          "yellow-dark": "#1d4ed8",
-          "yellow-light": "#60a5fa",
-          dark: "var(--chitti-dark, #0f0f0f)",
-          "dark-light": "var(--chitti-dark-light, #1a1a1a)",
-          "dark-lighter": "var(--chitti-dark-lighter, #2a2a2a)",
+        // GitamRepo brand colours - black and blue palette
+        gitamrepo: {
+          blue: "#3b82f6",
+          "blue-dark": "#1d4ed8",
+          "blue-light": "#60a5fa",
+          dark: "var(--gitamrepo-dark, #0f0f0f)",
+          "dark-light": "var(--gitamrepo-dark-light, #1a1a1a)",
+          "dark-lighter": "var(--gitamrepo-dark-lighter, #2a2a2a)",
         },
         // Shadcn UI colors
         background: "hsl(var(--background))",
@@ -117,7 +117,7 @@ const config: Config = {
       },
       backgroundImage: {
         "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
-        "chitti-gradient": "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",
+        "gitamrepo-gradient": "linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)",
         "dark-gradient": "linear-gradient(180deg, #0f0f0f 0%, #1a1a1a 100%)",
       },
     },

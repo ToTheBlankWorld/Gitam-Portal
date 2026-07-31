@@ -256,7 +256,7 @@ export default function RateLimitControlPage() {
       )}
 
       {/* Rate Limiting Toggle Card */}
-      <Card className="bg-chitti-dark-light border-white/10 p-8">
+      <Card className="bg-gitamrepo-dark-light border-white/10 p-8">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
             <h2 className="text-2xl font-bold text-white">Rate Limiting Status</h2>
@@ -315,7 +315,7 @@ export default function RateLimitControlPage() {
       </Card>
 
       {/* User Quotas Table */}
-      <Card className="bg-chitti-dark-light border-white/10 p-6">
+      <Card className="bg-gitamrepo-dark-light border-white/10 p-6">
         <div className="mb-6">
           <h2 className="text-2xl font-bold text-white">User Search Quotas</h2>
           <p className="text-gray-400 text-sm mt-1">

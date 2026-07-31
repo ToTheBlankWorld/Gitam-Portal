@@ -7,7 +7,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   LayoutDashboard,
   Calendar,
-  CalendarDays,
   BookOpen,
   GraduationCap,
   Bell,
@@ -16,7 +15,6 @@ import {
   Menu,
   X,
   ChevronRight,
-  Clock,
   Users,
   Trophy,
   PartyPopper,
@@ -26,7 +24,7 @@ import {
   Edit3,
   MessageCircle,
 } from "lucide-react";
-import { GitamRepoLogo } from "@/components/brand/chitti-logo";
+import { GitamRepoLogo } from "@/components/brand/gitamrepo-logo";
 import { Button } from "@/components/ui/button";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { cn } from "@/lib/utils";
@@ -56,9 +54,9 @@ const navItems: NavItem[] = [
     icon: Calendar,
   },
   {
-    title: "Timetable",
-    href: "/dashboard/timetable",
-    icon: Clock,
+    title: "Course Structure",
+    href: "/dashboard/courses",
+    icon: BookOpen,
   },
   {
     title: "Results",
@@ -69,11 +67,6 @@ const navItems: NavItem[] = [
     title: "Faculty",
     href: "/dashboard/faculty",
     icon: Users,
-  },
-  {
-    title: "Academic Calendar",
-    href: "/dashboard/calendar",
-    icon: CalendarDays,
   },
   {
     title: "Student Profile",
@@ -137,7 +130,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
   };
 
   return (
-    <div className="min-h-screen bg-chitti-dark dark:bg-chitti-dark light:bg-white">
+    <div className="min-h-screen bg-gitamrepo-dark dark:bg-gitamrepo-dark light:bg-white">
       {/* Mobile sidebar backdrop */}
       <AnimatePresence>
         {sidebarOpen && (
@@ -154,7 +147,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed top-0 left-0 z-50 h-full bg-chitti-dark-light dark:bg-chitti-dark-light light:bg-gray-50 border-r border-white/5 dark:border-white/5 light:border-gray-200",
+          "fixed top-0 left-0 z-50 h-full bg-gitamrepo-dark-light dark:bg-gitamrepo-dark-light light:bg-gray-50 border-r border-white/5 dark:border-white/5 light:border-gray-200",
           "transition-all duration-300 ease-in-out",
           "lg:translate-x-0",
           sidebarOpen ? "translate-x-0" : "-translate-x-full",
@@ -197,7 +190,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
                     <item.icon
                       className={cn(
                         "w-5 h-5 flex-shrink-0",
-                        isActive && "text-chitti-dark"
+                        isActive && "text-gitamrepo-dark"
                       )}
                     />
                     {!collapsed && <span>{item.title}</span>}
@@ -256,7 +249,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
           className={cn(
             "hidden lg:flex absolute -right-3 top-20",
             "w-6 h-6 items-center justify-center",
-            "bg-chitti-dark-light dark:bg-chitti-dark-light light:bg-gray-100 border border-white/10 dark:border-white/10 light:border-gray-300 rounded-full",
+            "bg-gitamrepo-dark-light dark:bg-gitamrepo-dark-light light:bg-gray-100 border border-white/10 dark:border-white/10 light:border-gray-300 rounded-full",
             "text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 transition-colors"
           )}
         >
@@ -272,7 +265,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
       {/* Main Content */}
       <div
         className={cn(
-          "min-h-screen bg-chitti-dark dark:bg-chitti-dark light:bg-white transition-all duration-300",
+          "min-h-screen bg-gitamrepo-dark dark:bg-gitamrepo-dark light:bg-white transition-all duration-300",
           collapsed ? "lg:ml-20" : "lg:ml-64"
         )}
       >
@@ -321,7 +314,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
         </header>
 
         {/* Page Content */}
-        <main className="p-4 lg:p-6 bg-chitti-dark dark:bg-chitti-dark light:bg-gray-50">{children}</main>
+        <main className="p-4 lg:p-6 bg-gitamrepo-dark dark:bg-gitamrepo-dark light:bg-gray-50">{children}</main>
       </div>
     </div>
   );

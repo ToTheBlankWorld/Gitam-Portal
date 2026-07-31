@@ -21,7 +21,7 @@ function AdminPageSkeleton() {
       {/* Key Metrics skeleton */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+          <div key={i} className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
             <div className="flex items-start justify-between mb-4">
               <SkeletonBox width={44} height={44} rounded="lg" />
               <SkeletonBox width={40} height={20} rounded="sm" />
@@ -34,7 +34,7 @@ function AdminPageSkeleton() {
       </div>
 
       {/* Chart skeleton */}
-      <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+      <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
         <div className="flex items-center justify-between mb-6">
           <div className="space-y-2">
             <SkeletonBox width={120} height={20} rounded="sm" />
@@ -54,7 +54,7 @@ function AdminPageSkeleton() {
       </div>
 
       {/* Quick links skeleton */}
-      <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+      <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
         <SkeletonBox width={100} height={20} rounded="sm" className="mb-4" />
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           {[...Array(4)].map((_, i) => (
@@ -145,7 +145,7 @@ export default function AdminPage() {
       {/* Key Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Active Users */}
-        <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+        <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
           <div className="flex items-start justify-between mb-4">
             <div className="p-2.5 bg-blue-500/20 rounded-lg">
               <Users className="w-5 h-5 text-blue-400" />
@@ -158,7 +158,7 @@ export default function AdminPage() {
         </div>
 
         {/* Total Sessions */}
-        <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+        <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
           <div className="flex items-start justify-between mb-4">
             <div className="p-2.5 bg-purple-500/20 rounded-lg">
               <Activity className="w-5 h-5 text-purple-400" />
@@ -171,7 +171,7 @@ export default function AdminPage() {
         </div>
 
         {/* Avg. Session Time */}
-        <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+        <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
           <div className="flex items-start justify-between mb-4">
             <div className="p-2.5 bg-yellow-500/20 rounded-lg">
               <Clock className="w-5 h-5 text-yellow-400" />
@@ -184,7 +184,7 @@ export default function AdminPage() {
         </div>
 
         {/* System Health */}
-        <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+        <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
           <div className="flex items-start justify-between mb-4">
             <div className="p-2.5 bg-green-500/20 rounded-lg">
               <BarChart3 className="w-5 h-5 text-green-400" />
@@ -198,7 +198,7 @@ export default function AdminPage() {
       </div>
 
       {/* Analytics Chart Area */}
-      <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+      <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
         <div className="flex items-center justify-between mb-6">
           <div>
             <h2 className="text-lg font-semibold text-white mb-1">Usage Trend</h2>
@@ -224,7 +224,7 @@ export default function AdminPage() {
       </div>
 
       {/* Quick Links */}
-      <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6">
+      <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
         <h2 className="text-lg font-semibold text-white mb-4">Quick Links</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <button onClick={() => router.push("/admin/users")} 

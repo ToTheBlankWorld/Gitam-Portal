@@ -1,6 +1,13 @@
 import { NextResponse } from "next/server";
 import { getTimetable, getTodayClasses } from "@/lib/gitam/mobile-api";
+import { getProfile } from "@/lib/gitam/glearn";
 import { getSession } from "@/lib/session";
+
+const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+
+// Timeslot strings look like "Slot: 09:00 to 09:50 ...".
+const slotTime = (raw?: string) =>
+  raw?.match(/Slot: (\d{2}:\d{2} to \d{2}:\d{2})/)?.[1] || raw;
 
 export async function GET() {
   try {
@@ -11,62 +18,61 @@ export async function GET() {
     }
 
     const regdno = session.studentId || session.userId;
-    
+
     if (!regdno) {
       return NextResponse.json({ error: "No student ID found" }, { status: 400 });
     }
 
-    console.log(`[API] Fetching timetable for ${regdno} via Mobile API`);
-    const result = await getTimetable(regdno);
+    console.log(`[Timetable API] Fetching timetable for ${regdno}`);
 
-    // Build weekly schedule
-    const weeklySchedule: Record<string, Array<{
-      time: string;
-      courseCode: string;
-      courseName: string;
-      faculty: string;
-      room: string;
-      building: string;
-    }>> = {};
+    const profile = await getProfile(regdno);
+    const studentInfo = {
+      name: profile?.name || "",
+      regdno: profile?.regdno || regdno,
+      campus: profile?.campus || "",
+      branch: profile?.branch || "",
+      semester: profile?.semester || "",
+    };
 
-    const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-    
-    for (const day of days) {
-      const slots = (result as Record<string, any>)[day] || [];
-      weeklySchedule[day.charAt(0).toUpperCase() + day.slice(1)] = slots.map((slot: any) => ({
-        time: slot.timeslots?.match(/Slot: (\d{2}:\d{2} to \d{2}:\d{2})/)?.[1] || slot.timeslots,
-        courseCode: slot.subjecT_CODE,
-        courseName: slot.subject_name?.trim(),
-        faculty: slot.emp_name?.trim(),
-        room: slot.roomno,
-        building: slot.building_name,
-      }));
+    // Timetable still comes from the legacy batch edge function.
+    let result: Awaited<ReturnType<typeof getTimetable>>;
+    try {
+      result = await getTimetable(regdno);
+    } catch (error) {
+      console.warn(`[Timetable API] Upstream unavailable: ${error instanceof Error ? error.message : error}`);
+      return NextResponse.json({
+        success: false,
+        unavailable: true,
+        error: "Timetable service is temporarily unavailable",
+        weeklySchedule: {},
+        todayClasses: [],
+        studentInfo,
+      });
     }
 
-    // Get today's classes
-    const todayClasses = getTodayClasses(result);
+    const mapSlot = (slot: any) => ({
+      time: slotTime(slot.timeslots),
+      courseCode: slot.subjecT_CODE,
+      courseName: slot.subject_name?.trim(),
+      faculty: slot.emp_name?.trim(),
+      room: slot.roomno,
+      building: slot.building_name,
+    });
+
+    const weeklySchedule: Record<string, ReturnType<typeof mapSlot>[]> = {};
+    for (const day of DAYS) {
+      const slots = (result as Record<string, any>)[day] || [];
+      weeklySchedule[day.charAt(0).toUpperCase() + day.slice(1)] = slots.map(mapSlot);
+    }
 
     return NextResponse.json({
       success: true,
       weeklySchedule,
-      todayClasses: todayClasses.map(slot => ({
-        time: slot.timeslots?.match(/Slot: (\d{2}:\d{2} to \d{2}:\d{2})/)?.[1] || slot.timeslots,
-        courseCode: slot.subjecT_CODE,
-        courseName: slot.subject_name?.trim(),
-        faculty: slot.emp_name?.trim(),
-        room: slot.roomno,
-        building: slot.building_name,
-      })),
-      studentInfo: {
-        name: result.name,
-        regdno: result.regdno,
-        campus: result.campus,
-        branch: result.branch,
-        semester: result.semester,
-      },
+      todayClasses: getTodayClasses(result).map(mapSlot),
+      studentInfo,
     });
   } catch (error) {
-    console.error("[API] Error fetching timetable:", error);
+    console.error("[Timetable API] Error fetching timetable:", error);
     return NextResponse.json(
       { error: "Failed to fetch timetable data" },
       { status: 500 }

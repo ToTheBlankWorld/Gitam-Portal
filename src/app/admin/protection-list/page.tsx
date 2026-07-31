@@ -316,7 +316,7 @@ export default function ProtectionListPage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="bg-chitti-dark-light border border-purple-500/30 rounded-lg p-6 space-y-4"
+            className="bg-gitamrepo-dark-light border border-purple-500/30 rounded-lg p-6 space-y-4"
           >
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-semibold text-white">Add Protection</h2>
@@ -338,7 +338,7 @@ export default function ProtectionListPage() {
                 onChange={(e) =>
                   setAddFormData({ ...addFormData, regdno: e.target.value })
                 }
-                className="bg-chitti-dark border-white/10"
+                className="bg-gitamrepo-dark border-white/10"
               />
             </div>
 
@@ -352,7 +352,7 @@ export default function ProtectionListPage() {
                 onChange={(e) =>
                   setAddFormData({ ...addFormData, message: e.target.value })
                 }
-                className="w-full bg-chitti-dark border border-white/10 rounded-md px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:border-purple-600 min-h-24"
+                className="w-full bg-gitamrepo-dark border border-white/10 rounded-md px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:border-purple-600 min-h-24"
               />
             </div>
 
@@ -366,7 +366,7 @@ export default function ProtectionListPage() {
                 onChange={(e) =>
                   setAddFormData({ ...addFormData, ownerEmail: e.target.value })
                 }
-                className="bg-chitti-dark border-white/10"
+                className="bg-gitamrepo-dark border-white/10"
               />
               <p className="text-xs text-gray-500 mt-1">
                 This user can see their own data. Leave empty if not needed.
@@ -396,7 +396,7 @@ export default function ProtectionListPage() {
           placeholder="Search by registration number..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="bg-chitti-dark border-white/10 pl-10"
+          className="bg-gitamrepo-dark border-white/10 pl-10"
         />
       </div>
 
@@ -434,7 +434,7 @@ export default function ProtectionListPage() {
               key={entry.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-chitti-dark-light border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors"
+              className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors"
             >
               {editingId === entry.id ? (
                 // Inline Edit Form
@@ -458,7 +458,7 @@ export default function ProtectionListPage() {
                       onChange={(e) =>
                         setEditFormData({ ...editFormData, regdno: e.target.value })
                       }
-                      className="bg-chitti-dark border-white/10"
+                      className="bg-gitamrepo-dark border-white/10"
                     />
                   </div>
 
@@ -471,7 +471,7 @@ export default function ProtectionListPage() {
                       onChange={(e) =>
                         setEditFormData({ ...editFormData, message: e.target.value })
                       }
-                      className="w-full bg-chitti-dark border border-white/10 rounded-md px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:border-purple-600 min-h-20"
+                      className="w-full bg-gitamrepo-dark border border-white/10 rounded-md px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:border-purple-600 min-h-20"
                     />
                   </div>
 
@@ -485,7 +485,7 @@ export default function ProtectionListPage() {
                       onChange={(e) =>
                         setEditFormData({ ...editFormData, ownerEmail: e.target.value })
                       }
-                      className="bg-chitti-dark border-white/10"
+                      className="bg-gitamrepo-dark border-white/10"
                     />
                     <p className="text-xs text-gray-500 mt-1">
                       This user can see their own data. Leave empty if not needed.

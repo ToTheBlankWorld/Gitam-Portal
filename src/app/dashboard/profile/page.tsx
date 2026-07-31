@@ -1,106 +1,34 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
-import Image from "next/image";
+import { useState, useEffect, useMemo } from "react";
 import {
   User,
   Mail,
-  Phone,
   GraduationCap,
   Calendar,
   Building2,
-  Shield,
-  Bell,
-  Moon,
-  Sun,
   RefreshCw,
   BookOpen,
   TrendingUp,
   Receipt,
   CreditCard,
   Briefcase,
+  Award,
+  Layers,
+  IdCard,
+  Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BlurredContactDetails } from "@/components/dashboard/blurred-contact-details";
 import { cn } from "@/lib/utils";
 import { SkeletonBox, SkeletonAvatar } from "@/components/ui/skeleton-loader";
-
-function ProfilePageSkeleton() {
-  return (
-    <div className="space-y-6 pb-20">
-      {/* Header Card Skeleton */}
-      <div className="glass-card overflow-hidden">
-        {/* Banner */}
-        <div className="h-36 bg-gradient-to-br from-chitti-yellow/20 via-chitti-yellow/10 to-transparent relative">
-          <div className="absolute top-4 right-4 z-10">
-            <SkeletonBox width={80} height={32} rounded="md" />
-          </div>
-        </div>
-        
-        {/* Profile Info Skeleton */}
-        <div className="px-6 pb-6 relative z-10">
-          <div className="flex flex-col sm:flex-row gap-6 -mt-16">
-            {/* Avatar Skeleton */}
-            <SkeletonAvatar size={112} className="border-4 border-chitti-dark" />
-            
-            {/* Info Skeleton */}
-            <div className="flex-1 pt-4 sm:pt-10">
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                <div className="space-y-3">
-                  <SkeletonBox width={200} height={28} rounded="md" />
-                  <div className="flex items-center gap-2">
-                    <SkeletonBox width={120} height={16} rounded="sm" />
-                    <SkeletonBox width={80} height={16} rounded="sm" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Stats Skeleton */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className="glass-card p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <SkeletonBox width={36} height={36} rounded="md" />
-              <SkeletonBox width={50} height={20} rounded="md" />
-            </div>
-            <SkeletonBox width="70%" height={14} rounded="sm" />
-          </div>
-        ))}
-      </div>
-
-      {/* Tabs Skeleton */}
-      <div className="glass-card p-4">
-        <div className="flex gap-2 mb-6">
-          {[...Array(3)].map((_, i) => (
-            <SkeletonBox key={i} width={100} height={36} rounded="md" />
-          ))}
-        </div>
-        
-        {/* Tab content skeleton */}
-        <div className="space-y-4">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="flex items-center gap-4 p-4 bg-white/5 rounded-lg">
-              <SkeletonBox width={36} height={36} rounded="md" />
-              <div className="flex-1 space-y-2">
-                <SkeletonBox width="30%" height={14} rounded="sm" />
-                <SkeletonBox width="60%" height={16} rounded="sm" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
+import {
+  PageHeader,
+  StatTile,
+  Panel,
+  EmptyState,
+  Pill,
+} from "@/components/dashboard/page-kit";
 
 interface ProfileData {
   registrationNumber?: string;
@@ -108,17 +36,22 @@ interface ProfileData {
   email?: string;
   mobile?: string;
   fatherName?: string;
+  motherName?: string;
   photoUrl?: string;
   campus?: string;
   college?: string;
   batch?: string;
   degree?: string;
   program?: string;
+  programs?: string[];
   branch?: string;
   section?: string;
-  semester?: number;
+  semester?: number | string;
   gender?: string;
   parentMobile?: string;
+  parentEmail?: string;
+  dob?: string;
+  status?: string;
 }
 
 interface FeePayment {
@@ -126,7 +59,6 @@ interface FeePayment {
   paymentDate: string;
   amount: number;
   description?: string;
-  status?: string;
 }
 
 interface FeeData {
@@ -136,18 +68,51 @@ interface FeeData {
   placementFees: FeePayment[];
 }
 
+type MainTab = "personal" | "academic" | "fees";
+type FeeTab = "tuition" | "exam" | "other" | "placement";
+
+function ProfileSkeleton() {
+  return (
+    <div className="space-y-6 pb-10">
+      <div className="glass rounded-xl p-6 flex flex-col sm:flex-row gap-6">
+        <SkeletonAvatar size={112} />
+        <div className="flex-1 space-y-3 pt-2">
+          <SkeletonBox width={220} height={28} rounded="md" />
+          <SkeletonBox width={160} height={16} rounded="sm" />
+          <SkeletonBox width="60%" height={14} rounded="sm" />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {[...Array(4)].map((_, i) => (
+          <div key={i} className="glass rounded-xl p-5 space-y-3">
+            <SkeletonBox width={80} height={12} rounded="sm" />
+            <SkeletonBox width={60} height={26} rounded="md" />
+          </div>
+        ))}
+      </div>
+      <div className="grid md:grid-cols-2 gap-6">
+        <SkeletonBox width="100%" height={280} rounded="md" />
+        <SkeletonBox width="100%" height={280} rounded="md" />
+      </div>
+    </div>
+  );
+}
+
 export default function ProfilePage() {
-  const [activeTab, setActiveTab] = useState<"personal" | "academic" | "fees">("personal");
+  const [activeTab, setActiveTab] = useState<MainTab>("personal");
+  const [feeTab, setFeeTab] = useState<FeeTab>("tuition");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [profile, setProfile] = useState<ProfileData | null>(null);
-  const [attendance, setAttendance] = useState<number>(0);
+  const [attendance, setAttendance] = useState<number | null>(null);
   const [cgpa, setCgpa] = useState<number>(0);
+  const [credits, setCredits] = useState<string | null>(null);
   const [fees, setFees] = useState<FeeData | null>(null);
   const [loggedInUserRole, setLoggedInUserRole] = useState<string>("user");
 
+  const isAdmin = loggedInUserRole === "admin" || loggedInUserRole === "owner";
+
   useEffect(() => {
-    // First fetch the logged-in user's role
     const loggedInEmail = localStorage.getItem("userEmail");
     if (loggedInEmail) {
       fetch("/api/auth/check-user", {
@@ -155,20 +120,16 @@ export default function ProfilePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: loggedInEmail }),
       })
-        .then(res => res.json())
-        .then(data => {
-          setLoggedInUserRole(data.role || "user");
-        })
-        .catch(err => console.error("Error fetching user role:", err));
+        .then((res) => res.json())
+        .then((data) => setLoggedInUserRole(data.role || "user"))
+        .catch((err) => console.error("Error fetching user role:", err));
     }
-    
-    // Then fetch the student profile
+
     fetchProfile();
-  }, []);;
+  }, []);
 
   const fetchProfile = async () => {
     try {
-      // Fetch profile, attendance, results, and fees in parallel
       const [profileRes, attendanceRes, resultsRes, feesRes] = await Promise.all([
         fetch("/api/v2/student/profile"),
         fetch("/api/v2/student/attendance"),
@@ -183,23 +144,21 @@ export default function ProfilePage() {
         feesRes.json(),
       ]);
 
-      if (profileData.success) {
-        setProfile(profileData.profile);
-      }
+      if (profileData.success) setProfile(profileData.profile);
 
-      if (attendanceData.success) {
-        setAttendance(attendanceData.overall || 0);
-      }
+      // null means "no source", which is different from a real 0%.
+      setAttendance(attendanceData.success ? attendanceData.overall ?? 0 : null);
 
       if (resultsData.success) {
-        // Use latestCgpa from the new v2 API
         setCgpa(parseFloat(resultsData.latestCgpa) || 0);
+        setCredits(resultsData.totalCredits ?? null);
       }
 
       if (feesData.success) {
-        // Map from API structure (transactions object) to profile page structure
-        const mapToPayments = (txns: Array<{id: string; date: string; amount: number; type: string}>) => 
-          txns?.map(t => ({
+        const mapToPayments = (
+          txns: Array<{ id: string; date: string; amount: number; type: string }>
+        ) =>
+          txns?.map((t) => ({
             transactionId: t.id,
             paymentDate: t.date,
             amount: t.amount,
@@ -207,35 +166,20 @@ export default function ProfilePage() {
           })) || [];
 
         const tuitionPayments = mapToPayments(feesData.transactions?.tuition);
-        const hostelPayments = mapToPayments(feesData.transactions?.hostel);
         const evaluationPayments = mapToPayments(feesData.transactions?.evaluation);
         const othersPayments = mapToPayments(feesData.transactions?.others);
 
-        const hasData = tuitionPayments.length > 0 || hostelPayments.length > 0 || 
-                        evaluationPayments.length > 0 || othersPayments.length > 0;
-        
-        if (hasData) {
-          setFees({
-            tuitionFees: tuitionPayments,
-            otherFees: othersPayments,
-            examFees: evaluationPayments,
-            placementFees: hostelPayments, // hostel fees go to placement for now
-          });
-        } else {
-          // Demo data
-          setFees({
-            tuitionFees: [
-              { transactionId: "TXN2024001", paymentDate: "15-Jan-2024", amount: 150000, description: "Semester 5 Tuition" },
-            ],
-            otherFees: [
-              { transactionId: "OTH2024001", paymentDate: "10-Jan-2024", amount: 5000, description: "Library Fee" },
-            ],
-            examFees: [
-              { transactionId: "EXM2024001", paymentDate: "01-Feb-2024", amount: 2500, description: "Mid Semester Exam" },
-            ],
-            placementFees: [],
-          });
-        }
+        // glearn tags placement charges inside the "other fee" feed, e.g.
+        // "PLACEMENT-Training and Placement-14500".
+        const isPlacement = (p: FeePayment) =>
+          (p.description || "").toUpperCase().startsWith("PLACEMENT");
+
+        setFees({
+          tuitionFees: tuitionPayments,
+          otherFees: othersPayments.filter((p) => !isPlacement(p)),
+          examFees: evaluationPayments,
+          placementFees: othersPayments.filter(isPlacement),
+        });
       }
     } catch (error) {
       console.error("Error fetching profile:", error);
@@ -250,430 +194,393 @@ export default function ProfilePage() {
     setRefreshing(false);
   };
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("en-IN", {
+  const formatCurrency = (amount: number) =>
+    new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency: "INR",
       maximumFractionDigits: 0,
     }).format(amount);
-  };
 
-  const calculateTotal = (payments: FeePayment[]) => {
-    return payments.reduce((sum, p) => sum + p.amount, 0);
-  };
+  const feeBuckets = useMemo(
+    () =>
+      [
+        { id: "tuition" as const, label: "Tuition", icon: CreditCard, rows: fees?.tuitionFees ?? [] },
+        { id: "exam" as const, label: "Exam", icon: GraduationCap, rows: fees?.examFees ?? [] },
+        { id: "other" as const, label: "Other", icon: Receipt, rows: fees?.otherFees ?? [] },
+        {
+          id: "placement" as const,
+          label: "Placement",
+          icon: Briefcase,
+          rows: fees?.placementFees ?? [],
+        },
+      ],
+    [fees]
+  );
 
-  const totalFeesPaid = fees 
-    ? calculateTotal([
-        ...fees.tuitionFees,
-        ...fees.otherFees,
-        ...fees.examFees,
-        ...fees.placementFees,
-      ])
-    : 0;
+  const totalFeesPaid = feeBuckets.reduce(
+    (sum, bucket) => sum + bucket.rows.reduce((s, p) => s + p.amount, 0),
+    0
+  );
 
-  // Generate email from registration number if not available
-  const email = profile?.email || 
-    (profile?.name && profile?.registrationNumber 
-      ? `${profile.name.split(' ')[0].toLowerCase()}.${profile.registrationNumber}@gitam.in`
-      : undefined);
+  if (loading) return <ProfileSkeleton />;
 
-  if (loading) {
-    return <ProfilePageSkeleton />;
-  }
+  const tabs: Array<{ id: MainTab; label: string; icon: typeof User }> = [
+    { id: "personal", label: "Personal", icon: User },
+    { id: "academic", label: "Academic", icon: GraduationCap },
+    ...(isAdmin ? [{ id: "fees" as const, label: "Fee History", icon: Receipt }] : []),
+  ];
 
   return (
-    <div className="space-y-6 pb-20">
-      {/* Header Card */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="glass-card overflow-hidden"
+    <div className="space-y-6 pb-10">
+      <PageHeader
+        icon={User}
+        title="Student Profile"
+        subtitle="Your record as GITAM holds it"
       >
-        {/* Banner */}
-        <div className="h-36 bg-gradient-to-br from-chitti-yellow/40 via-chitti-yellow/20 to-transparent relative">
-          <div className="absolute inset-0 bg-[url('/grid.svg')] opacity-10" />
-          <div className="absolute inset-0 bg-gradient-to-t from-chitti-dark via-chitti-dark/80 to-transparent" />
-          <div className="absolute top-4 right-4 flex gap-2 z-10">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleRefresh}
-              disabled={refreshing}
-              className="border-border/50 bg-card/60 shadow-sm hover:shadow-md"
-            >
-              <RefreshCw className={cn("w-4 h-4 mr-2", refreshing && "animate-spin")} />
-              Refresh
-            </Button>
-          </div>
-        </div>
-        
-        {/* Profile Info */}
-        <div className="px-6 pb-6 relative z-10">
-          <div className="flex flex-col sm:flex-row gap-6 -mt-16">
-            {/* Avatar */}
-            <div className="relative group">
-              <div className="w-28 h-28 rounded-full border-4 border-chitti-dark bg-gray-800 overflow-hidden shadow-xl shadow-black/30">
-                {profile?.photoUrl ? (
-                  <img
-                    src={profile.photoUrl}
-                    alt={profile.name || "Student"}
-                    className="object-cover w-full h-full"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = `https://ui-avatars.com/api/?name=${encodeURIComponent(profile.name || "Student")}&background=f7ad19&color=121212&size=112`;
-                    }}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-chitti-yellow/30 to-chitti-yellow/10">
-                    <User className="w-14 h-14 text-chitti-yellow" />
-                  </div>
-                )}
-              </div>
-              {/* Status indicator */}
-              <div className="absolute bottom-1 right-1 w-5 h-5 bg-green-500 rounded-full border-2 border-chitti-dark" />
+        <Button variant="outline" onClick={handleRefresh} disabled={refreshing}>
+          <RefreshCw className={cn("w-4 h-4 mr-2", refreshing && "animate-spin")} />
+          Refresh
+        </Button>
+      </PageHeader>
+
+      {/* Identity card */}
+      <div className="glass rounded-xl overflow-hidden">
+        <div className="h-24 bg-gradient-to-r from-blue-600/25 via-blue-500/10 to-transparent" />
+        <div className="px-6 pb-6">
+          <div className="flex flex-col sm:flex-row gap-5 -mt-12">
+            <div className="w-28 h-28 rounded-2xl border-4 border-gitamrepo-dark bg-gray-800 overflow-hidden shrink-0 shadow-xl shadow-black/30">
+              {profile?.photoUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={profile.photoUrl}
+                  alt={profile.name || "Student"}
+                  className="object-cover w-full h-full"
+                  onError={(e) => {
+                    (e.target as HTMLImageElement).src =
+                      `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                        profile.name || "Student"
+                      )}&background=3b82f6&color=ffffff&size=112`;
+                  }}
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-blue-500/10">
+                  <User className="w-12 h-12 text-blue-400" />
+                </div>
+              )}
             </div>
-            
-            {/* Info */}
-            <div className="flex-1 pt-4 sm:pt-10">
-              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                <div>
-                  <h1 className="text-2xl font-bold text-white">{profile?.name || "Student"}</h1>
-                  <p className="text-gray-400 mt-1">
-                    <span className="font-mono text-chitti-yellow">{profile?.registrationNumber}</span>
-                    {profile?.branch && <span className="text-gray-500"> • {profile.branch}</span>}
-                  </p>
-                </div>
-                
-                {/* Quick Stats Badges */}
-                <div className="flex gap-2">
-                  {cgpa > 0 && (
-                    <div className="px-3 py-1.5 rounded-xl bg-green-500/10 border border-green-500/20">
-                      <p className="text-[10px] text-gray-400 uppercase tracking-wide">CGPA</p>
-                      <p className="text-lg font-bold text-green-400">{cgpa.toFixed(2)}</p>
-                    </div>
-                  )}
-                  {attendance > 0 && (
-                    <div className={cn(
-                      "px-3 py-1.5 rounded-xl border",
-                      attendance >= 75 
-                        ? "bg-blue-500/10 border-blue-500/20" 
-                        : "bg-red-500/10 border-red-500/20"
-                    )}>
-                      <p className="text-[10px] text-gray-400 uppercase tracking-wide">Attendance</p>
-                      <p className={cn(
-                        "text-lg font-bold",
-                        attendance >= 75 ? "text-blue-400" : "text-red-400"
-                      )}>{Math.round(attendance)}%</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-              
-              {/* Quick Stats */}
-              <div className="flex flex-wrap gap-4 mt-4">
-                <div className="flex items-center gap-2 text-sm text-gray-300">
-                  <Building2 className="w-4 h-4 text-chitti-yellow" />
-                  <span>{profile?.campus || "GITAM"}</span>
-                </div>
+
+            <div className="flex-1 min-w-0 sm:pt-14">
+              <h2 className="text-2xl font-bold text-white dark:text-white light:text-gray-900 truncate">
+                {profile?.name || "Student"}
+              </h2>
+              <p className="text-gray-400 mt-1 text-sm">
+                <span className="font-mono text-blue-400">{profile?.registrationNumber}</span>
+                {profile?.branch && <span className="text-gray-500"> • {profile.branch}</span>}
+              </p>
+
+              <div className="flex flex-wrap gap-x-5 gap-y-2 mt-4 text-sm text-gray-300">
+                <span className="flex items-center gap-2">
+                  <Building2 className="w-4 h-4 text-gray-500" />
+                  {profile?.campus || "GITAM"}
+                </span>
                 {profile?.semester && (
-                  <div className="flex items-center gap-2 text-sm">
-                    <BookOpen className="w-4 h-4 text-gray-400" />
-                    <span>Semester {profile.semester}</span>
-                  </div>
+                  <span className="flex items-center gap-2">
+                    <BookOpen className="w-4 h-4 text-gray-500" />
+                    Semester {profile.semester}
+                  </span>
                 )}
                 {profile?.batch && (
-                  <div className="flex items-center gap-2 text-sm">
-                    <Calendar className="w-4 h-4 text-gray-400" />
-                    <span>Batch {profile.batch}</span>
-                  </div>
+                  <span className="flex items-center gap-2">
+                    <Calendar className="w-4 h-4 text-gray-500" />
+                    Batch {profile.batch}
+                  </span>
+                )}
+                {profile?.status && (
+                  <span className="flex items-center gap-2">
+                    <IdCard className="w-4 h-4 text-gray-500" />
+                    {profile.status}
+                  </span>
                 )}
               </div>
             </div>
           </div>
         </div>
-      </motion.div>
+      </div>
+
+      {/* Headline numbers */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatTile
+          icon={Award}
+          label="CGPA"
+          value={cgpa > 0 ? cgpa.toFixed(2) : "--"}
+          hint="Out of 10"
+          tone={cgpa > 0 ? "good" : "default"}
+        />
+        <StatTile
+          icon={Layers}
+          label="Credits"
+          value={credits ?? "--"}
+          hint="Cumulative, as graded"
+        />
+        <StatTile
+          icon={BookOpen}
+          label="Semester"
+          value={profile?.semester ?? "--"}
+          hint={profile?.section ? `Section ${profile.section}` : undefined}
+        />
+        <StatTile
+          icon={TrendingUp}
+          label="Attendance"
+          value={attendance === null ? "--" : `${Math.round(attendance)}%`}
+          hint={attendance === null ? "Coming soon" : "Overall"}
+          tone={attendance !== null && attendance < 75 ? "critical" : "default"}
+        />
+      </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-2">
-        {[
-          { id: "personal", label: "Personal Details", icon: User },
-          { id: "academic", label: "Academic Info", icon: GraduationCap },
-          ...(loggedInUserRole === "admin" || loggedInUserRole === "owner" ? [{ id: "fees", label: "Fee History", icon: Receipt }] : []),
-        ].map((tab) => (
-          <Button
+      <div className="flex gap-2 flex-wrap">
+        {tabs.map((tab) => (
+          <Pill
             key={tab.id}
-            variant={activeTab === tab.id ? "default" : "outline"}
-            onClick={() => setActiveTab(tab.id as typeof activeTab)}
-            className={cn(
-              "flex-shrink-0",
-              activeTab === tab.id && "bg-blue-600 text-white hover:bg-blue-700"
-            )}
-          >
-            <tab.icon className="w-4 h-4 mr-2" />
-            {tab.label}
-          </Button>
+            active={activeTab === tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            label={tab.label}
+            icon={tab.icon}
+          />
         ))}
       </div>
 
-      {/* Content */}
       {activeTab === "personal" && (
         <div className="grid md:grid-cols-2 gap-6">
-          {/* Personal Details */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="glass-card p-6 space-y-4"
-          >
-            <h3 className="font-semibold flex items-center gap-2">
-              <User className="w-5 h-5 text-chitti-yellow" />
-              Personal Details
-            </h3>
-            
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-muted-foreground text-sm">Full Name</Label>
-                  <p className="font-medium">{profile?.name || "--"}</p>
-                </div>
-                <div>
-                  <Label className="text-muted-foreground text-sm">Registration No.</Label>
-                  <p className="font-medium">{profile?.registrationNumber || "--"}</p>
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-muted-foreground text-sm">Gender</Label>
-                  <p className="font-medium">{profile?.gender || "--"}</p>
-                </div>
-                <div>
-                  <Label className="text-muted-foreground text-sm">College</Label>
-                  <p className="font-medium">{profile?.college || "GITAM University"}</p>
-                </div>
-              </div>
-              
-              <div>
-                <Label className="text-muted-foreground text-sm">Email</Label>
-                <p className="font-medium">{profile?.email || "--"}</p>
-              </div>
-            </div>
-          </motion.div>
+          <Panel icon={User} title="Personal details">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+              <Field label="Full name" value={profile?.name} className="col-span-2" />
+              <Field label="Registration no." value={profile?.registrationNumber} mono />
+              <Field label="Gender" value={profile?.gender} />
+              <Field label="Date of birth" value={profile?.dob} />
+              <Field label="College" value={profile?.college || "GITAM University"} className="col-span-2" />
+              <Field label="Email" value={profile?.email} className="col-span-2" />
+            </dl>
+          </Panel>
 
-          {/* Contact Details */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="glass-card p-6 space-y-4"
-          >
-            <h3 className="font-semibold flex items-center gap-2">
-              <Mail className="w-5 h-5 text-chitti-yellow" />
-              Contact Details
-            </h3>
-            
+          <Panel icon={Mail} title="Contact details">
             <BlurredContactDetails
               fatherName={profile?.fatherName}
               mobile={profile?.mobile}
               parentMobile={profile?.parentMobile}
               campus={profile?.campus}
-              isAdmin={loggedInUserRole === "admin" || loggedInUserRole === "owner"}
+              isAdmin={isAdmin}
             />
-          </motion.div>
+          </Panel>
         </div>
       )}
 
       {activeTab === "academic" && (
         <div className="grid md:grid-cols-2 gap-6">
-          {/* Program Details */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="glass-card p-6 space-y-4"
-          >
-            <h3 className="font-semibold flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-chitti-yellow" />
-              Program Details
-            </h3>
-            
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-muted-foreground text-sm">Program</Label>
-                  <p className="font-medium">{profile?.program || profile?.degree || "--"}</p>
-                </div>
-                <div>
-                  <Label className="text-muted-foreground text-sm">Branch</Label>
-                  <p className="font-medium">{profile?.branch || "--"}</p>
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-muted-foreground text-sm">Campus</Label>
-                  <p className="font-medium">{profile?.campus || "--"}</p>
-                </div>
-                <div>
-                  <Label className="text-muted-foreground text-sm">Section</Label>
-                  <p className="font-medium">{profile?.section || "--"}</p>
-                </div>
-              </div>
-              
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-muted-foreground text-sm">Semester</Label>
-                  <p className="font-medium">{profile?.semester || "--"}</p>
-                </div>
-                <div>
-                  <Label className="text-muted-foreground text-sm">Batch</Label>
-                  <p className="font-medium">{profile?.batch || "--"}</p>
-                </div>
-              </div>
-            </div>
-          </motion.div>
+          <Panel icon={GraduationCap} title="Program details">
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
+              <Field
+                label="Program"
+                value={profile?.program || profile?.degree}
+                className="col-span-2"
+              />
+              <Field label="Branch" value={profile?.branch} className="col-span-2" />
+              <Field label="Campus" value={profile?.campus} />
+              <Field label="Section" value={profile?.section} />
+              <Field label="Semester" value={profile?.semester} />
+              <Field label="Batch" value={profile?.batch} />
+            </dl>
 
-          {/* Academic Stats */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="glass-card p-6 space-y-4"
-          >
-            <h3 className="font-semibold flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-chitti-yellow" />
-              Academic Performance
-            </h3>
-            
-            <div className="space-y-4">
-              <div>
-                <div className="flex justify-between text-sm mb-1">
-                  <Label className="text-muted-foreground">CGPA</Label>
-                  <span className="font-medium">{cgpa > 0 ? cgpa.toFixed(2) : "--"}/10</span>
+            {profile?.programs && profile.programs.length > 1 && (
+              <div className="mt-5 pt-4 border-t border-white/10">
+                <p className="text-[11px] uppercase tracking-wider text-gray-500 mb-2">
+                  Registered programs
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {profile.programs.map((p) => (
+                    <span
+                      key={p}
+                      className="px-2.5 py-1 rounded-lg bg-white/5 text-xs text-gray-300"
+                    >
+                      {p}
+                    </span>
+                  ))}
                 </div>
-                <Progress 
-                  value={(cgpa / 10) * 100} 
-                  className="h-3"
-                  indicatorClassName={cn(
-                    cgpa >= 9 ? "bg-green-500" :
-                    cgpa >= 8 ? "bg-chitti-yellow" :
-                    cgpa >= 7 ? "bg-blue-500" :
-                    cgpa >= 6 ? "bg-orange-500" : "bg-red-500"
-                  )}
-                />
               </div>
-              
-              <div>
-                <div className="flex justify-between text-sm mb-1">
-                  <Label className="text-muted-foreground">Attendance</Label>
-                  <span className="font-medium">{attendance > 0 ? attendance.toFixed(1) : "--"}%</span>
+            )}
+          </Panel>
+
+          <Panel icon={TrendingUp} title="Academic performance">
+            <Meter
+              label="CGPA"
+              display={cgpa > 0 ? `${cgpa.toFixed(2)} / 10` : "--"}
+              percent={(cgpa / 10) * 100}
+              tone={cgpa >= 8 ? "good" : cgpa >= 6 ? "default" : "critical"}
+            />
+
+            <div className="h-5" />
+
+            {attendance === null ? (
+              <div className="rounded-xl bg-white/5 p-6 flex flex-col items-center text-center gap-2">
+                <div className="p-2.5 rounded-full bg-blue-500/10">
+                  <Clock className="h-5 w-5 text-blue-400" />
                 </div>
-                <Progress 
-                  value={attendance} 
-                  className="h-3"
-                  indicatorClassName={cn(
-                    attendance >= 75 ? "bg-green-500" :
-                    attendance >= 65 ? "bg-orange-500" : "bg-red-500"
-                  )}
-                />
+                <p className="text-sm font-medium text-white dark:text-white light:text-gray-900">
+                  Attendance coming soon
+                </p>
               </div>
-            </div>
-          </motion.div>
+            ) : (
+              <Meter
+                label="Attendance"
+                display={`${attendance.toFixed(1)}%`}
+                percent={attendance}
+                tone={attendance >= 75 ? "good" : attendance >= 65 ? "warning" : "critical"}
+              />
+            )}
+          </Panel>
         </div>
       )}
 
       {activeTab === "fees" && (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="space-y-6"
-        >
-          {/* Fee Summary */}
-          <div className="glass-card p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-semibold flex items-center gap-2">
-                <Receipt className="w-5 h-5 text-chitti-yellow" />
-                Fee Payment History
-              </h3>
-              <Badge variant="outline" className="text-green-500 border-green-500">
-                Total Paid: {formatCurrency(totalFeesPaid)}
-              </Badge>
-            </div>
-            
-            <Tabs defaultValue="tuition" className="w-full">
-              <TabsList className="grid w-full grid-cols-4 mb-4">
-                <TabsTrigger value="tuition" className="text-xs sm:text-sm">
-                  <CreditCard className="h-4 w-4 mr-1 hidden sm:block" />
-                  Tuition
-                </TabsTrigger>
-                <TabsTrigger value="exam" className="text-xs sm:text-sm">
-                  <GraduationCap className="h-4 w-4 mr-1 hidden sm:block" />
-                  Exam
-                </TabsTrigger>
-                <TabsTrigger value="other" className="text-xs sm:text-sm">
-                  <Receipt className="h-4 w-4 mr-1 hidden sm:block" />
-                  Other
-                </TabsTrigger>
-                <TabsTrigger value="placement" className="text-xs sm:text-sm">
-                  <Briefcase className="h-4 w-4 mr-1 hidden sm:block" />
-                  Placement
-                </TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="tuition">
-                <PaymentList payments={fees?.tuitionFees || []} formatCurrency={formatCurrency} />
-              </TabsContent>
-              
-              <TabsContent value="exam">
-                <PaymentList payments={fees?.examFees || []} formatCurrency={formatCurrency} />
-              </TabsContent>
-              
-              <TabsContent value="other">
-                <PaymentList payments={fees?.otherFees || []} formatCurrency={formatCurrency} />
-              </TabsContent>
-              
-              <TabsContent value="placement">
-                <PaymentList payments={fees?.placementFees || []} formatCurrency={formatCurrency} />
-              </TabsContent>
-            </Tabs>
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {feeBuckets.map((bucket) => (
+              <StatTile
+                key={bucket.id}
+                icon={bucket.icon}
+                label={bucket.label}
+                value={formatCurrency(bucket.rows.reduce((s, p) => s + p.amount, 0))}
+                hint={`${bucket.rows.length} payment${bucket.rows.length === 1 ? "" : "s"}`}
+              />
+            ))}
           </div>
-        </motion.div>
+
+          <Panel
+            icon={Receipt}
+            title="Fee payment history"
+            subtitle={`Total paid ${formatCurrency(totalFeesPaid)}`}
+          >
+            <div className="flex gap-2 flex-wrap mb-4">
+              {feeBuckets.map((bucket) => (
+                <Pill
+                  key={bucket.id}
+                  active={feeTab === bucket.id}
+                  onClick={() => setFeeTab(bucket.id)}
+                  label={bucket.label}
+                  sub={`${bucket.rows.length}`}
+                  icon={bucket.icon}
+                />
+              ))}
+            </div>
+
+            <PaymentList
+              payments={feeBuckets.find((b) => b.id === feeTab)?.rows ?? []}
+              formatCurrency={formatCurrency}
+            />
+          </Panel>
+        </div>
       )}
-
-
     </div>
   );
 }
 
-// Payment List Component for fees tab
-function PaymentList({ 
-  payments, 
-  formatCurrency 
-}: { 
-  payments: FeePayment[]; 
+function Field({
+  label,
+  value,
+  mono,
+  className,
+}: {
+  label: string;
+  value?: string | number | null;
+  mono?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <dt className="text-[11px] uppercase tracking-wider text-gray-500">{label}</dt>
+      <dd
+        className={cn(
+          "text-sm text-white dark:text-white light:text-gray-900 mt-1 break-words",
+          mono && "font-mono"
+        )}
+      >
+        {value === undefined || value === null || value === "" ? "--" : value}
+      </dd>
+    </div>
+  );
+}
+
+function Meter({
+  label,
+  display,
+  percent,
+  tone,
+}: {
+  label: string;
+  display: string;
+  percent: number;
+  tone: "good" | "default" | "warning" | "critical";
+}) {
+  const fill = {
+    good: "bg-emerald-500",
+    default: "bg-blue-500",
+    warning: "bg-amber-500",
+    critical: "bg-red-500",
+  }[tone];
+
+  return (
+    <div>
+      <div className="flex justify-between items-baseline mb-2">
+        <span className="text-xs text-gray-400">{label}</span>
+        <span className="text-sm font-semibold text-white dark:text-white light:text-gray-900 tabular-nums">
+          {display}
+        </span>
+      </div>
+      <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+        <div
+          className={cn("h-full rounded-full transition-all", fill)}
+          style={{ width: `${Math.max(0, Math.min(100, percent))}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function PaymentList({
+  payments,
+  formatCurrency,
+}: {
+  payments: FeePayment[];
   formatCurrency: (amount: number) => string;
 }) {
   if (payments.length === 0) {
     return (
-      <p className="text-center py-8 text-muted-foreground">
-        No payment records found.
-      </p>
+      <EmptyState
+        icon={Receipt}
+        title="No payments recorded"
+        body="GITAM has no transaction filed under this category."
+      />
     );
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {payments.map((payment, index) => (
-        <div 
-          key={index} 
-          className="flex flex-col sm:flex-row sm:items-center justify-between p-3 rounded-lg bg-white/5 border border-white/10"
+        <div
+          key={`${payment.transactionId}-${index}`}
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg bg-white/5"
         >
-          <div className="flex-1">
-            <p className="font-medium">{payment.description || "Payment"}</p>
-            <div className="flex gap-3 text-sm text-muted-foreground">
-              <span className="font-mono">{payment.transactionId}</span>
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-white dark:text-white light:text-gray-900 truncate">
+              {payment.description || "Payment"}
+            </p>
+            <div className="flex gap-2 text-xs text-gray-500 mt-0.5">
+              <span className="font-mono truncate">{payment.transactionId}</span>
               <span>•</span>
-              <span>{payment.paymentDate}</span>
+              <span className="shrink-0">{payment.paymentDate}</span>
             </div>
           </div>
-          <p className="text-lg font-semibold text-green-500 mt-2 sm:mt-0">
+          <p className="text-base font-semibold text-emerald-400 tabular-nums shrink-0">
             {formatCurrency(payment.amount)}
           </p>
         </div>

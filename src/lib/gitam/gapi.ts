@@ -497,10 +497,12 @@ export async function gapiGetCourses(sessionId: string): Promise<GAPICourseData>
 // Utility Functions
 // =============================================================================
 
+/** Served through our own route so the upstream photo host stays off the client. */
 export function getStudentPhotoUrl(registrationNumber: string): string {
-  return `https://doeresults.gitam.edu/photo/img.aspx?id=${registrationNumber}`;
+  return `/api/student/photo?regdno=${encodeURIComponent(registrationNumber)}`;
 }
 
+/** Served through our own route so the upstream photo host stays off the client. */
 export function getStaffPhotoUrl(employeeId: string): string {
-  return `https://gstaff.gitam.edu/img1.aspx?empid=${employeeId}`;
+  return `/api/faculty-photo?empid=${encodeURIComponent(employeeId)}`;
 }

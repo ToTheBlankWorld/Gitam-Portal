@@ -194,7 +194,7 @@ ls -la .env.local
 2. Create new project:
    - Click "Select a Project"
    - Click "NEW PROJECT"
-   - Enter project name (e.g., "CHITTI")
+   - Enter project name (e.g., "GitamRepo")
    - Click "Create"
 
 3. Enable Google+ API:
@@ -349,7 +349,7 @@ npm run db:generate
 2. Go to APIs & Services → OAuth consent screen
 3. Choose "External" user type
 4. Fill in the form:
-   - **App name**: CHITTI
+   - **App name**: GitamRepo
    - **User support email**: your-email@gmail.com
    - **Authorized domains**: Add if deploying (e.g., yoursite.com)
 

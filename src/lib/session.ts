@@ -40,9 +40,35 @@ export interface SessionData {
   expiresAt: number;
 }
 
+/** Every auth cookie this app owns is prefixed with this. */
+const AUTH_PREFIX = "gitamrepo_";
+const AUTH_SUFFIXES = ["_session", "_user", "_email"];
+
+/**
+ * Drops auth-shaped cookies left behind by an earlier name for this app.
+ * Matching on shape rather than on a hard-coded old name means a future rename
+ * cleans itself up too, and unrelated cookies (CSRF tokens, third-party) are
+ * left alone. Browsers keep replaying stale cookies until they expire, so
+ * without this they show up in traffic long after the code stopped setting them.
+ */
+export async function purgeLegacyAuthCookies(): Promise<string[]> {
+  const cookieStore = await cookies();
+  const removed: string[] = [];
+
+  for (const cookie of cookieStore.getAll()) {
+    const isAuthShaped = AUTH_SUFFIXES.some((suffix) => cookie.name.endsWith(suffix));
+    if (isAuthShaped && !cookie.name.startsWith(AUTH_PREFIX)) {
+      cookieStore.delete(cookie.name);
+      removed.push(cookie.name);
+    }
+  }
+
+  return removed;
+}
+
 export async function getSession(): Promise<SessionData | null> {
   const cookieStore = await cookies();
-  const sessionCookie = cookieStore.get("chitti_session")?.value;
+  const sessionCookie = cookieStore.get("gitamrepo_session")?.value;
 
   if (!sessionCookie) {
     return null;
@@ -84,7 +110,7 @@ export async function updateSessionId(session: SessionData, newSessionId: string
     gapiSessionId: newSessionId,
   };
 
-  cookieStore.set("chitti_session", encrypt(JSON.stringify(updatedSession), encryptionKey), {
+  cookieStore.set("gitamrepo_session", encrypt(JSON.stringify(updatedSession), encryptionKey), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax" as const,

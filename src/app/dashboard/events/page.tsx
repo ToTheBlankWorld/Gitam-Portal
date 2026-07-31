@@ -142,7 +142,7 @@ export default function EventsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold flex items-center gap-2">
-            <PartyPopper className="w-7 h-7 text-chitti-yellow" />
+            <PartyPopper className="w-7 h-7 text-gitamrepo-blue" />
             Campus Events
           </h1>
           <p className="text-gray-400 text-sm">Discover and register for GITAM events</p>
@@ -161,7 +161,7 @@ export default function EventsPage() {
           <Button
             onClick={openEventPortal}
             size="sm"
-            className="bg-chitti-yellow text-black hover:bg-chitti-yellow/90"
+            className="bg-gitamrepo-blue text-black hover:bg-gitamrepo-blue/90"
           >
             <ExternalLink className="w-4 h-4 mr-2" />
             Open Portal
@@ -187,7 +187,7 @@ export default function EventsPage() {
               size="sm"
               onClick={() => setSelectedCategory(null)}
               className={cn(
-                selectedCategory === null && "bg-chitti-yellow text-black"
+                selectedCategory === null && "bg-gitamrepo-blue text-black"
               )}
             >
               All
@@ -200,7 +200,7 @@ export default function EventsPage() {
                 onClick={() => setSelectedCategory(category)}
                 className={cn(
                   "flex-shrink-0",
-                  selectedCategory === category && "bg-chitti-yellow text-black"
+                  selectedCategory === category && "bg-gitamrepo-blue text-black"
                 )}
               >
                 {category}
@@ -219,11 +219,11 @@ export default function EventsPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
-              className="glass rounded-xl overflow-hidden group hover:border-chitti-yellow/50 transition-colors"
+              className="glass rounded-xl overflow-hidden group hover:border-gitamrepo-blue/50 transition-colors"
             >
               {/* Event Image */}
               {event.imageUrl && (
-                <div className="h-40 bg-gradient-to-br from-chitti-yellow/20 to-purple-500/20 relative overflow-hidden">
+                <div className="h-40 bg-gradient-to-br from-gitamrepo-blue/20 to-purple-500/20 relative overflow-hidden">
                   <img
                     src={event.imageUrl}
                     alt={event.title}
@@ -235,15 +235,15 @@ export default function EventsPage() {
                 </div>
               )}
               {!event.imageUrl && (
-                <div className="h-32 bg-gradient-to-br from-chitti-yellow/20 to-purple-500/20 flex items-center justify-center">
-                  <CalendarDays className="w-12 h-12 text-chitti-yellow/50" />
+                <div className="h-32 bg-gradient-to-br from-gitamrepo-blue/20 to-purple-500/20 flex items-center justify-center">
+                  <CalendarDays className="w-12 h-12 text-gitamrepo-blue/50" />
                 </div>
               )}
 
               <div className="p-5 space-y-4">
                 {/* Category Badge */}
                 {event.category && (
-                  <span className="inline-block px-2 py-1 text-xs font-medium rounded-full bg-chitti-yellow/20 text-chitti-yellow">
+                  <span className="inline-block px-2 py-1 text-xs font-medium rounded-full bg-gitamrepo-blue/20 text-gitamrepo-blue">
                     {event.category}
                   </span>
                 )}
@@ -278,7 +278,7 @@ export default function EventsPage() {
                 {event.registrationLink ? (
                   <Button
                     onClick={() => openEventRegistration(event.registrationLink!)}
-                    className="w-full bg-chitti-yellow text-black hover:bg-chitti-yellow/90"
+                    className="w-full bg-gitamrepo-blue text-black hover:bg-gitamrepo-blue/90"
                   >
                     <ExternalLink className="w-4 h-4 mr-2" />
                     Register Now
@@ -315,7 +315,7 @@ export default function EventsPage() {
           </p>
           <Button
             onClick={openEventPortal}
-            className="bg-chitti-yellow text-black hover:bg-chitti-yellow/90"
+            className="bg-gitamrepo-blue text-black hover:bg-gitamrepo-blue/90"
           >
             <ExternalLink className="w-4 h-4 mr-2" />
             Visit Events Portal
@@ -339,7 +339,7 @@ export default function EventsPage() {
           <Button
             onClick={openEventPortal}
             variant="outline"
-            className="flex-shrink-0 border-chitti-yellow text-chitti-yellow hover:bg-chitti-yellow/10"
+            className="flex-shrink-0 border-gitamrepo-blue text-gitamrepo-blue hover:bg-gitamrepo-blue/10"
           >
             <ExternalLink className="w-4 h-4 mr-2" />
             gevents.gitam.edu

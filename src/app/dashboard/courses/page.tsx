@@ -1,63 +1,34 @@
-  "use client";
+"use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { motion } from "framer-motion";
-import { BookOpen, User, Search, GraduationCap, Calendar, Award, Clock, FileText, CheckCircle, AlertCircle, X } from "lucide-react";
+import { BookOpen, Search, GraduationCap, Award, Layers, FlaskConical, Library } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SkeletonBox } from "@/components/ui/skeleton-loader";
 
 function CoursesPageSkeleton() {
   return (
     <div className="space-y-6">
-      {/* Header skeleton */}
       <div className="space-y-2">
-        <SkeletonBox width={120} height={28} rounded="md" />
-        <SkeletonBox width={200} height={16} rounded="sm" />
+        <SkeletonBox width={180} height={28} rounded="md" />
+        <SkeletonBox width={240} height={16} rounded="sm" />
       </div>
-
-      {/* Main content skeleton */}
-      <div className="flex flex-col lg:flex-row gap-6">
-        {/* Left side - course list */}
-        <div className="lg:w-1/3 space-y-4">
-          <SkeletonBox width="100%" height={40} rounded="md" />
-          <div className="flex gap-2">
-            {[...Array(5)].map((_, i) => (
-              <SkeletonBox key={i} width={60} height={32} rounded="md" />
-            ))}
-          </div>
-          <div className="space-y-2">
-            {[...Array(6)].map((_, i) => (
-              <div key={i} className="p-4 bg-white/5 rounded-lg space-y-3">
-                <SkeletonBox width="80%" height={16} rounded="sm" />
-                <SkeletonBox width="50%" height={14} rounded="sm" />
-                <SkeletonBox width={60} height={20} rounded="full" />
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Right side - course details */}
-        <div className="lg:w-2/3">
-          <div className="glass rounded-xl p-6 space-y-6">
-            <div className="flex items-start gap-4">
-              <SkeletonBox width={56} height={56} rounded="lg" />
-              <div className="flex-1 space-y-2">
-                <SkeletonBox width="70%" height={24} rounded="md" />
-                <SkeletonBox width="40%" height={16} rounded="sm" />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {[...Array(4)].map((_, i) => (
-                <div key={i} className="p-4 bg-white/5 rounded-lg space-y-2">
-                  <SkeletonBox width={60} height={12} rounded="sm" />
-                  <SkeletonBox width={40} height={20} rounded="sm" />
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+      <div className="glass rounded-xl p-6 space-y-3">
+        <SkeletonBox width={160} height={20} rounded="md" />
+        {[...Array(4)].map((_, i) => (
+          <SkeletonBox key={i} width="100%" height={28} rounded="sm" />
+        ))}
+      </div>
+      <div className="flex gap-2 flex-wrap">
+        {[...Array(8)].map((_, i) => (
+          <SkeletonBox key={i} width={64} height={36} rounded="md" />
+        ))}
+      </div>
+      <div className="glass rounded-xl p-6 space-y-3">
+        {[...Array(8)].map((_, i) => (
+          <SkeletonBox key={i} width="100%" height={40} rounded="sm" />
+        ))}
       </div>
     </div>
   );
@@ -70,29 +41,70 @@ interface Course {
   category: string;
   audit: string;
   credits: number;
+  section?: string;
 }
 
 interface Semester {
   semester: number;
+  isRegular: boolean;
+  totalCredits: number;
   courses: Course[];
 }
 
-interface TimetableCourse {
-  courseCode: string;
-  courseName: string;
-  instructor: string;
-  credits: number;
-  type: string;
-  category: string;
+interface CreditRow {
+  label: string;
+  values: Record<string, number>;
+  colors: Record<string, string>;
+  total: number;
+  totalColor: string;
 }
+
+interface Credits {
+  columns: string[];
+  rows: CreditRow[];
+  student: {
+    regdno: string;
+    name: string;
+    batch: string;
+    semester: number | null;
+    branchCode: string;
+    deptCode: string;
+  } | null;
+}
+
+// glearn ships bare CBCS codes; spell them out for the UI.
+const CATEGORY_LABELS: Record<string, string> = {
+  UC: "Universal Core",
+  FC: "Foundation Core",
+  PC: "Program Core",
+  PE: "Program Elective",
+  OE: "Open Elective",
+};
+
+const CATEGORY_STYLES: Record<string, string> = {
+  UC: "bg-sky-500/15 text-sky-300 border-sky-500/30",
+  FC: "bg-amber-500/15 text-amber-300 border-amber-500/30",
+  PC: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
+  PE: "bg-violet-500/15 text-violet-300 border-violet-500/30",
+  OE: "bg-rose-500/15 text-rose-300 border-rose-500/30",
+};
+
+// course_type: T = theory only, P = practical only, TP = theory + practical.
+const TYPE_LABELS: Record<string, string> = {
+  T: "Theory",
+  P: "Practical",
+  TP: "Theory + Lab",
+};
+
+const isLab = (code: string) => code.endsWith("P");
 
 export default function CoursesPage() {
   const [loading, setLoading] = useState(true);
   const [semesters, setSemesters] = useState<Semester[]>([]);
-  const [currentCourses, setCurrentCourses] = useState<TimetableCourse[]>([]);
+  const [currentSemester, setCurrentSemester] = useState<number | null>(null);
+  const [credits, setCredits] = useState<Credits | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSemester, setSelectedSemester] = useState<number | "current">("current");
-  const [selectedCourse, setSelectedCourse] = useState<TimetableCourse | null>(null);
+  const [selectedSemester, setSelectedSemester] = useState<number | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -100,317 +112,425 @@ export default function CoursesPage() {
 
   const fetchData = async () => {
     try {
-      const [coursesRes, timetableRes] = await Promise.all([
+      const [coursesRes, creditsRes] = await Promise.all([
         fetch("/api/student/courses"),
-        fetch("/api/v2/student/timetable")
+        fetch("/api/v2/student/credits"),
       ]);
-      
-      const coursesData = await coursesRes.json();
-      const timetableData = await timetableRes.json();
-      
+
+      const [coursesData, creditsData] = await Promise.all([
+        coursesRes.json(),
+        creditsRes.json(),
+      ]);
+
       if (coursesData.success) {
-        setSemesters(coursesData.semesters || []);
+        const list: Semester[] = coursesData.semesters || [];
+        setSemesters(list);
+        setCurrentSemester(coursesData.currentSemester ?? null);
+
+        // Land on the current semester when it exists, else the latest one on record.
+        const hasCurrent = list.some((s) => s.semester === coursesData.currentSemester);
+        setSelectedSemester(
+          hasCurrent
+            ? coursesData.currentSemester
+            : list.filter((s) => s.isRegular).at(-1)?.semester ?? list[0]?.semester ?? null
+        );
       }
-      
-      if (timetableData.success) {
-        const courses = timetableData.courseDetails || [];
-        setCurrentCourses(courses);
-        if (courses.length > 0) {
-          setSelectedCourse(courses[0]);
-        }
+
+      if (creditsData.success) {
+        setCredits(creditsData.credits || null);
       }
     } catch (error) {
-      console.error("Error fetching courses:", error);
+      console.error("Error fetching course structure:", error);
     } finally {
       setLoading(false);
     }
   };
 
-  const totalCredits = currentCourses.reduce((sum, c) => sum + (c.credits || 0), 0);
+  const query = searchQuery.trim().toLowerCase();
+  const searching = query.length > 0;
 
-  const filteredCourses = currentCourses.filter(c => 
-    c.courseName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.courseCode.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    c.instructor?.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Searching spans the whole structure; otherwise show one semester at a time.
+  const visible = useMemo(() => {
+    if (searching) {
+      return semesters
+        .map((sem) => ({
+          ...sem,
+          courses: sem.courses.filter(
+            (c) =>
+              c.courseName.toLowerCase().includes(query) ||
+              c.courseCode.toLowerCase().includes(query) ||
+              c.category.toLowerCase().includes(query)
+          ),
+        }))
+        .filter((sem) => sem.courses.length > 0);
+    }
+    return semesters.filter((sem) => sem.semester === selectedSemester);
+  }, [semesters, searching, query, selectedSemester]);
+
+  const shownCourses = visible.flatMap((s) => s.courses);
+  const shownCredits = shownCourses.reduce((sum, c) => sum + c.credits, 0);
+
+  const overall = useMemo(() => {
+    const all = semesters.flatMap((s) => s.courses);
+    return {
+      courses: all.length,
+      credits: all.reduce((sum, c) => sum + c.credits, 0),
+      labs: all.filter((c) => isLab(c.courseCode)).length,
+    };
+  }, [semesters]);
+
+  // Category mix for whatever is currently on screen.
+  const categoryMix = useMemo(() => {
+    const map = new Map<string, { count: number; credits: number }>();
+    for (const c of shownCourses) {
+      const key = c.category || "Other";
+      const entry = map.get(key) || { count: 0, credits: 0 };
+      entry.count += 1;
+      entry.credits += c.credits;
+      map.set(key, entry);
+    }
+    return Array.from(map.entries()).sort((a, b) => b[1].credits - a[1].credits);
+  }, [shownCourses]);
 
   if (loading) {
     return <CoursesPageSkeleton />;
   }
 
+  const regular = semesters.filter((s) => s.isRegular);
+  const extra = semesters.filter((s) => !s.isRegular);
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-10">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-white">Courses</h1>
-        <p className="text-gray-400 mt-1">
-          {currentCourses.length} courses enrolled • {totalCredits} total credits
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-white">Course Structure</h1>
+          <p className="text-gray-400 mt-1">
+            {semesters.length} semesters • {overall.courses} courses • {overall.credits} credits
+          </p>
+        </div>
+        <div className="relative w-full sm:w-72">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Input
+            placeholder="Search code, name or category..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-10 bg-white/5 border-white/10"
+          />
+        </div>
       </div>
 
-      {/* Main Content - Split Layout */}
-      <div className="flex flex-col lg:flex-row gap-6">
-        {/* Left Side - Course List */}
-        <div className="lg:w-1/3 space-y-4">
-          {/* Search */}
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-            <Input
-              placeholder="Search courses..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 bg-white/5 border-white/10"
-            />
-          </div>
+      {/* Overview tiles */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatTile icon={Library} label="Total courses" value={overall.courses} />
+        <StatTile icon={Award} label="Total credits" value={overall.credits} accent />
+        <StatTile icon={FlaskConical} label="Lab courses" value={overall.labs} />
+        <StatTile
+          icon={GraduationCap}
+          label="Current semester"
+          value={currentSemester ?? "--"}
+          accent
+        />
+      </div>
 
-          {/* Semester Filter */}
+      {/* Credit Summary */}
+      {credits && credits.rows.length > 0 && <CreditsTable credits={credits} />}
+
+      {/* Semester selector */}
+      {!searching && (
+        <div className="space-y-3">
           <div className="flex gap-2 flex-wrap">
-            <Button
-              variant={selectedSemester === "current" ? "default" : "outline"}
-              size="sm"
-              onClick={() => setSelectedSemester("current")}
-              className={cn(selectedSemester === "current" && "bg-chitti-yellow text-black")}
-            >
-              Current
-            </Button>
-            {semesters.slice(-4).reverse().map(sem => (
-              <Button
+            {regular.map((sem) => (
+              <SemesterPill
                 key={sem.semester}
-                variant={selectedSemester === sem.semester ? "default" : "outline"}
-                size="sm"
+                label={`Sem ${sem.semester}`}
+                sub={`${sem.totalCredits} cr`}
+                active={selectedSemester === sem.semester}
+                isCurrent={sem.semester === currentSemester}
                 onClick={() => setSelectedSemester(sem.semester)}
-                className={cn(selectedSemester === sem.semester && "bg-chitti-yellow text-black")}
-              >
-                S{sem.semester}
-              </Button>
+              />
             ))}
           </div>
-
-          {/* Course List */}
-          <div className="space-y-2 max-h-[60vh] overflow-y-auto pr-2">
-            {filteredCourses.map((course, index) => {
-              const isLab = course.courseCode.endsWith("P");
-              const isSelected = selectedCourse?.courseCode === course.courseCode;
-
-              return (
-                <motion.div
-                  key={course.courseCode}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: index * 0.05 }}
-                  onClick={() => setSelectedCourse(course)}
-                  className={cn(
-                    "p-3 rounded-lg cursor-pointer transition-all border-l-4",
-                    isLab ? "border-purple-500" : "border-chitti-yellow",
-                    isSelected 
-                      ? "bg-white/10 border-l-4" 
-                      : "bg-white/5 hover:bg-white/10"
-                  )}
-                >
-                  <div className="flex items-start justify-between">
-                    <span className={cn(
-                      "text-xs px-2 py-0.5 rounded-full",
-                      isLab ? "bg-purple-500/20 text-purple-400" : "bg-chitti-yellow/20 text-chitti-yellow"
-                    )}>
-                      {course.courseCode}
-                    </span>
-                    <span className="text-xs text-gray-500">{course.credits} cr</span>
-                  </div>
-                  <h3 className="font-medium text-white mt-2 text-sm line-clamp-2">
-                    {course.courseName}
-                  </h3>
-                  <p className="text-xs text-gray-500 mt-1 truncate">
-                    {course.instructor}
-                  </p>
-                </motion.div>
-              );
-            })}
-
-            {filteredCourses.length === 0 && (
-              <div className="text-center py-8 text-gray-400">
-                <GraduationCap className="h-10 w-10 mx-auto mb-2 opacity-50" />
-                <p className="text-sm">No courses found</p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Right Side - Course Details */}
-        <div className="lg:w-2/3">
-          {selectedCourse ? (
-            <motion.div
-              key={selectedCourse.courseCode}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="glass rounded-xl p-6 space-y-6"
-            >
-              {/* Course Header */}
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="flex items-center gap-2 mb-2">
-                    <span className={cn(
-                      "px-3 py-1 rounded-full text-sm font-medium",
-                      selectedCourse.courseCode.endsWith("P") 
-                        ? "bg-purple-500/20 text-purple-400" 
-                        : "bg-chitti-yellow/20 text-chitti-yellow"
-                    )}>
-                      {selectedCourse.courseCode}
-                    </span>
-                    {selectedCourse.category && (
-                      <span className="px-3 py-1 rounded-full text-sm bg-white/10 text-gray-400">
-                        {selectedCourse.category}
-                      </span>
-                    )}
-                  </div>
-                  <h2 className="text-2xl font-bold text-white">
-                    {selectedCourse.courseName}
-                  </h2>
-                </div>
-                <button 
-                  onClick={() => setSelectedCourse(null)}
-                  className="lg:hidden p-2 text-gray-400 hover:text-white"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-
-              {/* Course Info Grid */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-white/5 rounded-lg p-4">
-                  <div className="flex items-center gap-2 text-gray-400 text-sm mb-1">
-                    <Award className="h-4 w-4" />
-                    Credits
-                  </div>
-                  <div className="text-2xl font-bold text-white">{selectedCourse.credits}</div>
-                </div>
-                <div className="bg-white/5 rounded-lg p-4">
-                  <div className="flex items-center gap-2 text-gray-400 text-sm mb-1">
-                    <User className="h-4 w-4" />
-                    Instructor
-                  </div>
-                  <div className="text-sm font-medium text-white truncate">
-                    {selectedCourse.instructor || "TBA"}
-                  </div>
-                </div>
-                <div className="bg-white/5 rounded-lg p-4">
-                  <div className="flex items-center gap-2 text-gray-400 text-sm mb-1">
-                    <BookOpen className="h-4 w-4" />
-                    Type
-                  </div>
-                  <div className="text-sm font-medium text-white">
-                    {selectedCourse.courseCode.endsWith("P") ? "Lab" : "Theory"}
-                  </div>
-                </div>
-                <div className="bg-white/5 rounded-lg p-4">
-                  <div className="flex items-center gap-2 text-gray-400 text-sm mb-1">
-                    <Clock className="h-4 w-4" />
-                    Hours/Week
-                  </div>
-                  <div className="text-2xl font-bold text-white">
-                    {selectedCourse.courseCode.endsWith("P") ? selectedCourse.credits : selectedCourse.credits}
-                  </div>
-                </div>
-              </div>
-
-              {/* Assignments & Quizzes Section */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                  <FileText className="h-5 w-5 text-chitti-yellow" />
-                  Assignments & Quizzes
-                </h3>
-                
-                <div className="bg-white/5 rounded-lg p-6 text-center">
-                  <div className="text-gray-400 mb-4">
-                    <Calendar className="h-12 w-12 mx-auto mb-2 opacity-50" />
-                    <p>No assignments or quizzes data available</p>
-                    <p className="text-sm mt-1">Check G-Repo portal for detailed information</p>
-                  </div>
-                  <a 
-                    href="https://login.gitam.edu/gstudent/Courses.aspx"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 bg-chitti-yellow text-black rounded-lg font-medium text-sm hover:bg-chitti-yellow/90 transition-colors"
-                  >
-                    <BookOpen className="h-4 w-4" />
-                    Open G-Repo
-                  </a>
-                </div>
-              </div>
-
-              {/* Course Progress Placeholder */}
-              <div className="space-y-4">
-                <h3 className="text-lg font-semibold text-white flex items-center gap-2">
-                  <CheckCircle className="h-5 w-5 text-green-500" />
-                  Course Progress
-                </h3>
-                
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="bg-white/5 rounded-lg p-4 border border-white/10">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm text-gray-400">Attendance</span>
-                      <span className="text-sm font-medium text-chitti-yellow">--</span>
-                    </div>
-                    <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-chitti-yellow rounded-full" style={{ width: "0%" }} />
-                    </div>
-                  </div>
-                  
-                  <div className="bg-white/5 rounded-lg p-4 border border-white/10">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm text-gray-400">Assignments</span>
-                      <span className="text-sm font-medium text-green-500">--</span>
-                    </div>
-                    <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-green-500 rounded-full" style={{ width: "0%" }} />
-                    </div>
-                  </div>
-                  
-                  <div className="bg-white/5 rounded-lg p-4 border border-white/10">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm text-gray-400">Quizzes</span>
-                      <span className="text-sm font-medium text-blue-500">--</span>
-                    </div>
-                    <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-500 rounded-full" style={{ width: "0%" }} />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          ) : (
-            <div className="glass rounded-xl p-12 text-center">
-              <GraduationCap className="h-16 w-16 mx-auto mb-4 text-gray-600" />
-              <h3 className="text-xl font-semibold text-white mb-2">Select a Course</h3>
-              <p className="text-gray-400">
-                Choose a course from the list to view details, assignments, and quizzes
-              </p>
+          {extra.length > 0 && (
+            <div className="flex gap-2 flex-wrap items-center">
+              <span className="text-xs text-gray-500 mr-1">Other registrations:</span>
+              {extra.map((sem) => (
+                <SemesterPill
+                  key={sem.semester}
+                  label={`Code ${sem.semester}`}
+                  sub={`${sem.courses.length} courses`}
+                  active={selectedSemester === sem.semester}
+                  isCurrent={false}
+                  onClick={() => setSelectedSemester(sem.semester)}
+                />
+              ))}
             </div>
           )}
         </div>
-      </div>
+      )}
 
-      {/* Semester History */}
-      {semesters.length > 0 && (
-        <div className="glass rounded-xl p-6">
-          <h3 className="text-lg font-semibold text-white mb-4">Course History by Semester</h3>
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {semesters.map(sem => (
-              <div 
-                key={sem.semester}
-                className="bg-white/5 rounded-lg p-4 text-center hover:bg-white/10 transition-colors cursor-pointer"
-                onClick={() => setSelectedSemester(sem.semester)}
-              >
-                <div className="text-2xl font-bold text-chitti-yellow">{sem.semester}</div>
-                <div className="text-xs text-gray-400 mt-1">Semester</div>
-                <div className="text-sm text-white mt-2">{sem.courses.length} courses</div>
-                <div className="text-xs text-gray-500">
-                  {sem.courses.reduce((sum, c) => sum + c.credits, 0)} credits
-                </div>
-              </div>
-            ))}
-          </div>
+      {/* Category mix for the current view */}
+      {categoryMix.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {categoryMix.map(([code, stat]) => (
+            <span
+              key={code}
+              className={cn(
+                "px-3 py-1.5 rounded-full text-xs border",
+                CATEGORY_STYLES[code] || "bg-white/5 text-gray-300 border-white/10"
+              )}
+            >
+              {CATEGORY_LABELS[code] || code} · {stat.count} · {stat.credits} cr
+            </span>
+          ))}
         </div>
       )}
+
+      {/* Course tables */}
+      {visible.length === 0 ? (
+        <div className="glass rounded-xl p-12 text-center">
+          <GraduationCap className="h-14 w-14 mx-auto mb-4 text-gray-600" />
+          <h3 className="text-lg font-semibold text-white mb-1">No courses found</h3>
+          <p className="text-gray-400 text-sm">
+            {searching ? `Nothing matches "${searchQuery}".` : "This semester has no registered courses."}
+          </p>
+        </div>
+      ) : (
+        visible.map((sem) => (
+          <motion.div
+            key={sem.semester}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="glass rounded-xl overflow-hidden"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b border-white/10">
+              <h3 className="font-semibold text-white flex items-center gap-2">
+                <BookOpen className="h-4 w-4 text-gitamrepo-blue" />
+                {sem.isRegular ? `Semester ${sem.semester}` : `Registration code ${sem.semester}`}
+                {sem.semester === currentSemester && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wide bg-gitamrepo-blue/20 text-gitamrepo-blue">
+                    Current
+                  </span>
+                )}
+              </h3>
+              <p className="text-xs text-gray-400">
+                {sem.courses.length} courses • {sem.courses.reduce((s, c) => s + c.credits, 0)} credits
+              </p>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm border-collapse">
+                <thead>
+                  <tr className="border-b border-white/10 bg-white/[0.02]">
+                    <th className="text-left font-medium text-gray-400 py-2.5 px-5 whitespace-nowrap">Code</th>
+                    <th className="text-left font-medium text-gray-400 py-2.5 px-3">Course</th>
+                    <th className="text-left font-medium text-gray-400 py-2.5 px-3 whitespace-nowrap">Category</th>
+                    <th className="text-left font-medium text-gray-400 py-2.5 px-3 whitespace-nowrap">Type</th>
+                    <th className="text-center font-medium text-gray-400 py-2.5 px-3 whitespace-nowrap">Section</th>
+                    <th className="text-center font-medium text-gray-400 py-2.5 px-5 whitespace-nowrap">Credits</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sem.courses.map((course) => (
+                    <tr
+                      key={`${sem.semester}-${course.courseCode}`}
+                      className="border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors"
+                    >
+                      <td className="py-3 px-5 whitespace-nowrap">
+                        <span
+                          className={cn(
+                            "font-mono text-xs px-2 py-1 rounded",
+                            isLab(course.courseCode)
+                              ? "bg-purple-500/15 text-purple-300"
+                              : "bg-gitamrepo-blue/15 text-gitamrepo-blue"
+                          )}
+                        >
+                          {course.courseCode}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-white">
+                        {course.courseName || "--"}
+                        {course.audit === "Yes" && (
+                          <span className="ml-2 text-[10px] uppercase tracking-wide text-gray-500">
+                            audit
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 whitespace-nowrap">
+                        <span
+                          className={cn(
+                            "px-2 py-0.5 rounded-full text-[11px] border",
+                            CATEGORY_STYLES[course.category] ||
+                              "bg-white/5 text-gray-300 border-white/10"
+                          )}
+                          title={CATEGORY_LABELS[course.category] || course.category}
+                        >
+                          {course.category || "--"}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-gray-300 whitespace-nowrap">
+                        {TYPE_LABELS[course.courseType] || course.courseType || "--"}
+                      </td>
+                      <td className="py-3 px-3 text-center text-gray-400">
+                        {course.section && course.section !== "-" ? course.section : "--"}
+                      </td>
+                      <td className="py-3 px-5 text-center font-semibold text-white tabular-nums">
+                        {course.credits}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </motion.div>
+        ))
+      )}
+
+      {searching && shownCourses.length > 0 && (
+        <p className="text-xs text-gray-500 text-center">
+          {shownCourses.length} matching courses • {shownCredits} credits
+        </p>
+      )}
     </div>
+  );
+}
+
+function StatTile({
+  icon: Icon,
+  label,
+  value,
+  accent,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  value: number | string;
+  accent?: boolean;
+}) {
+  return (
+    <div className="glass rounded-xl p-4">
+      <div className="flex items-center gap-2 text-gray-400 text-xs mb-2">
+        <Icon className="h-4 w-4" />
+        {label}
+      </div>
+      <div className={cn("text-2xl font-bold", accent ? "text-gitamrepo-blue" : "text-white")}>
+        {value}
+      </div>
+    </div>
+  );
+}
+
+function SemesterPill({
+  label,
+  sub,
+  active,
+  isCurrent,
+  onClick,
+}: {
+  label: string;
+  sub: string;
+  active: boolean;
+  isCurrent: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={cn(
+        "px-3 py-2 rounded-lg border text-left transition-colors",
+        active
+          ? "bg-gitamrepo-blue text-black border-gitamrepo-blue"
+          : "bg-white/5 text-gray-300 border-white/10 hover:bg-white/10",
+        !active && isCurrent && "ring-1 ring-gitamrepo-blue/50"
+      )}
+    >
+      <div className="text-sm font-medium leading-tight">{label}</div>
+      <div className={cn("text-[11px]", active ? "text-black/70" : "text-gray-500")}>{sub}</div>
+    </button>
+  );
+}
+
+// Credits summary matrix from GetCreditsDataSP
+function CreditsTable({ credits }: { credits: Credits }) {
+  // The API marks shortfalls red and surpluses green; mirror that in the cell text.
+  const colorClass = (color: string) =>
+    color === "red" ? "text-red-400" : color === "green" ? "text-green-400" : "text-white";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      className="glass rounded-xl p-6 space-y-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+          <Layers className="h-5 w-5 text-gitamrepo-blue" />
+          Credit Summary
+        </h3>
+        {credits.student && (
+          <p className="text-xs text-gray-400">
+            {credits.student.batch}
+            {credits.student.branchCode ? ` • ${credits.student.branchCode}` : ""}
+            {credits.student.semester ? ` • Semester ${credits.student.semester}` : ""}
+          </p>
+        )}
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm border-collapse">
+          <thead>
+            <tr className="border-b border-white/10">
+              <th className="text-left font-medium text-gray-400 py-2 pr-4 whitespace-nowrap">
+                Category
+              </th>
+              {credits.columns.map((col) => (
+                <th
+                  key={col}
+                  className="text-center font-medium text-gray-400 py-2 px-3 whitespace-nowrap"
+                >
+                  {col}
+                </th>
+              ))}
+              <th className="text-center font-semibold text-gitamrepo-blue py-2 pl-3 whitespace-nowrap">
+                Total
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {credits.rows.map((row) => (
+              <tr
+                key={row.label}
+                className="border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors"
+              >
+                <td className="text-left text-gray-300 py-2.5 pr-4 whitespace-nowrap">{row.label}</td>
+                {credits.columns.map((col) => (
+                  <td
+                    key={col}
+                    className={cn(
+                      "text-center py-2.5 px-3 tabular-nums",
+                      colorClass(row.colors[col] || "")
+                    )}
+                  >
+                    {row.values[col]}
+                  </td>
+                ))}
+                <td
+                  className={cn(
+                    "text-center py-2.5 pl-3 font-semibold tabular-nums",
+                    row.totalColor ? colorClass(row.totalColor) : "text-gitamrepo-blue"
+                  )}
+                >
+                  {row.total}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="text-xs text-gray-500">
+        UC · Universal Core &nbsp;|&nbsp; FC · Foundation Core &nbsp;|&nbsp; PC · Program Core
+        &nbsp;|&nbsp; PE · Program Elective &nbsp;|&nbsp; OE · Open Elective
+      </p>
+    </motion.div>
   );
 }

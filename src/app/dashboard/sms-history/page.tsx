@@ -1,35 +1,44 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { useState, useEffect, useMemo } from "react";
 import {
   MessageCircle,
   RefreshCw,
-  AlertCircle,
+  AlertTriangle,
   MessageSquare,
-  Calendar,
+  Inbox,
+  Search,
+  Clock,
+  CalendarRange,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { SMSMessage } from "@/lib/gitam/mobile-api";
+import type { GlearnSMSMessage as SMSMessage } from "@/lib/gitam/glearn";
 import { SkeletonBox } from "@/components/ui/skeleton-loader";
+import {
+  PageHeader,
+  StatTile,
+  EmptyState,
+  NoticePanel,
+  Pill,
+} from "@/components/dashboard/page-kit";
 
-function SMSMessagesSkeleton() {
+const SEMESTERS = [1, 2, 3, 4, 5, 6, 7, 8];
+
+function SMSHistorySkeleton() {
   return (
     <div className="space-y-3">
-      <SkeletonBox width={120} height={14} rounded="sm" />
       {[...Array(5)].map((_, i) => (
-        <div key={i} className="p-4 rounded-lg bg-white/5 border border-white/10 space-y-3">
+        <div key={i} className="glass rounded-xl p-4 space-y-3">
           <div className="flex items-start gap-3">
-            <SkeletonBox width={20} height={20} rounded="sm" className="mt-0.5" />
+            <SkeletonBox width={32} height={32} rounded="lg" />
             <div className="flex-1 space-y-2">
-              <SkeletonBox width="90%" height={16} rounded="sm" />
-              <SkeletonBox width="70%" height={14} rounded="sm" />
+              <SkeletonBox width="35%" height={12} rounded="sm" />
+              <SkeletonBox width="90%" height={14} rounded="sm" />
+              <SkeletonBox width="65%" height={14} rounded="sm" />
             </div>
-          </div>
-          <div className="flex items-center gap-2 ml-8">
-            <SkeletonBox width={14} height={14} rounded="sm" />
-            <SkeletonBox width={140} height={12} rounded="sm" />
           </div>
         </div>
       ))}
@@ -37,34 +46,76 @@ function SMSMessagesSkeleton() {
   );
 }
 
+/** glearn sends "Feb  3 2026  8:01PM" - collapse the padding before parsing. */
+function parseSmsDate(raw: string): Date | null {
+  const date = new Date(raw.replace(/\s+/g, " ").trim());
+  return isNaN(date.getTime()) ? null : date;
+}
+
+function formatDate(raw: string) {
+  const date = parseSmsDate(raw);
+  if (!date) return raw;
+  return date.toLocaleString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function formatDayHeading(raw: string) {
+  const date = parseSmsDate(raw);
+  if (!date) return "Undated";
+  return date.toLocaleDateString("en-US", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+/** Cheap topic tag so a long list is scannable at a glance. */
+function classify(text: string): { label: string; className: string } {
+  const t = text.toLowerCase();
+  if (t.includes("attendance") || t.includes("absent"))
+    return { label: "Attendance", className: "bg-amber-500/10 text-amber-400" };
+  if (t.includes("fee") || t.includes("payment") || t.includes("paid"))
+    return { label: "Fees", className: "bg-emerald-500/10 text-emerald-400" };
+  if (t.includes("exam") || t.includes("marks") || t.includes("result"))
+    return { label: "Exams", className: "bg-blue-500/10 text-blue-400" };
+  return { label: "General", className: "bg-white/10 text-gray-300" };
+}
+
 export default function SMSHistoryPage() {
   const [messages, setMessages] = useState<SMSMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedSemester, setSelectedSemester] = useState<number>(6);
-  const [currentSemester, setCurrentSemester] = useState<number>(6);
+  const [query, setQuery] = useState("");
+  // 0 = current semester not resolved yet; avoids fetching for a guessed semester.
+  const [selectedSemester, setSelectedSemester] = useState<number>(0);
+  const [currentSemester, setCurrentSemester] = useState<number>(0);
 
-  // Fetch current semester from student profile
   useEffect(() => {
     const fetchStudentProfile = async () => {
       try {
         const response = await fetch("/api/v2/student/profile");
         const data = await response.json();
-        const sem = data.profile?.semester || data.semester || 6;
-        const semNum = parseInt(String(sem), 10) || 6;
+        const semNum = parseInt(String(data.profile?.semester ?? data.semester ?? ""), 10) || 1;
         setCurrentSemester(semNum);
         setSelectedSemester(semNum);
       } catch {
-        setCurrentSemester(6);
-        setSelectedSemester(6);
+        setCurrentSemester(1);
+        setSelectedSemester(1);
       }
     };
-    
+
     fetchStudentProfile();
   }, []);
 
   useEffect(() => {
-    fetchSMSHistory();
+    if (selectedSemester > 0) fetchSMSHistory();
   }, [selectedSemester]);
 
   const fetchSMSHistory = async () => {
@@ -75,198 +126,205 @@ export default function SMSHistoryPage() {
       const response = await fetch(`/api/v2/student/sms-history?semester=${selectedSemester}`);
       const data = await response.json();
 
-      if (!response.ok) {
+      if (!response.ok || !data.success) {
+        setMessages([]);
         setError(data.error || "Failed to fetch SMS history");
         return;
       }
 
-      if (data.success && data.data) {
-        setMessages(data.data);
-      } else {
-        setError(data.error || "Failed to fetch SMS history");
-      }
+      setMessages(data.data ?? []);
     } catch (err) {
-      setError(`Error: ${err instanceof Error ? err.message : String(err)}`);
+      setMessages([]);
+      setError(err instanceof Error ? err.message : String(err));
     } finally {
       setLoading(false);
     }
   };
 
-  const handleRefresh = () => {
-    fetchSMSHistory();
-  };
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return messages;
+    return messages.filter((m) => m.sms_description?.toLowerCase().includes(q));
+  }, [messages, query]);
 
-  const formatDate = (dateString: string) => {
-    try {
-      // Handle format like "Feb  3 2026  8:01PM"
-      const cleanDate = dateString.replace(/\s+/g, ' ').trim();
-      const date = new Date(cleanDate);
-      
-      if (isNaN(date.getTime())) {
-        // Return original if parsing fails
-        return dateString;
-      }
-      
-      return date.toLocaleString("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true,
-      });
-    } catch {
-      return dateString;
+  // Newest first, then bucketed by calendar day.
+  const groups = useMemo(() => {
+    const sorted = [...filtered].sort((a, b) => {
+      const da = parseSmsDate(a.date_and_time)?.getTime() ?? 0;
+      const db = parseSmsDate(b.date_and_time)?.getTime() ?? 0;
+      return db - da;
+    });
+
+    const buckets = new Map<string, SMSMessage[]>();
+    for (const message of sorted) {
+      const key = formatDayHeading(message.date_and_time);
+      const bucket = buckets.get(key);
+      if (bucket) bucket.push(message);
+      else buckets.set(key, [message]);
     }
-  };
+    return Array.from(buckets.entries());
+  }, [filtered]);
+
+  const latest = useMemo(() => {
+    const stamps = messages
+      .map((m) => parseSmsDate(m.date_and_time))
+      .filter((d): d is Date => d !== null)
+      .sort((a, b) => b.getTime() - a.getTime());
+    return stamps[0] ?? null;
+  }, [messages]);
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <motion.div
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="flex items-center justify-between"
+    <div className="space-y-6 pb-10">
+      <PageHeader
+        icon={MessageCircle}
+        title="SMS History"
+        subtitle="Every SMS GITAM sent to your registered number"
       >
-        <div className="flex items-center gap-3">
-          <div className="p-3 bg-blue-500/10 rounded-lg">
-            <MessageCircle className="w-6 h-6 text-blue-500" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-white dark:text-white light:text-gray-900">
-              SMS History
-            </h1>
-            <p className="text-gray-400 dark:text-gray-400 light:text-gray-600">
-              View all SMS notifications from GITAM
-            </p>
-          </div>
-        </div>
-        <Button
-          onClick={handleRefresh}
-          disabled={loading}
-          className="gap-2"
-          variant="outline"
-        >
-          <RefreshCw className={cn("w-4 h-4", loading && "animate-spin")} />
+        <Button variant="outline" onClick={fetchSMSHistory} disabled={loading || !selectedSemester}>
+          <RefreshCw className={cn("w-4 h-4 mr-2", loading && "animate-spin")} />
           Refresh
         </Button>
-      </motion.div>
+      </PageHeader>
 
-      {/* Semester Selector */}
-      <motion.div
-        initial={{ opacity: 0, y: -10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 0.1 }}
-        className="flex items-center gap-3"
-      >
-        <label className="text-sm font-medium text-gray-300 dark:text-gray-300 light:text-gray-700">
-          Semester:
-        </label>
-        <select
-          value={selectedSemester}
-          onChange={(e) => setSelectedSemester(parseInt(e.target.value, 10))}
-          className={cn(
-            "px-4 py-2 rounded-lg bg-white/5 dark:bg-white/5 light:bg-gray-100",
-            "border border-white/10 dark:border-white/10 light:border-gray-300",
-            "text-white dark:text-white light:text-gray-900",
-            "focus:outline-none focus:ring-2 focus:ring-blue-500",
-            "transition-colors"
-          )}
-        >
-          {[1, 2, 3, 4, 5, 6, 7, 8].map((sem) => (
-            <option key={sem} value={sem} className="bg-gray-900 text-white dark:bg-gray-900 dark:text-white light:bg-white light:text-gray-900">
-              Semester {sem}
-            </option>
-          ))}
-        </select>
-      </motion.div>
+      {/* Headline numbers */}
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+        <StatTile
+          icon={Inbox}
+          label="Messages"
+          value={loading ? "--" : messages.length}
+          hint={
+            query.trim() && !loading ? `${filtered.length} match the search` : "In this semester"
+          }
+        />
+        <StatTile
+          icon={CalendarRange}
+          label="Semester"
+          value={selectedSemester || "--"}
+          hint={selectedSemester === currentSemester ? "Current semester" : undefined}
+        />
+        <StatTile
+          icon={Clock}
+          label="Most recent"
+          value={
+            latest
+              ? latest.toLocaleDateString("en-US", { day: "2-digit", month: "short" })
+              : "--"
+          }
+          hint={latest ? latest.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }) : undefined}
+        />
+      </div>
 
-      {/* Loading State */}
-      {loading && !messages.length && (
-        <SMSMessagesSkeleton />
-      )}
+      {/* Semester selector */}
+      <div className="flex gap-2 flex-wrap">
+        {SEMESTERS.map((sem) => (
+          <Pill
+            key={sem}
+            active={selectedSemester === sem}
+            onClick={() => setSelectedSemester(sem)}
+            label={`Sem ${sem}`}
+            sub={sem === currentSemester ? "Current" : undefined}
+          />
+        ))}
+      </div>
 
-      {/* Error State */}
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+        <Input
+          placeholder="Search message text..."
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="pl-10 pr-10 h-11 bg-white/5 border-white/10"
+        />
+        {query && (
+          <button
+            onClick={() => setQuery("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+
       {error && (
-        <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className={cn(
-            "p-4 rounded-lg flex items-center gap-3",
-            "bg-red-500/10 dark:bg-red-500/10 light:bg-red-50",
-            "border border-red-500/20 dark:border-red-500/20 light:border-red-200"
-          )}
-        >
-          <AlertCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
-          <p className="text-red-400 dark:text-red-400 light:text-red-600">
-            {error}
-          </p>
-        </motion.div>
+        <NoticePanel
+          tone="critical"
+          icon={AlertTriangle}
+          title="Could not load SMS history"
+          body={error}
+          action={
+            <Button variant="outline" size="sm" onClick={fetchSMSHistory}>
+              <RefreshCw className="w-4 h-4 mr-2" />
+              Retry
+            </Button>
+          }
+        />
       )}
 
-      {/* Messages List */}
-      {messages.length > 0 ? (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.2 }}
-          className="space-y-3"
-        >
-          <div className="text-sm text-gray-400 dark:text-gray-400 light:text-gray-600 mb-4">
-            Showing {messages.length} message{messages.length !== 1 ? "s" : ""}
-          </div>
-          
-          {messages.map((message, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: index * 0.05 }}
-              className={cn(
-                "p-4 rounded-lg border transition-all hover:border-blue-500/50",
-                "bg-white/5 dark:bg-white/5 light:bg-gray-100",
-                "border-white/10 dark:border-white/10 light:border-gray-300"
-              )}
-            >
-              {/* Header */}
-              <div className="flex items-start gap-3 mb-2">
-                <MessageSquare className="w-5 h-5 text-blue-500 mt-0.5 flex-shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-sm font-medium text-gray-300 dark:text-gray-300 light:text-gray-700">
-                      SMS Notification
-                    </span>
-                    <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-500 light:text-gray-500 ml-auto">
-                      <Calendar className="w-3 h-3" />
-                      {formatDate(message.date_and_time)}
-                    </span>
+      {loading && <SMSHistorySkeleton />}
+
+      {!loading && !error && groups.length === 0 && (
+        <EmptyState
+          icon={MessageSquare}
+          title={
+            query.trim()
+              ? `No message matches "${query.trim()}"`
+              : `No messages in semester ${selectedSemester}`
+          }
+          body={
+            query.trim()
+              ? "Try a shorter search term or pick another semester."
+              : "GITAM sent nothing to your registered number this semester."
+          }
+        />
+      )}
+
+      {!loading &&
+        groups.map(([day, items]) => (
+          <div key={day} className="space-y-3">
+            <div className="flex items-center gap-3">
+              <span className="text-xs font-medium text-gray-400">{day}</span>
+              <span className="h-px flex-1 bg-white/10" />
+              <span className="text-xs text-gray-600 tabular-nums">{items.length}</span>
+            </div>
+
+            {items.map((message, index) => {
+              const tag = classify(message.sms_description || "");
+              return (
+                <div
+                  key={`${day}-${index}`}
+                  className="glass rounded-xl p-4 transition-colors hover:bg-white/[0.07]"
+                >
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 rounded-lg bg-blue-500/10 shrink-0">
+                      <MessageSquare className="w-4 h-4 text-blue-400" />
+                    </div>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap mb-1.5">
+                        <span
+                          className={cn(
+                            "px-2 py-0.5 rounded-full text-[11px] font-medium",
+                            tag.className
+                          )}
+                        >
+                          {tag.label}
+                        </span>
+                        <span className="text-xs text-gray-500 tabular-nums ml-auto">
+                          {formatDate(message.date_and_time)}
+                        </span>
+                      </div>
+
+                      <p className="text-sm text-gray-300 dark:text-gray-300 light:text-gray-700 leading-relaxed whitespace-pre-wrap break-words">
+                        {message.sms_description}
+                      </p>
+                    </div>
                   </div>
                 </div>
-              </div>
-
-              {/* Message Content */}
-              <div className="ml-8 text-sm text-gray-300 dark:text-gray-300 light:text-gray-700 leading-relaxed whitespace-pre-wrap break-words">
-                {message.sms_description}
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
-      ) : !loading && !error ? (
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className={cn(
-            "p-8 rounded-lg text-center",
-            "bg-white/5 dark:bg-white/5 light:bg-gray-100",
-            "border border-white/10 dark:border-white/10 light:border-gray-300"
-          )}
-        >
-          <MessageSquare className="w-12 h-12 text-gray-500 dark:text-gray-500 light:text-gray-400 mx-auto mb-3" />
-          <p className="text-gray-400 dark:text-gray-400 light:text-gray-600">
-            No SMS messages found for Semester {selectedSemester}
-          </p>
-        </motion.div>
-      ) : null}
+              );
+            })}
+          </div>
+        ))}
     </div>
   );
 }

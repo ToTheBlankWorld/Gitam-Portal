@@ -262,7 +262,7 @@ export function TimetableCard() {
                         status === "completed"
                           ? "bg-green-500"
                           : status === "ongoing"
-                          ? "bg-chitti-yellow"
+                          ? "bg-gitamrepo-blue"
                           : "bg-white/30"
                       )}
                     />

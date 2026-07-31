@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getFees, getTotalFeesPaid, getTimetable } from "@/lib/gitam/mobile-api";
+import { getFees, getProfile } from "@/lib/gitam/glearn";
 import { getSession } from "@/lib/session";
 
 export async function GET() {
@@ -11,57 +11,49 @@ export async function GET() {
     }
 
     const regdno = session.studentId || session.userId;
-    
+
     if (!regdno) {
       return NextResponse.json({ error: "No student ID found" }, { status: 400 });
     }
 
-    console.log(`[API] Fetching fees for ${regdno} via Mobile API`);
-    
-    // getFees returns FeesResponse with tuition/hostel/evaluation/others
-    const result = await getFees(regdno);
-    const timetable = await getTimetable(regdno);
+    console.log(`[Fees API] Fetching fees for ${regdno} via glearn`);
 
-    // Calculate totals
-    const tuitionTotal = result.tuition?.reduce((sum, t) => sum + (parseInt(t.total_fare) || 0), 0) || 0;
-    const hostelTotal = result.hostel?.reduce((sum, t) => sum + (parseInt(t.total_fare) || 0), 0) || 0;
-    const evaluationTotal = result.evaluation?.reduce((sum, t) => sum + (parseInt(t.total_fare) || 0), 0) || 0;
-    const othersTotal = result.others?.reduce((sum, t) => sum + (parseInt(t.total_fare) || 0), 0) || 0;
-    const totalPaid = getTotalFeesPaid(result);
+    const [fees, profile] = await Promise.all([getFees(regdno), getProfile(regdno)]);
 
-    // Map transactions by category
-    const mapTransactions = (txns: typeof result.tuition) => txns?.map(t => ({
-      id: t.transaction_ID,
-      date: t.payment_date,
-      amount: parseInt(t.total_fare) || 0,
-      type: t.fee_type,
-    })) || [];
+    const mapTransactions = (txns: typeof fees.tuition) =>
+      txns.map((t) => ({
+        id: t.transactionId,
+        challanNo: t.challanNo,
+        date: t.date,
+        amount: t.amount,
+        type: t.description,
+      }));
 
     return NextResponse.json({
       success: true,
-      totalPaid,
+      totalPaid: fees.totals.total,
       breakdown: {
-        tuition: tuitionTotal,
-        hostel: hostelTotal,
-        evaluation: evaluationTotal,
-        others: othersTotal,
+        tuition: fees.totals.tuition,
+        hostel: fees.totals.hostel,
+        evaluation: fees.totals.evaluation,
+        others: fees.totals.others,
       },
       transactions: {
-        tuition: mapTransactions(result.tuition),
-        hostel: mapTransactions(result.hostel),
-        evaluation: mapTransactions(result.evaluation),
-        others: mapTransactions(result.others),
+        tuition: mapTransactions(fees.tuition),
+        hostel: mapTransactions(fees.hostel),
+        evaluation: mapTransactions(fees.evaluation),
+        others: mapTransactions(fees.others),
       },
       studentInfo: {
-        name: timetable.name,
-        regdno: timetable.regdno,
-        campus: timetable.campus,
-        branch: timetable.branch,
-        semester: timetable.semester || timetable.curr_sem,
+        name: profile?.name || "",
+        regdno: profile?.regdno || regdno,
+        campus: profile?.campus || "",
+        branch: profile?.branch || "",
+        semester: profile?.semester || "",
       },
     });
   } catch (error) {
-    console.error("[API] Error fetching fees:", error);
+    console.error("[Fees API] Error fetching fees:", error);
     return NextResponse.json(
       { error: "Failed to fetch fees data" },
       { status: 500 }

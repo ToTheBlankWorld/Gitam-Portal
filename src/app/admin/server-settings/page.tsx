@@ -12,7 +12,7 @@ function ServerSettingsSkeleton() {
   return (
     <div className="space-y-6">
       {/* Server toggle card skeleton */}
-      <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6 space-y-4">
+      <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
             <SkeletonBox width={140} height={24} rounded="md" />
@@ -25,7 +25,7 @@ function ServerSettingsSkeleton() {
       </div>
 
       {/* Alert settings card skeleton */}
-      <div className="bg-chitti-dark-light border border-white/10 rounded-lg p-6 space-y-4">
+      <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
             <SkeletonBox width={120} height={24} rounded="md" />
@@ -213,7 +213,7 @@ export default function ServerSettingsPage() {
       )}
 
       {/* Server Status Card */}
-      <Card className="bg-chitti-dark-light border-white/10 p-8">
+      <Card className="bg-gitamrepo-dark-light border-white/10 p-8">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
             <h2 className="text-2xl font-bold text-white">Server Status</h2>
@@ -263,7 +263,7 @@ export default function ServerSettingsPage() {
       </Card>
 
       {/* Offline Message Card */}
-      <Card className="bg-chitti-dark-light border-white/10 p-8">
+      <Card className="bg-gitamrepo-dark-light border-white/10 p-8">
         <div className="space-y-4">
           <div>
             <h2 className="text-2xl font-bold text-white">Offline Message</h2>
@@ -329,7 +329,7 @@ export default function ServerSettingsPage() {
       </Card>
 
       {/* Connection Alert Settings Card */}
-      <Card className="bg-chitti-dark-light border-white/10 p-8">
+      <Card className="bg-gitamrepo-dark-light border-white/10 p-8">
         <div className="space-y-4">
           <div>
             <h2 className="text-2xl font-bold text-white">Connection Issues Alert</h2>

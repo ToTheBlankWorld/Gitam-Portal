@@ -16,7 +16,7 @@ import {
   Zap,
   Shield,
 } from "lucide-react";
-import { GitamRepoLogo } from "@/components/brand/chitti-logo";
+import { GitamRepoLogo } from "@/components/brand/gitamrepo-logo";
 import { cn } from "@/lib/utils";
 import { useInactivityLogout } from "@/hooks/use-inactivity-logout";
 
@@ -124,7 +124,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   // Show loading state
   if (loading) {
     return (
-      <div className="min-h-screen bg-chitti-dark flex items-center justify-center">
+      <div className="min-h-screen bg-gitamrepo-dark flex items-center justify-center">
         <div className="text-center space-y-4">
           <div className="w-12 h-12 border-4 border-purple-600/30 border-t-purple-600 rounded-full animate-spin mx-auto" />
           <p className="text-gray-400">Verifying access...</p>
@@ -136,7 +136,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   // Show access denied message
   if (!hasAccess) {
     return (
-      <div className="min-h-screen bg-chitti-dark flex items-center justify-center p-4">
+      <div className="min-h-screen bg-gitamrepo-dark flex items-center justify-center p-4">
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -180,7 +180,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   }
 
   return (
-    <div className="min-h-screen bg-chitti-dark">
+    <div className="min-h-screen bg-gitamrepo-dark">
       {/* Mobile sidebar backdrop */}
       <AnimatePresence>
         {sidebarOpen && (
@@ -197,7 +197,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed top-0 left-0 z-50 h-full bg-chitti-dark-light border-r border-white/5",
+          "fixed top-0 left-0 z-50 h-full bg-gitamrepo-dark-light border-r border-white/5",
           "transition-all duration-300 ease-in-out",
           "lg:translate-x-0",
           sidebarOpen ? "translate-x-0" : "-translate-x-full",
@@ -289,7 +289,7 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           className={cn(
             "hidden lg:flex absolute -right-3 top-20",
             "w-6 h-6 items-center justify-center",
-            "bg-chitti-dark-light dark:bg-chitti-dark-light light:bg-gray-100 border border-white/10 dark:border-white/10 light:border-gray-200 rounded-full",
+            "bg-gitamrepo-dark-light dark:bg-gitamrepo-dark-light light:bg-gray-100 border border-white/10 dark:border-white/10 light:border-gray-200 rounded-full",
             "text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 transition-colors"
           )}
         >

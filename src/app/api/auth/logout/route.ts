@@ -1,20 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { clearCache } from "@/lib/gitam/mobile-api";
+import { clearGlearnCache } from "@/lib/gitam/glearn";
+import { purgeLegacyAuthCookies } from "@/lib/session";
 
 export async function POST(request: NextRequest) {
   try {
     const cookieStore = await cookies();
-    
+
     // Clear all session cookies
-    cookieStore.delete("chitti_session");
-    cookieStore.delete("chitti_user");
+    cookieStore.delete("gitamrepo_session");
+    cookieStore.delete("gitamrepo_user");
+    cookieStore.delete("gitamrepo_email");
     cookieStore.delete("GITAM_SESSION_ID");
     cookieStore.delete("GAPI_AUTH");
-    
-    // Clear mobile API cache
-    console.log("[Logout] Clearing mobile API cache");
+
+    // Sweep out auth cookies from any previous name this app used.
+    const purged = await purgeLegacyAuthCookies();
+    if (purged.length) console.log(`[Logout] Purged stale cookies: ${purged.join(", ")}`);
+
+    // Clear student data caches
+    console.log("[Logout] Clearing student API caches");
     clearCache();
+    clearGlearnCache();
     
     // Send response with cache-clear headers
     const response = NextResponse.json({

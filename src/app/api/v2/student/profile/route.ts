@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getProfile } from "@/lib/gitam/mobile-api";
+import { getProfile, getCredits } from "@/lib/gitam/glearn";
 import { getSession } from "@/lib/session";
 import { logSearchHistoryServer } from "@/lib/search-history-server";
 import { createInsForgeServiceClient } from "@/lib/insforge/server";
@@ -74,11 +74,14 @@ export async function GET() {
       console.log(`[DEBUG v2] regdno is empty, skipping protection check`);
     }
 
-    console.log(`[API] Fetching profile for ${regdno} via Mobile API`);
-    
-    // getProfile now returns a single ProfileResponse or null
-    const profile = await getProfile(regdno);
-    
+    console.log(`[API] Fetching profile for ${regdno} via glearn`);
+
+    // getstudentdetails has no batch field; GetCreditsDataSP carries it.
+    const [profile, credits] = await Promise.all([
+      getProfile(regdno),
+      getCredits(regdno).catch(() => null),
+    ]);
+
     let profileName = profile?.name || session.studentName || "Student";
 
     // Log the search and check rate limit BEFORE returning profile
@@ -117,24 +120,30 @@ export async function GET() {
       profile: {
         registrationNumber: profile.regdno,
         name: profile.name,
-        email: profile.emailid,
+        email: profile.email,
         mobile: profile.mobile,
-        parentMobile: profile.parent_mobile,
-        fatherName: profile.father_name,
-        gender: profile.gender,
-        nationality: profile.nationality,
-        religion: profile.religion,
-        aadhar: profile.aadhaR_NO,
+        parentMobile: profile.parentMobile,
+        parentEmail: profile.parentEmail,
+        fatherName: profile.fatherName,
+        motherName: profile.motherName,
+        dob: profile.dob,
+        gender: profile.gender === "M" ? "Male" : profile.gender === "F" ? "Female" : profile.gender,
+        bloodGroup: profile.bloodGroup,
+        aadhar: profile.aadhar,
         campus: profile.campus,
-        college: profile.collegE_CODE,
-        degree: profile.degree_code,
-        course: profile.course_code,
-        branch: profile.branch_code,
-        department: profile.dept_code,
-        batch: profile.batch,
-        semester: profile.curr_sem,
+        college: profile.college,
+        collegeCode: profile.collegeCode,
+        degree: profile.program,
+        program: profile.program,
+        programs: profile.programs,
+        course: profile.courseCode,
+        branch: profile.branch,
+        status: profile.status,
+        batch: credits?.student?.batch || "",
+        department: credits?.student?.deptCode || "",
+        semester: profile.semester,
         section: profile.section,
-        classDetails: profile.class_details,
+        address: profile.address,
         city: profile.city,
         state: profile.state,
         pincode: profile.pincode,

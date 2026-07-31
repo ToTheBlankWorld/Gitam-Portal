@@ -11,7 +11,7 @@ function ChoicePageSkeleton() {
   return (
     <div className="min-h-screen bg-black dark:bg-black light:bg-white flex items-center justify-center px-4">
       <div className="w-full max-w-lg">
-        <div className="rounded-xl border border-white/10 dark:border-white/10 light:border-gray-300 bg-chitti-dark-light dark:bg-chitti-dark-light light:bg-gray-100 p-8 space-y-8">
+        <div className="rounded-xl border border-white/10 dark:border-white/10 light:border-gray-300 bg-gitamrepo-dark-light dark:bg-gitamrepo-dark-light light:bg-gray-100 p-8 space-y-8">
           {/* Header skeleton */}
           <div className="text-center space-y-3">
             <SkeletonBox width={250} height={36} rounded="md" className="mx-auto" />
@@ -129,7 +129,7 @@ export default function OwnerChoicePage() {
       </div>
 
       <div className="w-full max-w-lg">
-        <div className="rounded-xl border border-white/10 dark:border-white/10 light:border-gray-300 bg-chitti-dark-light dark:bg-chitti-dark-light light:bg-gray-100 p-8 space-y-8">
+        <div className="rounded-xl border border-white/10 dark:border-white/10 light:border-gray-300 bg-gitamrepo-dark-light dark:bg-gitamrepo-dark-light light:bg-gray-100 p-8 space-y-8">
           {/* Header */}
           <div className="text-center space-y-2">
             <h1 className="text-4xl font-bold text-white dark:text-white light:text-gray-900">

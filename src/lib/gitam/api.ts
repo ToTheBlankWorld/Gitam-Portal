@@ -766,8 +766,9 @@ export function getStaffPhotoUrl(employeeId: string): string {
   return `https://gstaff.gitam.edu/img1.aspx?empid=${employeeId}`;
 }
 
+/** Served through our own route so the upstream photo host stays off the client. */
 export function getStudentPhotoUrl(registrationNumber: string): string {
-  return `${GITAM_PHOTO_URL}?id=${registrationNumber}`;
+  return `/api/student/photo?regdno=${encodeURIComponent(registrationNumber)}`;
 }
 
 export async function fetchFacultyFromTimetable(cookies: string[]): Promise<FacultyInfo[]> {
