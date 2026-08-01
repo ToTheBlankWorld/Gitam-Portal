@@ -67,7 +67,11 @@ export const viewport: Viewport = {
   themeColor: "#121212",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  // `maximumScale: 1` was here to stop iOS from zooming when an input takes
+  // focus. Safari has ignored that lock since iOS 10, so it never worked - it
+  // only took pinch-zoom away from everyone. Inputs are 16px on small screens
+  // instead, which is what actually stops the focus zoom.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

@@ -661,3 +661,62 @@ html.light .ambient-glow {
     animation: none;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Mobile viewport
+   Loaded after @tailwind utilities, so the overrides below win on equal
+   specificity without !important.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* `100vh` on a phone is the viewport with the browser toolbars *hidden*, so a
+   `min-h-screen` page is always taller than what you can actually see and picks
+   up a phantom scroll. `100svh` is the small viewport - the height that holds
+   while the toolbars are showing - which is the one every full-height page here
+   wants. Guarded by @supports so older WebKit keeps the vh value. */
+@supports (min-height: 100svh) {
+  .min-h-screen {
+    min-height: 100svh;
+  }
+}
+
+html {
+  /* Landscape rotation on iOS otherwise inflates body text on its own. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  /* One wide child (a table, a long unbroken string) used to make the whole
+     page pan sideways on a phone. Wide regions scroll inside their own
+     overflow-x-auto wrapper instead. */
+  overflow-x: hidden;
+  /* Grey flash on every tap in Android Chrome. */
+  -webkit-tap-highlight-color: transparent;
+  /* Notch and home-indicator clearance, now that the viewport is `cover`. */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
+/* Momentum scrolling inside the horizontally scrollable table wrappers. */
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* iOS Safari zooms the page whenever a focused field is under 16px, and it
+   never zooms back out - that is the "page goes sideways after tapping a box"
+   report. The :not() selectors are there to out-specify Tailwind's text-sm /
+   text-xs on the raw <input>/<textarea> elements in the admin screens. */
+@media (max-width: 640px) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea:not([hidden]),
+  select:not([hidden]) {
+    font-size: 16px;
+  }
+}
+
+/* Fixed and sticky chrome sits clear of the notch / home indicator. */
+@supports (padding: env(safe-area-inset-bottom)) {
+  aside {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}

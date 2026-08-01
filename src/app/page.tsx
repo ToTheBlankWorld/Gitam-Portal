@@ -7,9 +7,15 @@ import { TextRoll } from "@/components/ui/text-roll";
 
 export default function HomePage() {
   return (
-    <BackgroundLines className="flex items-center justify-center">
+    // py-12 rather than centring alone: on a short phone screen the card is
+    // taller than the viewport, and a flex-centred child that overflows gets
+    // clipped at the top with no way to scroll to it.
+    <BackgroundLines className="flex items-center justify-center py-12">
       {/* Theme Toggle */}
-      <div className="absolute top-4 right-4 z-50">
+      <div
+        className="absolute right-4 z-50"
+        style={{ top: "max(1rem, env(safe-area-inset-top))" }}
+      >
         <AnimatedThemeToggler />
       </div>
 

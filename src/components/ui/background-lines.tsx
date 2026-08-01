@@ -15,9 +15,15 @@ export const BackgroundLines = ({
   };
 }) => {
   return (
+    // Was `h-[20rem] md:h-screen`: on phones the whole login page was locked to
+    // a 320px box, so the card overflowed it. `min-h-screen` fills the viewport
+    // and still grows when the content needs more room - globals.css maps it to
+    // 100svh where supported so collapsing mobile toolbars don't add scroll.
+    // `relative` matters too: the SVG is absolutely positioned and was
+    // previously anchoring to the viewport rather than to this container.
     <div
       className={cn(
-        "h-[20rem] md:h-screen w-full bg-white dark:bg-black",
+        "relative min-h-screen w-full overflow-hidden bg-white dark:bg-black",
         className
       )}
     >

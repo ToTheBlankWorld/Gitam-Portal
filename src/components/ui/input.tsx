@@ -14,7 +14,10 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <input
         type={type}
         className={cn(
-          "flex h-10 w-full rounded-xl border border-border bg-foreground/[0.04] px-3.5 py-2 text-sm",
+          // 16px on small screens: anything under that makes iOS Safari zoom
+          // the page in when the field takes focus, which is what left the
+          // layout scrolled sideways and half off-screen after tapping an input.
+          "flex h-10 w-full rounded-xl border border-border bg-foreground/[0.04] px-3.5 py-2 text-base sm:text-sm",
           "transition-[border-color,box-shadow,background-color] duration-200",
           "file:border-0 file:bg-transparent file:text-sm file:font-medium file:text-foreground",
           "placeholder:text-muted-foreground/60",
