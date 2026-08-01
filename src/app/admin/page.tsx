@@ -1,254 +1,332 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { BarChart3, TrendingUp, Clock, Users, Activity, RefreshCw } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import {
+  BarChart3,
+  Users,
+  Activity,
+  RefreshCw,
+  Shield,
+  History,
+  Settings,
+  Zap,
+  ArrowRight,
+  ServerCog,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SkeletonBox } from "@/components/ui/skeleton-loader";
+import { PageHeader, StatTile, Panel } from "@/components/dashboard/page-kit";
+import { cn } from "@/lib/utils";
+
+interface SearchEntry {
+  created_at: string;
+}
+
+interface UserSearchLog {
+  user_email: string;
+  search_count: number;
+  last_search: string;
+  searches: SearchEntry[];
+}
+
+interface Overview {
+  totalUsers: number;
+  searchingUsers: number;
+  totalSearches: number;
+  protectedCount: number | null;
+  serverEnabled: boolean | null;
+  daily: Array<{ label: string; date: string; count: number }>;
+}
+
+const EMPTY: Overview = {
+  totalUsers: 0,
+  searchingUsers: 0,
+  totalSearches: 0,
+  protectedCount: null,
+  serverEnabled: null,
+  daily: [],
+};
 
 function AdminPageSkeleton() {
   return (
     <div className="space-y-6">
-      {/* Header skeleton */}
       <div className="flex items-center justify-between">
         <div className="space-y-2">
-          <SkeletonBox width={200} height={32} rounded="md" />
+          <SkeletonBox width={220} height={32} rounded="md" />
           <SkeletonBox width={180} height={16} rounded="sm" />
         </div>
-        <SkeletonBox width={100} height={40} rounded="md" />
+        <SkeletonBox width={110} height={40} rounded="md" />
       </div>
-
-      {/* Key Metrics skeleton */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
-            <div className="flex items-start justify-between mb-4">
-              <SkeletonBox width={44} height={44} rounded="lg" />
-              <SkeletonBox width={40} height={20} rounded="sm" />
-            </div>
-            <SkeletonBox width={80} height={14} rounded="sm" className="mb-2" />
-            <SkeletonBox width={60} height={28} rounded="md" className="mb-2" />
-            <SkeletonBox width={70} height={12} rounded="sm" />
+          <div key={i} className="glass p-5 space-y-3">
+            <SkeletonBox width={90} height={12} rounded="sm" />
+            <SkeletonBox width={70} height={28} rounded="md" />
           </div>
         ))}
       </div>
-
-      {/* Chart skeleton */}
-      <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div className="space-y-2">
-            <SkeletonBox width={120} height={20} rounded="sm" />
-            <SkeletonBox width={80} height={14} rounded="sm" />
-          </div>
-          <SkeletonBox width={60} height={20} rounded="sm" />
-        </div>
-        
-        <div className="h-64 flex items-end justify-around gap-2 px-2">
-          {[65, 45, 52, 71, 68, 92, 85].map((height, index) => (
-            <div key={index} className="flex-1 flex flex-col items-center gap-2">
-              <SkeletonBox width="100%" height={`${height}%`} rounded="lg" />
-              <SkeletonBox width={40} height={12} rounded="sm" />
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Quick links skeleton */}
-      <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
-        <SkeletonBox width={100} height={20} rounded="sm" className="mb-4" />
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {[...Array(4)].map((_, i) => (
-            <div key={i} className="p-4 border border-white/10 rounded-lg">
-              <SkeletonBox width="60%" height={18} rounded="sm" className="mb-2" />
-              <SkeletonBox width="80%" height={14} rounded="sm" />
-            </div>
-          ))}
-        </div>
-      </div>
+      <SkeletonBox width="100%" height={300} rounded="md" />
+      <SkeletonBox width="100%" height={200} rounded="md" />
     </div>
   );
 }
 
-export default function AdminPage() {
+/** Buckets the last 7 days of searches, oldest first. */
+function buildDailyTrend(logs: UserSearchLog[]): Overview["daily"] {
+  const days: Overview["daily"] = [];
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const buckets = new Map<string, number>();
+  for (let i = 6; i >= 0; i--) {
+    const day = new Date(today);
+    day.setDate(today.getDate() - i);
+    const key = day.toISOString().slice(0, 10);
+    buckets.set(key, 0);
+    days.push({
+      label: day.toLocaleDateString("en-US", { weekday: "short" }),
+      date: key,
+      count: 0,
+    });
+  }
+
+  for (const log of logs) {
+    for (const search of log.searches ?? []) {
+      const key = new Date(search.created_at).toISOString().slice(0, 10);
+      if (buckets.has(key)) buckets.set(key, (buckets.get(key) ?? 0) + 1);
+    }
+  }
+
+  return days.map((day) => ({ ...day, count: buckets.get(day.date) ?? 0 }));
+}
+
+export default function AdminAnalyticsPage() {
   const router = useRouter();
-  const [userRole, setUserRole] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [data, setData] = useState<Overview>(EMPTY);
 
   useEffect(() => {
-    const checkAccess = async () => {
+    load().finally(() => setLoading(false));
+  }, []);
+
+  const load = async () => {
+    const email = localStorage.getItem("userEmail") || "";
+    const headers = { "x-user-email": email };
+
+    // Each panel degrades on its own rather than one failure blanking the page.
+    const [logsRes, usersRes, protectedRes, serverRes] = await Promise.allSettled([
+      fetch("/api/admin/search-history-by-user", { headers }),
+      fetch("/api/admin/users", { headers }),
+      fetch("/api/admin/protection-list", { headers }),
+      fetch("/api/admin/server-settings", { headers }),
+    ]);
+
+    const next: Overview = { ...EMPTY };
+
+    if (logsRes.status === "fulfilled") {
       try {
-        const email = localStorage.getItem("userEmail") || "";
-        if (!email) {
-          router.push("/");
-          return;
+        const json = await logsRes.value.json();
+        if (json.success) {
+          const logs: UserSearchLog[] = json.userSearchLogs ?? [];
+          next.searchingUsers = json.totalUsers ?? logs.length;
+          next.totalSearches = json.totalSearches ?? 0;
+          next.daily = buildDailyTrend(logs);
         }
-
-        const response = await fetch("/api/admin/check-access", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email }),
-        });
-
-        if (!response.ok) {
-          router.push("/dashboard");
-          return;
-        }
-
-        const data = await response.json();
-        if (!data.hasAccess) {
-          router.push("/dashboard");
-          return;
-        }
-
-        setUserRole(data.role);
-      } catch (error) {
-        console.error("Error checking access:", error);
-        router.push("/dashboard");
-      } finally {
-        setLoading(false);
+      } catch {
+        /* leave defaults */
       }
-    };
+    }
 
-    checkAccess();
-  }, [router]);
+    if (usersRes.status === "fulfilled") {
+      try {
+        const json = await usersRes.value.json();
+        if (json.success) next.totalUsers = json.count ?? (json.users ?? []).length;
+      } catch {
+        /* leave defaults */
+      }
+    }
+
+    if (protectedRes.status === "fulfilled") {
+      try {
+        const json = await protectedRes.value.json();
+        if (Array.isArray(json.data)) next.protectedCount = json.data.length;
+      } catch {
+        /* leave defaults */
+      }
+    }
+
+    if (serverRes.status === "fulfilled") {
+      try {
+        const json = await serverRes.value.json();
+        if (typeof json.enabled === "boolean") next.serverEnabled = json.enabled;
+        else if (typeof json.settings?.enabled === "boolean")
+          next.serverEnabled = json.settings.enabled;
+      } catch {
+        /* leave defaults */
+      }
+    }
+
+    setData(next);
+  };
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    // Simulate refresh
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await load();
     setRefreshing(false);
   };
 
-  if (loading) {
-    return <AdminPageSkeleton />;
-  }
+  const peak = useMemo(
+    () => Math.max(1, ...data.daily.map((d) => d.count)),
+    [data.daily]
+  );
+  const weekTotal = useMemo(
+    () => data.daily.reduce((sum, d) => sum + d.count, 0),
+    [data.daily]
+  );
+
+  if (loading) return <AdminPageSkeleton />;
 
   return (
-    <div className="space-y-6">
-      {/* Header Section */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-white mb-1">Admin Analytics</h1>
-          <p className="text-gray-400">System performance and insights</p>
-        </div>
-        <Button
-          onClick={handleRefresh}
-          disabled={refreshing}
-          className="gap-2 bg-blue-600 hover:bg-blue-700"
-        >
-          <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
-          {refreshing ? "Refreshing..." : "Refresh"}
+    <div className="space-y-6 pb-10">
+      <PageHeader icon={BarChart3} title="Admin Analytics" subtitle="Live system activity">
+        <Button variant="outline" onClick={handleRefresh} disabled={refreshing}>
+          <RefreshCw className={cn("w-4 h-4 mr-2", refreshing && "animate-spin")} />
+          Refresh
         </Button>
+      </PageHeader>
+
+      {/* Real counts only - these come straight from the admin APIs. */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatTile
+          icon={Users}
+          label="Registered users"
+          value={data.totalUsers}
+          hint={`${data.searchingUsers} have searched`}
+          featured
+          index={0}
+        />
+        <StatTile
+          icon={Activity}
+          label="Total searches"
+          value={data.totalSearches}
+          hint={`${weekTotal} in the last 7 days`}
+          index={1}
+        />
+        <StatTile
+          icon={Shield}
+          label="Protected"
+          value={data.protectedCount ?? "--"}
+          hint="Registration numbers"
+          index={2}
+        />
+        <StatTile
+          icon={ServerCog}
+          label="Server"
+          value={
+            data.serverEnabled === null ? "--" : data.serverEnabled ? "Online" : "Offline"
+          }
+          tone={data.serverEnabled === false ? "critical" : "good"}
+          hint={data.serverEnabled === false ? "Students see maintenance" : "Accepting traffic"}
+          index={3}
+        />
       </div>
 
-      {/* Key Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Active Users */}
-        <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
-          <div className="flex items-start justify-between mb-4">
-            <div className="p-2.5 bg-blue-500/20 rounded-lg">
-              <Users className="w-5 h-5 text-blue-400" />
-            </div>
-            <span className="text-green-400 text-sm font-medium">+12%</span>
+      {/* Search volume - derived from the created_at on each logged search. */}
+      <Panel
+        icon={Activity}
+        title="Search volume"
+        subtitle="Last 7 days"
+        action={<span className="text-xs text-muted-foreground tnum">{weekTotal} searches</span>}
+      >
+        {weekTotal === 0 ? (
+          <p className="text-sm text-muted-foreground py-10 text-center">
+            No searches recorded in the last 7 days.
+          </p>
+        ) : (
+          <div className="flex items-end justify-between gap-2 h-52">
+            {data.daily.map((day) => (
+              <div key={day.date} className="flex-1 flex flex-col items-center gap-2 group">
+                <span className="text-[11px] text-muted-foreground tnum opacity-0 group-hover:opacity-100 transition-opacity">
+                  {day.count}
+                </span>
+                <div
+                  className="w-full rounded-t-md bg-gradient-to-t from-violet-600 to-violet-400 transition-all duration-300 group-hover:from-violet-500 group-hover:to-violet-300"
+                  style={{ height: `${Math.max(2, (day.count / peak) * 100)}%` }}
+                  title={`${day.label}: ${day.count} searches`}
+                />
+                <span className="text-[11px] text-muted-foreground">{day.label}</span>
+              </div>
+            ))}
           </div>
-          <h3 className="text-gray-400 text-sm mb-1">Active Users</h3>
-          <div className="text-2xl font-bold text-white">2,845</div>
-          <p className="text-gray-500 text-xs mt-2">Last 30 days</p>
-        </div>
+        )}
+      </Panel>
 
-        {/* Total Sessions */}
-        <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
-          <div className="flex items-start justify-between mb-4">
-            <div className="p-2.5 bg-purple-500/20 rounded-lg">
-              <Activity className="w-5 h-5 text-purple-400" />
-            </div>
-            <span className="text-green-400 text-sm font-medium">+8%</span>
-          </div>
-          <h3 className="text-gray-400 text-sm mb-1">Total Sessions</h3>
-          <div className="text-2xl font-bold text-white">12,549</div>
-          <p className="text-gray-500 text-xs mt-2">Current period</p>
-        </div>
-
-        {/* Avg. Session Time */}
-        <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
-          <div className="flex items-start justify-between mb-4">
-            <div className="p-2.5 bg-yellow-500/20 rounded-lg">
-              <Clock className="w-5 h-5 text-yellow-400" />
-            </div>
-            <span className="text-red-400 text-sm font-medium">-3%</span>
-          </div>
-          <h3 className="text-gray-400 text-sm mb-1">Avg. Session Time</h3>
-          <div className="text-2xl font-bold text-white">4m 32s</div>
-          <p className="text-gray-500 text-xs mt-2">Average duration</p>
-        </div>
-
-        {/* System Health */}
-        <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
-          <div className="flex items-start justify-between mb-4">
-            <div className="p-2.5 bg-green-500/20 rounded-lg">
-              <BarChart3 className="w-5 h-5 text-green-400" />
-            </div>
-            <span className="text-green-400 text-sm font-medium">100%</span>
-          </div>
-          <h3 className="text-gray-400 text-sm mb-1">System Health</h3>
-          <div className="text-2xl font-bold text-white">Optimal</div>
-          <p className="text-gray-500 text-xs mt-2">All systems operational</p>
-        </div>
-      </div>
-
-      {/* Analytics Chart Area */}
-      <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h2 className="text-lg font-semibold text-white mb-1">Usage Trend</h2>
-            <p className="text-gray-400 text-sm">Last 7 days</p>
-          </div>
-          <div className="flex items-center gap-2 text-green-400 text-sm">
-            <TrendingUp className="w-4 h-4" />
-            <span>+16.2%</span>
-          </div>
-        </div>
-        
-        {/* Simple Bar Chart Representation */}
-        <div className="h-64 flex items-end justify-around gap-2 px-2">
-          {[65, 45, 52, 71, 68, 92, 85].map((height, index) => (
-            <div key={index} className="flex-1 flex flex-col items-center gap-2">
-              <div className="w-full bg-gradient-to-t from-blue-500 to-blue-400 rounded-t opacity-80 hover:opacity-100 transition-opacity"
-                style={{ height: `${(height / 100) * 100}%` }}
-              />
-              <span className="text-xs text-gray-400">Day {index + 1}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Quick Links */}
-      <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6">
-        <h2 className="text-lg font-semibold text-white mb-4">Quick Links</h2>
+      <Panel icon={Settings} title="Quick links">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <button onClick={() => router.push("/admin/users")} 
-            className="p-4 border border-white/10 rounded-lg hover:border-white/20 hover:bg-white/5 transition-all text-left">
-            <h3 className="text-white font-medium mb-1">User Management</h3>
-            <p className="text-gray-400 text-sm">Access controls & roles via sidebar</p>
-          </button>
-          <button onClick={() => router.push("/admin/server-settings")} 
-            className="p-4 border border-white/10 rounded-lg hover:border-white/20 hover:bg-white/5 transition-all text-left">
-            <h3 className="text-white font-medium mb-1">Server Settings</h3>
-            <p className="text-gray-400 text-sm">Configure system settings via sidebar</p>
-          </button>
-          <button onClick={() => router.push("/admin/search-logs")} 
-            className="p-4 border border-white/10 rounded-lg hover:border-white/20 hover:bg-white/5 transition-all text-left">
-            <h3 className="text-white font-medium mb-1">Search Logs</h3>
-            <p className="text-gray-400 text-sm">Monitor search activity</p>
-          </button>
-          <button onClick={() => router.push("/admin/protection-list")} 
-            className="p-4 border border-white/10 rounded-lg hover:border-white/20 hover:bg-white/5 transition-all text-left">
-            <h3 className="text-white font-medium mb-1">Protection List</h3>
-            <p className="text-gray-400 text-sm">Manage protected registrations via sidebar</p>
-          </button>
+          <QuickLink
+            onClick={() => router.push("/admin/users")}
+            icon={Users}
+            title="User Management"
+            description="Roles and access control"
+          />
+          <QuickLink
+            onClick={() => router.push("/admin/server-settings")}
+            icon={Settings}
+            title="Server Settings"
+            description="Toggle availability and alerts"
+          />
+          <QuickLink
+            // Was /admin/search-logs, which is not a route - the page is
+            // /admin/search-logs-by-user, so this link 404'd.
+            onClick={() => router.push("/admin/search-logs-by-user")}
+            icon={History}
+            title="Search Logs"
+            description="Who looked up what"
+          />
+          <QuickLink
+            onClick={() => router.push("/admin/protection-list")}
+            icon={Shield}
+            title="Protection List"
+            description="Blocked registration numbers"
+          />
+          <QuickLink
+            onClick={() => router.push("/admin/rate-limit-control")}
+            icon={Zap}
+            title="Rate Limit Control"
+            description="Daily search quotas"
+          />
         </div>
-      </div>
+      </Panel>
     </div>
+  );
+}
+
+function QuickLink({
+  onClick,
+  icon: Icon,
+  title,
+  description,
+}: {
+  onClick: () => void;
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  description: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className="group flex items-center gap-3 p-4 rounded-xl border border-border/60 bg-white/[0.02] hover:bg-white/[0.06] hover:border-violet-500/30 transition-all text-left"
+    >
+      <span className="grid place-items-center h-9 w-9 rounded-xl bg-violet-500/10 shrink-0">
+        <Icon className="h-4 w-4 text-violet-300" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium truncate">{title}</span>
+        <span className="block text-xs text-muted-foreground truncate">{description}</span>
+      </span>
+      <ArrowRight className="h-4 w-4 text-muted-foreground/60 shrink-0 transition-transform group-hover:translate-x-0.5" />
+    </button>
   );
 }

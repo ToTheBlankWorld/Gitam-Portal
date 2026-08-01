@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { BookOpen, Search, GraduationCap, Award, Layers, FlaskConical, Library } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/dashboard/page-kit";
 import { SkeletonBox } from "@/components/ui/skeleton-loader";
 
 function CoursesPageSkeleton() {
@@ -14,7 +15,7 @@ function CoursesPageSkeleton() {
         <SkeletonBox width={180} height={28} rounded="md" />
         <SkeletonBox width={240} height={16} rounded="sm" />
       </div>
-      <div className="glass rounded-xl p-6 space-y-3">
+      <div className="glass p-6 space-y-3">
         <SkeletonBox width={160} height={20} rounded="md" />
         {[...Array(4)].map((_, i) => (
           <SkeletonBox key={i} width="100%" height={28} rounded="sm" />
@@ -25,7 +26,7 @@ function CoursesPageSkeleton() {
           <SkeletonBox key={i} width={64} height={36} rounded="md" />
         ))}
       </div>
-      <div className="glass rounded-xl p-6 space-y-3">
+      <div className="glass p-6 space-y-3">
         {[...Array(8)].map((_, i) => (
           <SkeletonBox key={i} width="100%" height={40} rounded="sm" />
         ))}
@@ -201,24 +202,21 @@ export default function CoursesPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Course Structure</h1>
-          <p className="text-gray-400 mt-1">
-            {semesters.length} semesters • {overall.courses} courses • {overall.credits} credits
-          </p>
-        </div>
+      <PageHeader
+        icon={BookOpen}
+        title="Course Structure"
+        subtitle={`${semesters.length} semesters • ${overall.courses} courses • ${overall.credits} credits`}
+      >
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search code, name or category..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10 bg-white/5 border-white/10"
+            className="pl-10 h-10 bg-foreground/[0.05] border-border/60 focus:border-primary"
           />
         </div>
-      </div>
+      </PageHeader>
 
       {/* Overview tiles */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -253,7 +251,7 @@ export default function CoursesPage() {
           </div>
           {extra.length > 0 && (
             <div className="flex gap-2 flex-wrap items-center">
-              <span className="text-xs text-gray-500 mr-1">Other registrations:</span>
+              <span className="text-xs text-muted-foreground/70 mr-1">Other registrations:</span>
               {extra.map((sem) => (
                 <SemesterPill
                   key={sem.semester}
@@ -277,7 +275,7 @@ export default function CoursesPage() {
               key={code}
               className={cn(
                 "px-3 py-1.5 rounded-full text-xs border",
-                CATEGORY_STYLES[code] || "bg-white/5 text-gray-300 border-white/10"
+                CATEGORY_STYLES[code] || "bg-foreground/[0.05] text-foreground/80 border-border/60"
               )}
             >
               {CATEGORY_LABELS[code] || code} · {stat.count} · {stat.credits} cr
@@ -288,10 +286,10 @@ export default function CoursesPage() {
 
       {/* Course tables */}
       {visible.length === 0 ? (
-        <div className="glass rounded-xl p-12 text-center">
-          <GraduationCap className="h-14 w-14 mx-auto mb-4 text-gray-600" />
-          <h3 className="text-lg font-semibold text-white mb-1">No courses found</h3>
-          <p className="text-gray-400 text-sm">
+        <div className="glass p-12 text-center">
+          <GraduationCap className="h-14 w-14 mx-auto mb-4 text-muted-foreground/60" />
+          <h3 className="text-lg font-semibold text-foreground mb-1">No courses found</h3>
+          <p className="text-muted-foreground text-sm">
             {searching ? `Nothing matches "${searchQuery}".` : "This semester has no registered courses."}
           </p>
         </div>
@@ -301,10 +299,10 @@ export default function CoursesPage() {
             key={sem.semester}
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass rounded-xl overflow-hidden"
+            className="glass overflow-hidden"
           >
-            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b border-white/10">
-              <h3 className="font-semibold text-white flex items-center gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b border-border/60">
+              <h3 className="font-semibold text-foreground flex items-center gap-2">
                 <BookOpen className="h-4 w-4 text-gitamrepo-blue" />
                 {sem.isRegular ? `Semester ${sem.semester}` : `Registration code ${sem.semester}`}
                 {sem.semester === currentSemester && (
@@ -313,7 +311,7 @@ export default function CoursesPage() {
                   </span>
                 )}
               </h3>
-              <p className="text-xs text-gray-400">
+              <p className="text-xs text-muted-foreground">
                 {sem.courses.length} courses • {sem.courses.reduce((s, c) => s + c.credits, 0)} credits
               </p>
             </div>
@@ -321,20 +319,20 @@ export default function CoursesPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm border-collapse">
                 <thead>
-                  <tr className="border-b border-white/10 bg-white/[0.02]">
-                    <th className="text-left font-medium text-gray-400 py-2.5 px-5 whitespace-nowrap">Code</th>
-                    <th className="text-left font-medium text-gray-400 py-2.5 px-3">Course</th>
-                    <th className="text-left font-medium text-gray-400 py-2.5 px-3 whitespace-nowrap">Category</th>
-                    <th className="text-left font-medium text-gray-400 py-2.5 px-3 whitespace-nowrap">Type</th>
-                    <th className="text-center font-medium text-gray-400 py-2.5 px-3 whitespace-nowrap">Section</th>
-                    <th className="text-center font-medium text-gray-400 py-2.5 px-5 whitespace-nowrap">Credits</th>
+                  <tr className="border-b border-border/60 bg-white/[0.02]">
+                    <th className="text-left font-medium text-muted-foreground py-2.5 px-5 whitespace-nowrap">Code</th>
+                    <th className="text-left font-medium text-muted-foreground py-2.5 px-3">Course</th>
+                    <th className="text-left font-medium text-muted-foreground py-2.5 px-3 whitespace-nowrap">Category</th>
+                    <th className="text-left font-medium text-muted-foreground py-2.5 px-3 whitespace-nowrap">Type</th>
+                    <th className="text-center font-medium text-muted-foreground py-2.5 px-3 whitespace-nowrap">Section</th>
+                    <th className="text-center font-medium text-muted-foreground py-2.5 px-5 whitespace-nowrap">Credits</th>
                   </tr>
                 </thead>
                 <tbody>
                   {sem.courses.map((course) => (
                     <tr
                       key={`${sem.semester}-${course.courseCode}`}
-                      className="border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors"
+                      className="border-b border-border/40 last:border-0 hover:bg-foreground/[0.05] transition-colors"
                     >
                       <td className="py-3 px-5 whitespace-nowrap">
                         <span
@@ -348,10 +346,10 @@ export default function CoursesPage() {
                           {course.courseCode}
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-white">
+                      <td className="py-3 px-3 text-foreground">
                         {course.courseName || "--"}
                         {course.audit === "Yes" && (
-                          <span className="ml-2 text-[10px] uppercase tracking-wide text-gray-500">
+                          <span className="ml-2 text-[10px] uppercase tracking-wide text-muted-foreground/70">
                             audit
                           </span>
                         )}
@@ -361,20 +359,20 @@ export default function CoursesPage() {
                           className={cn(
                             "px-2 py-0.5 rounded-full text-[11px] border",
                             CATEGORY_STYLES[course.category] ||
-                              "bg-white/5 text-gray-300 border-white/10"
+                              "bg-foreground/[0.05] text-foreground/80 border-border/60"
                           )}
                           title={CATEGORY_LABELS[course.category] || course.category}
                         >
                           {course.category || "--"}
                         </span>
                       </td>
-                      <td className="py-3 px-3 text-gray-300 whitespace-nowrap">
+                      <td className="py-3 px-3 text-foreground/80 whitespace-nowrap">
                         {TYPE_LABELS[course.courseType] || course.courseType || "--"}
                       </td>
-                      <td className="py-3 px-3 text-center text-gray-400">
+                      <td className="py-3 px-3 text-center text-muted-foreground">
                         {course.section && course.section !== "-" ? course.section : "--"}
                       </td>
-                      <td className="py-3 px-5 text-center font-semibold text-white tabular-nums">
+                      <td className="py-3 px-5 text-center font-semibold text-foreground tnum">
                         {course.credits}
                       </td>
                     </tr>
@@ -387,7 +385,7 @@ export default function CoursesPage() {
       )}
 
       {searching && shownCourses.length > 0 && (
-        <p className="text-xs text-gray-500 text-center">
+        <p className="text-xs text-muted-foreground/70 text-center">
           {shownCourses.length} matching courses • {shownCredits} credits
         </p>
       )}
@@ -407,12 +405,12 @@ function StatTile({
   accent?: boolean;
 }) {
   return (
-    <div className="glass rounded-xl p-4">
-      <div className="flex items-center gap-2 text-gray-400 text-xs mb-2">
+    <div className="glass p-4">
+      <div className="flex items-center gap-2 text-muted-foreground text-xs mb-2">
         <Icon className="h-4 w-4" />
         {label}
       </div>
-      <div className={cn("text-2xl font-bold", accent ? "text-gitamrepo-blue" : "text-white")}>
+      <div className={cn("text-2xl font-semibold tracking-tight", accent ? "text-gitamrepo-blue" : "text-foreground")}>
         {value}
       </div>
     </div>
@@ -439,12 +437,12 @@ function SemesterPill({
         "px-3 py-2 rounded-lg border text-left transition-colors",
         active
           ? "bg-gitamrepo-blue text-black border-gitamrepo-blue"
-          : "bg-white/5 text-gray-300 border-white/10 hover:bg-white/10",
+          : "bg-foreground/[0.05] text-foreground/80 border-border/60 hover:bg-foreground/[0.09]",
         !active && isCurrent && "ring-1 ring-gitamrepo-blue/50"
       )}
     >
       <div className="text-sm font-medium leading-tight">{label}</div>
-      <div className={cn("text-[11px]", active ? "text-black/70" : "text-gray-500")}>{sub}</div>
+      <div className={cn("text-[11px]", active ? "text-black/70" : "text-muted-foreground/70")}>{sub}</div>
     </button>
   );
 }
@@ -453,21 +451,21 @@ function SemesterPill({
 function CreditsTable({ credits }: { credits: Credits }) {
   // The API marks shortfalls red and surpluses green; mirror that in the cell text.
   const colorClass = (color: string) =>
-    color === "red" ? "text-red-400" : color === "green" ? "text-green-400" : "text-white";
+    color === "red" ? "text-red-400" : color === "green" ? "text-green-400" : "text-foreground";
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="glass rounded-xl p-6 space-y-4"
+      className="glass p-6 space-y-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+        <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
           <Layers className="h-5 w-5 text-gitamrepo-blue" />
           Credit Summary
         </h3>
         {credits.student && (
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-muted-foreground">
             {credits.student.batch}
             {credits.student.branchCode ? ` • ${credits.student.branchCode}` : ""}
             {credits.student.semester ? ` • Semester ${credits.student.semester}` : ""}
@@ -478,14 +476,14 @@ function CreditsTable({ credits }: { credits: Credits }) {
       <div className="overflow-x-auto">
         <table className="w-full text-sm border-collapse">
           <thead>
-            <tr className="border-b border-white/10">
-              <th className="text-left font-medium text-gray-400 py-2 pr-4 whitespace-nowrap">
+            <tr className="border-b border-border/60">
+              <th className="text-left font-medium text-muted-foreground py-2 pr-4 whitespace-nowrap">
                 Category
               </th>
               {credits.columns.map((col) => (
                 <th
                   key={col}
-                  className="text-center font-medium text-gray-400 py-2 px-3 whitespace-nowrap"
+                  className="text-center font-medium text-muted-foreground py-2 px-3 whitespace-nowrap"
                 >
                   {col}
                 </th>
@@ -499,14 +497,14 @@ function CreditsTable({ credits }: { credits: Credits }) {
             {credits.rows.map((row) => (
               <tr
                 key={row.label}
-                className="border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors"
+                className="border-b border-border/40 last:border-0 hover:bg-foreground/[0.05] transition-colors"
               >
-                <td className="text-left text-gray-300 py-2.5 pr-4 whitespace-nowrap">{row.label}</td>
+                <td className="text-left text-foreground/80 py-2.5 pr-4 whitespace-nowrap">{row.label}</td>
                 {credits.columns.map((col) => (
                   <td
                     key={col}
                     className={cn(
-                      "text-center py-2.5 px-3 tabular-nums",
+                      "text-center py-2.5 px-3 tnum",
                       colorClass(row.colors[col] || "")
                     )}
                   >
@@ -515,7 +513,7 @@ function CreditsTable({ credits }: { credits: Credits }) {
                 ))}
                 <td
                   className={cn(
-                    "text-center py-2.5 pl-3 font-semibold tabular-nums",
+                    "text-center py-2.5 pl-3 font-semibold tnum",
                     row.totalColor ? colorClass(row.totalColor) : "text-gitamrepo-blue"
                   )}
                 >
@@ -527,7 +525,7 @@ function CreditsTable({ credits }: { credits: Credits }) {
         </table>
       </div>
 
-      <p className="text-xs text-gray-500">
+      <p className="text-xs text-muted-foreground/70">
         UC · Universal Core &nbsp;|&nbsp; FC · Foundation Core &nbsp;|&nbsp; PC · Program Core
         &nbsp;|&nbsp; PE · Program Elective &nbsp;|&nbsp; OE · Open Elective
       </p>

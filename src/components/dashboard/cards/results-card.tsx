@@ -51,7 +51,7 @@ function ResultsCardSkeleton() {
       </div>
 
       {/* Stats skeleton */}
-      <div className="grid grid-cols-2 gap-4 pt-4 border-t border-white/10">
+      <div className="grid grid-cols-2 gap-4 pt-4 border-t border-border/60">
         <div>
           <SkeletonBox width={70} height={12} rounded="sm" className="mb-1" />
           <SkeletonBox width={50} height={24} rounded="md" />
@@ -117,10 +117,10 @@ export function ResultsCard() {
           <div className="p-2 bg-green-500/10 rounded-lg">
             <GraduationCap className="w-5 h-5 text-green-500" />
           </div>
-          <h3 className="font-semibold text-white dark:text-white light:text-gray-900">Results</h3>
+          <h3 className="font-semibold text-foreground">Results</h3>
         </div>
         <Link href="/dashboard/results">
-          <Button variant="ghost" size="sm" className="text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900">
+          <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
             <ChevronRight className="w-4 h-4" />
           </Button>
         </Link>
@@ -129,7 +129,7 @@ export function ResultsCard() {
       {/* CGPA Display */}
       <div className="text-center mb-6">
         <div className="inline-flex items-center gap-2">
-          <span className="text-4xl font-bold text-white dark:text-white light:text-gray-900">
+          <span className="text-4xl font-bold text-foreground">
             {cgpa > 0 ? cgpa.toFixed(2) : "--"}
           </span>
           {trend !== 0 && (
@@ -148,7 +148,7 @@ export function ResultsCard() {
             </span>
           )}
         </div>
-        <p className="text-sm text-gray-400 mt-1">Current CGPA</p>
+        <p className="text-sm text-muted-foreground mt-1">Current CGPA</p>
       </div>
 
       {/* Semester Progress Chart */}
@@ -169,7 +169,7 @@ export function ResultsCard() {
                       ? "bg-emerald-500"
                       : index === sgpaHistory.length - 1
                       ? "bg-blue-500"
-                      : "bg-white/20 hover:bg-white/30"
+                      : "bg-foreground/20 hover:bg-white/30"
                   )}
                   title={`Sem ${sem.semester}: ${sem.sgpa}`}
                 />
@@ -178,7 +178,7 @@ export function ResultsCard() {
           </div>
 
           {/* Semester Labels */}
-          <div className="flex justify-between text-xs text-gray-500">
+          <div className="flex justify-between text-xs text-muted-foreground/70">
             {sgpaHistory.map((sem) => (
               <span key={sem.semester} className="flex-1 text-center">
                 S{sem.semester}
@@ -187,22 +187,22 @@ export function ResultsCard() {
           </div>
         </>
       ) : (
-        <div className="text-center py-6 text-gray-400">
+        <div className="text-center py-6 text-muted-foreground">
           <GraduationCap className="w-10 h-10 mx-auto mb-2 opacity-50" />
           <p className="text-sm">No results available</p>
         </div>
       )}
 
       {/* Stats */}
-      <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-white/10">
+      <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-border/60">
         <div>
-          <p className="text-xs text-gray-400 dark:text-gray-400 light:text-gray-600">Latest SGPA</p>
-          <p className="text-lg font-semibold text-white dark:text-white light:text-gray-900">
+          <p className="text-xs text-muted-foreground">Latest SGPA</p>
+          <p className="text-lg font-semibold text-foreground">
             {latestSgpa > 0 ? latestSgpa.toFixed(2) : "--"}
           </p>
         </div>
         <div>
-          <p className="text-xs text-gray-400">Semesters</p>
+          <p className="text-xs text-muted-foreground">Semesters</p>
           <p className="text-lg font-semibold text-blue-400">{sgpaHistory.length}</p>
         </div>
       </div>

@@ -6,13 +6,14 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Power, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Switch } from "@/components/ui/switch";
 import { SkeletonBox } from "@/components/ui/skeleton-loader";
 
 function ServerSettingsSkeleton() {
   return (
     <div className="space-y-6">
       {/* Server toggle card skeleton */}
-      <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6 space-y-4">
+      <div className="bg-card/60 border border-border/60 rounded-lg p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
             <SkeletonBox width={140} height={24} rounded="md" />
@@ -25,7 +26,7 @@ function ServerSettingsSkeleton() {
       </div>
 
       {/* Alert settings card skeleton */}
-      <div className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-6 space-y-4">
+      <div className="bg-card/60 border border-border/60 rounded-lg p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
             <SkeletonBox width={120} height={24} rounded="md" />
@@ -186,8 +187,8 @@ export default function ServerSettingsPage() {
     <div className="space-y-6 max-w-2xl">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-white mb-2">Server Settings</h1>
-        <p className="text-gray-400">Manage server configuration and status</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Server Settings</h1>
+        <p className="text-muted-foreground">Manage server configuration and status</p>
       </div>
 
       {/* Message */}
@@ -213,11 +214,11 @@ export default function ServerSettingsPage() {
       )}
 
       {/* Server Status Card */}
-      <Card className="bg-gitamrepo-dark-light border-white/10 p-8">
+      <Card className="bg-card/60 border-border/60 p-8">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-white">Server Status</h2>
-            <p className="text-gray-400">
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">Server Status</h2>
+            <p className="text-muted-foreground">
               {serverEnabled 
                 ? "Server is currently ON - All users can access the application"
                 : "Server is currently OFF - Users will see a maintenance page"
@@ -263,11 +264,11 @@ export default function ServerSettingsPage() {
       </Card>
 
       {/* Offline Message Card */}
-      <Card className="bg-gitamrepo-dark-light border-white/10 p-8">
+      <Card className="bg-card/60 border-border/60 p-8">
         <div className="space-y-4">
           <div>
-            <h2 className="text-2xl font-bold text-white">Offline Message</h2>
-            <p className="text-gray-400 text-sm mt-1">
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">Offline Message</h2>
+            <p className="text-muted-foreground text-sm mt-1">
               Customize the message shown to users when the server is offline
             </p>
           </div>
@@ -276,10 +277,10 @@ export default function ServerSettingsPage() {
             value={offlineMessage}
             onChange={(e) => setOfflineMessage(e.target.value)}
             placeholder="Enter offline message..."
-            className="w-full h-32 px-4 py-3 bg-black/50 border border-white/20 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors resize-none"
+            className="w-full h-32 px-4 py-3 bg-foreground/[0.04] border border-border rounded-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25 transition-colors resize-none"
           />
 
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-muted-foreground">
             Leave empty to use default message: "We're conducting scheduled maintenance. Please check back shortly."
           </p>
 
@@ -329,40 +330,31 @@ export default function ServerSettingsPage() {
       </Card>
 
       {/* Connection Alert Settings Card */}
-      <Card className="bg-gitamrepo-dark-light border-white/10 p-8">
+      <Card className="bg-card/60 border-border/60 p-8">
         <div className="space-y-4">
           <div>
-            <h2 className="text-2xl font-bold text-white">Connection Issues Alert</h2>
-            <p className="text-gray-400 text-sm mt-1">
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">Connection Issues Alert</h2>
+            <p className="text-muted-foreground text-sm mt-1">
               Show a warning banner on the login page to notify users about connection issues
             </p>
           </div>
 
           {/* Toggle */}
-          <div className="flex items-center justify-between p-4 bg-black/50 rounded-lg border border-white/10">
-            <div>
-              <p className="text-white font-medium">Enable Alert</p>
-              <p className="text-gray-400 text-sm">Display warning on login page</p>
-            </div>
-            <button
-              onClick={() => setAlertEnabled(!alertEnabled)}
-              className={cn(
-                "relative inline-flex h-8 w-14 items-center rounded-full border border-white/10 transition-colors",
-                alertEnabled ? "bg-green-600" : "bg-gray-600"
-              )}
-            >
-              <span
-                className={cn(
-                  "inline-block h-6 w-6 transform rounded-full bg-white transition-transform",
-                  alertEnabled ? "translate-x-7" : "translate-x-1"
-                )}
-              />
-            </button>
-          </div>
+          {/* Was a plain <button> with nested divs: no role, no aria-checked, so
+              screen readers announced it as an unlabelled button. */}
+          <label className="flex items-center justify-between gap-4 p-4 rounded-xl bg-foreground/[0.04] border border-border/60 cursor-pointer">
+            <span>
+              <span className="block text-sm font-medium">Enable alert</span>
+              <span className="block text-xs text-muted-foreground">
+                Display warning on the login page
+              </span>
+            </span>
+            <Switch checked={alertEnabled} onCheckedChange={setAlertEnabled} />
+          </label>
 
           {/* Alert Type Selector */}
           <div>
-            <label className="block text-white font-medium mb-2">Alert Type</label>
+            <label className="block text-foreground font-medium mb-2">Alert Type</label>
             <div className="grid grid-cols-3 gap-2">
               {([
                 { value: "good", label: "✅ Good News", bg: "bg-green-600", border: "border-green-500" },
@@ -375,8 +367,8 @@ export default function ServerSettingsPage() {
                   className={cn(
                     "px-3 py-2 rounded-lg text-sm font-medium border transition-all",
                     alertType === opt.value
-                      ? `${opt.bg} ${opt.border} text-white`
-                      : "bg-black/50 border-white/20 text-gray-400 hover:border-white/40"
+                      ? `${opt.bg} ${opt.border} text-foreground`
+                      : "bg-foreground/[0.04] border-border text-muted-foreground hover:border-white/40"
                   )}
                 >
                   {opt.label}
@@ -387,15 +379,15 @@ export default function ServerSettingsPage() {
 
           {/* Custom Message */}
           <div>
-            <label className="block text-white font-medium mb-2">Custom Alert Message</label>
+            <label className="block text-foreground font-medium mb-2">Custom Alert Message</label>
             <textarea
               value={alertMessage}
               onChange={(e) => setAlertMessage(e.target.value)}
               placeholder="Enter custom alert message..."
               disabled={!alertEnabled}
-              className="w-full h-24 px-4 py-3 bg-black/50 border border-white/20 rounded-lg text-white placeholder-gray-500 focus:outline-none focus:border-blue-500 transition-colors resize-none disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full h-24 px-4 py-3 bg-foreground/[0.04] border border-border rounded-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25 transition-colors resize-none disabled:opacity-50 disabled:cursor-not-allowed"
             />
-            <p className="text-xs text-gray-400 mt-2">
+            <p className="text-xs text-muted-foreground mt-2">
               This message will be displayed in the red alert banner on the login page
             </p>
           </div>

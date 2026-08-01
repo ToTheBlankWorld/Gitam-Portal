@@ -32,7 +32,7 @@ export function ThemeToggle() {
       variant="ghost"
       size="icon"
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      className="rounded-full transition-all duration-300 hover:bg-white/10 dark:hover:bg-white/5"
+      className="rounded-full transition-all duration-300 hover:bg-foreground/[0.09] dark:hover:bg-foreground/[0.05]"
       title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
     >
       {theme === "dark" ? (

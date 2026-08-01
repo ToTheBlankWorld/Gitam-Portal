@@ -24,9 +24,9 @@ export default function SearchDashboard() {
       >
         <div className="flex items-center gap-3 mb-2">
           <Search className="h-8 w-8 text-blue-500" />
-          <h1 className="text-3xl font-bold">Search & History</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Search & History</h1>
         </div>
-        <p className="text-gray-400">
+        <p className="text-muted-foreground">
           Search for student profiles and view your search history. Records are kept for 3 days automatically.
         </p>
       </motion.div>
@@ -65,7 +65,7 @@ export default function SearchDashboard() {
               <TrendingUp className="h-6 w-6 text-blue-500 flex-shrink-0 mt-1" />
               <div>
                 <h3 className="font-semibold mb-2">How it works</h3>
-                <ul className="text-sm text-gray-400 space-y-1">
+                <ul className="text-sm text-muted-foreground space-y-1">
                   <li>✓ Enter a registration number and click Search</li>
                   <li>✓ View the student's profile if found</li>
                   <li>✓ Your search is automatically logged to your history</li>
@@ -97,7 +97,7 @@ export default function SearchDashboard() {
               <History className="h-6 w-6 text-green-500 flex-shrink-0 mt-1" />
               <div>
                 <h3 className="font-semibold mb-2">About Search History</h3>
-                <ul className="text-sm text-gray-400 space-y-1">
+                <ul className="text-sm text-muted-foreground space-y-1">
                   <li>🕐 Searches are kept for 3 days from the search date</li>
                   <li>📊 View total searches, unique results, and most searched students</li>
                   <li>🗑️ Click "Clear" button to delete all your search history</li>

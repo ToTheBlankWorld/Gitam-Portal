@@ -293,8 +293,8 @@ export default function ProtectionListPage() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-white">Protection List</h1>
-          <p className="text-gray-400 mt-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Protection List</h1>
+          <p className="text-muted-foreground mt-1">
             Manage protected student registrations
           </p>
         </div>
@@ -316,13 +316,13 @@ export default function ProtectionListPage() {
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
-            className="bg-gitamrepo-dark-light border border-purple-500/30 rounded-lg p-6 space-y-4"
+            className="bg-card/60 border border-purple-500/30 rounded-lg p-6 space-y-4"
           >
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-white">Add Protection</h2>
+              <h2 className="text-xl font-semibold text-foreground">Add Protection</h2>
               <button
                 onClick={handleCancelAdd}
-                className="p-1 text-gray-400 hover:text-white transition-colors"
+                className="p-1 text-muted-foreground hover:text-foreground transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -338,7 +338,7 @@ export default function ProtectionListPage() {
                 onChange={(e) =>
                   setAddFormData({ ...addFormData, regdno: e.target.value })
                 }
-                className="bg-gitamrepo-dark border-white/10"
+                className="bg-foreground/[0.05] border-border/60 focus:border-primary"
               />
             </div>
 
@@ -352,7 +352,7 @@ export default function ProtectionListPage() {
                 onChange={(e) =>
                   setAddFormData({ ...addFormData, message: e.target.value })
                 }
-                className="w-full bg-gitamrepo-dark border border-white/10 rounded-md px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:border-purple-600 min-h-24"
+                className="w-full bg-foreground/[0.05] border border-border/60 rounded-xl px-3 py-2 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25 transition-colors min-h-24"
               />
             </div>
 
@@ -366,9 +366,9 @@ export default function ProtectionListPage() {
                 onChange={(e) =>
                   setAddFormData({ ...addFormData, ownerEmail: e.target.value })
                 }
-                className="bg-gitamrepo-dark border-white/10"
+                className="bg-foreground/[0.05] border-border/60 focus:border-primary"
               />
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-muted-foreground/70 mt-1">
                 This user can see their own data. Leave empty if not needed.
               </p>
             </div>
@@ -391,12 +391,12 @@ export default function ProtectionListPage() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-3 w-4 h-4 text-gray-500" />
+        <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground/70" />
         <Input
           placeholder="Search by registration number..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="bg-gitamrepo-dark border-white/10 pl-10"
+          className="bg-foreground/[0.05] border-border/60 focus:border-primary pl-10"
         />
       </div>
 
@@ -414,9 +414,9 @@ export default function ProtectionListPage() {
           animate={{ opacity: 1 }}
           className="text-center py-12"
         >
-          <AlertCircle className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-gray-300">No Protected Registrations</h3>
-          <p className="text-gray-500 mt-1">
+          <AlertCircle className="w-12 h-12 text-muted-foreground/60 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-foreground/80">No Protected Registrations</h3>
+          <p className="text-muted-foreground/70 mt-1">
             {searchQuery ? "No results match your search" : "Add registrations to protect them"}
           </p>
         </motion.div>
@@ -434,7 +434,7 @@ export default function ProtectionListPage() {
               key={entry.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="bg-gitamrepo-dark-light border border-white/10 rounded-lg p-4 hover:border-white/20 transition-colors"
+              className="bg-card/60 border border-border/60 rounded-lg p-4 hover:border-border transition-colors"
             >
               {editingId === entry.id ? (
                 // Inline Edit Form
@@ -443,7 +443,7 @@ export default function ProtectionListPage() {
                     <h3 className="text-lg font-semibold text-purple-400">Editing Protection</h3>
                     <button
                       onClick={handleCancelEdit}
-                      className="p-1 text-gray-400 hover:text-white transition-colors"
+                      className="p-1 text-muted-foreground hover:text-foreground transition-colors"
                     >
                       <X className="w-5 h-5" />
                     </button>
@@ -458,7 +458,7 @@ export default function ProtectionListPage() {
                       onChange={(e) =>
                         setEditFormData({ ...editFormData, regdno: e.target.value })
                       }
-                      className="bg-gitamrepo-dark border-white/10"
+                      className="bg-foreground/[0.05] border-border/60 focus:border-primary"
                     />
                   </div>
 
@@ -471,7 +471,7 @@ export default function ProtectionListPage() {
                       onChange={(e) =>
                         setEditFormData({ ...editFormData, message: e.target.value })
                       }
-                      className="w-full bg-gitamrepo-dark border border-white/10 rounded-md px-3 py-2 text-gray-100 placeholder-gray-500 focus:outline-none focus:border-purple-600 min-h-20"
+                      className="w-full bg-foreground/[0.05] border border-border/60 rounded-xl px-3 py-2 text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-violet-500 focus:ring-2 focus:ring-violet-500/25 transition-colors min-h-20"
                     />
                   </div>
 
@@ -485,9 +485,9 @@ export default function ProtectionListPage() {
                       onChange={(e) =>
                         setEditFormData({ ...editFormData, ownerEmail: e.target.value })
                       }
-                      className="bg-gitamrepo-dark border-white/10"
+                      className="bg-foreground/[0.05] border-border/60 focus:border-primary"
                     />
-                    <p className="text-xs text-gray-500 mt-1">
+                    <p className="text-xs text-muted-foreground/70 mt-1">
                       This user can see their own data. Leave empty if not needed.
                     </p>
                   </div>
@@ -510,10 +510,10 @@ export default function ProtectionListPage() {
                 // Display Mode
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <h3 className="text-lg font-semibold text-white">
+                    <h3 className="text-lg font-semibold text-foreground">
                       {entry.registration_number}
                     </h3>
-                    <p className="text-gray-400 text-sm mt-1">
+                    <p className="text-muted-foreground text-sm mt-1">
                       {entry.protection_message}
                     </p>
                     {entry.owner_email && (
@@ -521,7 +521,7 @@ export default function ProtectionListPage() {
                         📧 Self-access: {entry.owner_email}
                       </p>
                     )}
-                    <p className="text-xs text-gray-500 mt-2">
+                    <p className="text-xs text-muted-foreground/70 mt-2">
                       Added: {new Date(entry.created_at).toLocaleDateString()}
                     </p>
                   </div>
@@ -551,7 +551,7 @@ export default function ProtectionListPage() {
       {/* Stats */}
       {!loading && (
         <div className="bg-purple-600/10 border border-purple-500/30 rounded-lg p-4">
-          <p className="text-sm text-gray-300">
+          <p className="text-sm text-foreground/80">
             <span className="font-semibold text-purple-400">{entries.length}</span> registration
             {entries.length !== 1 ? "s" : ""} protected
           </p>

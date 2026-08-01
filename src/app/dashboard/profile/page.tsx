@@ -74,7 +74,7 @@ type FeeTab = "tuition" | "exam" | "other" | "placement";
 function ProfileSkeleton() {
   return (
     <div className="space-y-6 pb-10">
-      <div className="glass rounded-xl p-6 flex flex-col sm:flex-row gap-6">
+      <div className="glass p-6 flex flex-col sm:flex-row gap-6">
         <SkeletonAvatar size={112} />
         <div className="flex-1 space-y-3 pt-2">
           <SkeletonBox width={220} height={28} rounded="md" />
@@ -84,7 +84,7 @@ function ProfileSkeleton() {
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="glass rounded-xl p-5 space-y-3">
+          <div key={i} className="glass p-5 space-y-3">
             <SkeletonBox width={80} height={12} rounded="sm" />
             <SkeletonBox width={60} height={26} rounded="md" />
           </div>
@@ -244,11 +244,11 @@ export default function ProfilePage() {
       </PageHeader>
 
       {/* Identity card */}
-      <div className="glass rounded-xl overflow-hidden">
+      <div className="glass overflow-hidden">
         <div className="h-24 bg-gradient-to-r from-blue-600/25 via-blue-500/10 to-transparent" />
         <div className="px-6 pb-6">
           <div className="flex flex-col sm:flex-row gap-5 -mt-12">
-            <div className="w-28 h-28 rounded-2xl border-4 border-gitamrepo-dark bg-gray-800 overflow-hidden shrink-0 shadow-xl shadow-black/30">
+            <div className="w-28 h-28 rounded-2xl border-4 border-gitamrepo-dark bg-muted overflow-hidden shrink-0 shadow-xl shadow-black/30">
               {profile?.photoUrl ? (
                 /* eslint-disable-next-line @next/next/no-img-element */
                 <img
@@ -270,34 +270,34 @@ export default function ProfilePage() {
             </div>
 
             <div className="flex-1 min-w-0 sm:pt-14">
-              <h2 className="text-2xl font-bold text-white dark:text-white light:text-gray-900 truncate">
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground truncate">
                 {profile?.name || "Student"}
               </h2>
-              <p className="text-gray-400 mt-1 text-sm">
+              <p className="text-muted-foreground mt-1 text-sm">
                 <span className="font-mono text-blue-400">{profile?.registrationNumber}</span>
-                {profile?.branch && <span className="text-gray-500"> • {profile.branch}</span>}
+                {profile?.branch && <span className="text-muted-foreground/70"> • {profile.branch}</span>}
               </p>
 
-              <div className="flex flex-wrap gap-x-5 gap-y-2 mt-4 text-sm text-gray-300">
+              <div className="flex flex-wrap gap-x-5 gap-y-2 mt-4 text-sm text-foreground/80">
                 <span className="flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-gray-500" />
+                  <Building2 className="w-4 h-4 text-muted-foreground/70" />
                   {profile?.campus || "GITAM"}
                 </span>
                 {profile?.semester && (
                   <span className="flex items-center gap-2">
-                    <BookOpen className="w-4 h-4 text-gray-500" />
+                    <BookOpen className="w-4 h-4 text-muted-foreground/70" />
                     Semester {profile.semester}
                   </span>
                 )}
                 {profile?.batch && (
                   <span className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-gray-500" />
+                    <Calendar className="w-4 h-4 text-muted-foreground/70" />
                     Batch {profile.batch}
                   </span>
                 )}
                 {profile?.status && (
                   <span className="flex items-center gap-2">
-                    <IdCard className="w-4 h-4 text-gray-500" />
+                    <IdCard className="w-4 h-4 text-muted-foreground/70" />
                     {profile.status}
                   </span>
                 )}
@@ -392,15 +392,15 @@ export default function ProfilePage() {
             </dl>
 
             {profile?.programs && profile.programs.length > 1 && (
-              <div className="mt-5 pt-4 border-t border-white/10">
-                <p className="text-[11px] uppercase tracking-wider text-gray-500 mb-2">
+              <div className="mt-5 pt-4 border-t border-border/60">
+                <p className="text-[11px] uppercase tracking-wider text-muted-foreground/70 mb-2">
                   Registered programs
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {profile.programs.map((p) => (
                     <span
                       key={p}
-                      className="px-2.5 py-1 rounded-lg bg-white/5 text-xs text-gray-300"
+                      className="px-2.5 py-1 rounded-lg bg-foreground/[0.05] text-xs text-foreground/80"
                     >
                       {p}
                     </span>
@@ -421,11 +421,11 @@ export default function ProfilePage() {
             <div className="h-5" />
 
             {attendance === null ? (
-              <div className="rounded-xl bg-white/5 p-6 flex flex-col items-center text-center gap-2">
+              <div className="rounded-xl bg-foreground/[0.05] p-6 flex flex-col items-center text-center gap-2">
                 <div className="p-2.5 rounded-full bg-blue-500/10">
                   <Clock className="h-5 w-5 text-blue-400" />
                 </div>
-                <p className="text-sm font-medium text-white dark:text-white light:text-gray-900">
+                <p className="text-sm font-medium text-foreground">
                   Attendance coming soon
                 </p>
               </div>
@@ -497,10 +497,10 @@ function Field({
 }) {
   return (
     <div className={className}>
-      <dt className="text-[11px] uppercase tracking-wider text-gray-500">{label}</dt>
+      <dt className="text-[11px] uppercase tracking-wider text-muted-foreground/70">{label}</dt>
       <dd
         className={cn(
-          "text-sm text-white dark:text-white light:text-gray-900 mt-1 break-words",
+          "text-sm text-foreground mt-1 break-words",
           mono && "font-mono"
         )}
       >
@@ -531,12 +531,12 @@ function Meter({
   return (
     <div>
       <div className="flex justify-between items-baseline mb-2">
-        <span className="text-xs text-gray-400">{label}</span>
-        <span className="text-sm font-semibold text-white dark:text-white light:text-gray-900 tabular-nums">
+        <span className="text-xs text-muted-foreground">{label}</span>
+        <span className="text-sm font-semibold text-foreground tnum">
           {display}
         </span>
       </div>
-      <div className="h-2 rounded-full bg-white/10 overflow-hidden">
+      <div className="h-2 rounded-full bg-foreground/[0.09] overflow-hidden">
         <div
           className={cn("h-full rounded-full transition-all", fill)}
           style={{ width: `${Math.max(0, Math.min(100, percent))}%` }}
@@ -568,19 +568,19 @@ function PaymentList({
       {payments.map((payment, index) => (
         <div
           key={`${payment.transactionId}-${index}`}
-          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg bg-white/5"
+          className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 rounded-lg bg-foreground/[0.05]"
         >
           <div className="min-w-0">
-            <p className="text-sm font-medium text-white dark:text-white light:text-gray-900 truncate">
+            <p className="text-sm font-medium text-foreground truncate">
               {payment.description || "Payment"}
             </p>
-            <div className="flex gap-2 text-xs text-gray-500 mt-0.5">
+            <div className="flex gap-2 text-xs text-muted-foreground/70 mt-0.5">
               <span className="font-mono truncate">{payment.transactionId}</span>
               <span>•</span>
               <span className="shrink-0">{payment.paymentDate}</span>
             </div>
           </div>
-          <p className="text-base font-semibold text-emerald-400 tabular-nums shrink-0">
+          <p className="text-base font-semibold text-emerald-400 tnum shrink-0">
             {formatCurrency(payment.amount)}
           </p>
         </div>

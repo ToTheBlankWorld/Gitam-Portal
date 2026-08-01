@@ -28,7 +28,7 @@ function UserManagementSkeleton() {
       {/* User list skeleton */}
       <div className="glass-card p-4 space-y-4">
         {[...Array(8)].map((_, i) => (
-          <div key={i} className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
+          <div key={i} className="flex items-center justify-between p-4 bg-foreground/[0.05] rounded-lg">
             <div className="flex items-center gap-4">
               <SkeletonAvatar size={40} />
               <div className="space-y-2">
@@ -161,9 +161,9 @@ export default function UserManagementPage() {
       >
         <div className="flex items-center gap-3 mb-4">
           <Shield className="w-6 h-6 text-blue-500" />
-          <h1 className="text-2xl font-bold">User Management</h1>
+          <h1 className="text-xl font-semibold tracking-tight">User Management</h1>
         </div>
-        <p className="text-gray-400">Manage user roles and permissions</p>
+        <p className="text-muted-foreground">Manage user roles and permissions</p>
       </motion.div>
 
       {/* Search */}
@@ -178,7 +178,7 @@ export default function UserManagementPage() {
           placeholder="Search by email..."
           value={searchEmail}
           onChange={(e) => setSearchEmail(e.target.value)}
-          className="w-full px-4 py-2 bg-white/10 dark:bg-white/10 light:bg-gray-200 border border-white/20 dark:border-white/20 light:border-gray-300 rounded-lg text-white dark:text-white light:text-gray-900 placeholder-gray-500 dark:placeholder-gray-500 light:placeholder-gray-400 focus:outline-none focus:border-blue-500"
+          className="w-full px-4 py-2 bg-foreground/[0.09] border border-border rounded-lg text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/25"
         />
       </motion.div>
 
@@ -202,8 +202,8 @@ export default function UserManagementPage() {
             transition={{ delay: 0.15 + index * 0.05 }}
             className="glass-card p-4"
           >
-            <p className="text-gray-400 text-sm mb-2">{stat.label}</p>
-            <p className={cn("text-2xl font-bold", stat.color)}>{stat.value}</p>
+            <p className="text-muted-foreground text-sm mb-2">{stat.label}</p>
+            <p className={cn("text-xl font-semibold tracking-tight", stat.color)}>{stat.value}</p>
           </motion.div>
         ))}
       </motion.div>
@@ -218,14 +218,14 @@ export default function UserManagementPage() {
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="border-b border-white/10">
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Email</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Full Name</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Role</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Status</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Logins</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Joined</th>
-                <th className="px-6 py-4 text-left text-sm font-semibold text-gray-300 dark:text-gray-300 light:text-gray-700">Actions</th>
+              <tr className="border-b border-border/60">
+                <th className="px-6 py-4 text-left text-sm font-semibold text-muted-foreground">Email</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-muted-foreground">Full Name</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-muted-foreground">Role</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-muted-foreground">Status</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-muted-foreground">Logins</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-muted-foreground">Joined</th>
+                <th className="px-6 py-4 text-left text-sm font-semibold text-muted-foreground">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -235,7 +235,7 @@ export default function UserManagementPage() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ delay: index * 0.05 }}
-                  className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                  className="border-b border-border/40 hover:bg-foreground/[0.05] transition-colors"
                 >
                   {/* Email */}
                   <td className="px-6 py-4">
@@ -246,16 +246,16 @@ export default function UserManagementPage() {
                           navigator.clipboard.writeText(user.email);
                           toast({ title: "Copied", description: "Email copied to clipboard" });
                         }}
-                        className="p-1 hover:bg-white/10 rounded"
+                        className="p-1 hover:bg-foreground/[0.09] rounded"
                       >
-                        <Copy className="w-3 h-3 text-gray-400" />
+                        <Copy className="w-3 h-3 text-muted-foreground" />
                       </button>
                     </div>
                   </td>
 
                   {/* Full Name */}
                   <td className="px-6 py-4">
-                    <span className="text-sm text-gray-300 dark:text-gray-300 light:text-gray-700">{user.full_name || "-"}</span>
+                    <span className="text-sm text-muted-foreground">{user.full_name || "-"}</span>
                   </td>
 
                   {/* Role */}
@@ -264,7 +264,7 @@ export default function UserManagementPage() {
                       "px-3 py-1 rounded-full text-xs font-medium",
                       user.role === "owner" && "bg-purple-500/20 text-purple-400",
                       user.role === "admin" && "bg-blue-500/20 text-blue-400",
-                      user.role === "user" && "bg-gray-500/20 text-gray-400"
+                      user.role === "user" && "bg-foreground/[0.09] text-muted-foreground"
                     )}>
                       {user.role.toUpperCase()}
                     </span>
@@ -283,12 +283,12 @@ export default function UserManagementPage() {
                   </td>
 
                   {/* Logins */}
-                  <td className="px-6 py-4 text-sm text-gray-400">
+                  <td className="px-6 py-4 text-sm text-muted-foreground">
                     {user.login_count}
                   </td>
 
                   {/* Joined */}
-                  <td className="px-6 py-4 text-sm text-gray-400">
+                  <td className="px-6 py-4 text-sm text-muted-foreground">
                     {new Date(user.created_at).toLocaleDateString()}
                   </td>
 
@@ -355,7 +355,7 @@ export default function UserManagementPage() {
         </div>
 
         {paginatedUsers.length === 0 && (
-          <div className="text-center py-12 text-gray-400">
+          <div className="text-center py-12 text-muted-foreground">
             <Shield className="w-12 h-12 mx-auto mb-2 opacity-50" />
             <p>No users found</p>
           </div>
@@ -363,8 +363,8 @@ export default function UserManagementPage() {
 
         {/* Pagination Controls */}
         {filteredUsers.length > 0 && (
-          <div className="flex items-center justify-between p-4 border-t border-white/10">
-            <div className="text-sm text-gray-400">
+          <div className="flex items-center justify-between p-4 border-t border-border/60">
+            <div className="text-sm text-muted-foreground">
               Showing {startIndex + 1}-{Math.min(endIndex, filteredUsers.length)} of {filteredUsers.length}
             </div>
             <div className="flex items-center gap-2">
@@ -378,7 +378,7 @@ export default function UserManagementPage() {
                 <ChevronLeft className="w-4 h-4" />
                 Previous
               </Button>
-              <div className="px-3 py-1 bg-white/10 rounded text-sm text-gray-300">
+              <div className="px-3 py-1 bg-foreground/[0.09] rounded text-sm text-foreground/80">
                 Page {currentPage} of {totalPages}
               </div>
               <Button

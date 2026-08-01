@@ -84,7 +84,7 @@ function AuthCallbackContent() {
 
 export default function AuthCallbackPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#0d0d0d] flex items-center justify-center"><p className="text-white">Loading...</p></div>}>
+    <Suspense fallback={<div className="min-h-screen bg-[#0d0d0d] flex items-center justify-center"><p className="text-foreground">Loading...</p></div>}>
       <AuthCallbackContent />
     </Suspense>
   );

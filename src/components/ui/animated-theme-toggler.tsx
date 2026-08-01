@@ -70,7 +70,7 @@ export const AnimatedThemeToggler = ({
       <button
         disabled
         className={cn(
-          "inline-flex items-center justify-center rounded-md p-2 text-gray-400 dark:text-gray-400 light:text-gray-600",
+          "inline-flex items-center justify-center rounded-md p-2 text-muted-foreground",
           className
         )}
       >
@@ -84,7 +84,7 @@ export const AnimatedThemeToggler = ({
       ref={buttonRef}
       onClick={toggleTheme}
       className={cn(
-        "inline-flex items-center justify-center rounded-full p-2 transition-colors hover:bg-white/10 dark:hover:bg-white/5",
+        "inline-flex items-center justify-center rounded-full p-2 transition-colors hover:bg-foreground/[0.09] dark:hover:bg-foreground/[0.05]",
         className
       )}
       title={`Switch to ${isDark ? "light" : "dark"} mode`}

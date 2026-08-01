@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SkeletonBox } from "@/components/ui/skeleton-loader";
+import { PageHeader } from "@/components/dashboard/page-kit";
 
 // Validated against the dark chart surface (#1a1a19) with the dataviz six-checks:
 // lightness band, chroma floor, CVD separation, normal-vision floor, contrast.
@@ -89,7 +90,7 @@ function ResultsSkeleton() {
       <SkeletonBox width={200} height={28} rounded="md" />
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {[...Array(4)].map((_, i) => (
-          <div key={i} className="glass rounded-xl p-4 space-y-3">
+          <div key={i} className="glass p-4 space-y-3">
             <SkeletonBox width={80} height={12} rounded="sm" />
             <SkeletonBox width={60} height={28} rounded="md" />
           </div>
@@ -163,10 +164,10 @@ export default function ResultsPage() {
 
   if (!data?.success) {
     return (
-      <div className="glass rounded-xl p-12 text-center">
-        <AlertTriangle className="h-14 w-14 mx-auto mb-4 text-gray-600" />
-        <h3 className="text-lg font-semibold text-white mb-1">Results unavailable</h3>
-        <p className="text-gray-400 text-sm mb-4">
+      <div className="glass p-12 text-center">
+        <AlertTriangle className="h-14 w-14 mx-auto mb-4 text-muted-foreground/60" />
+        <h3 className="text-lg font-semibold text-foreground mb-1">Results unavailable</h3>
+        <p className="text-muted-foreground text-sm mb-4">
           {data?.error ?? "Could not reach the GITAM results service."}
         </p>
         <Button variant="outline" onClick={handleRefresh}>
@@ -179,30 +180,27 @@ export default function ResultsPage() {
 
   return (
     <div className="space-y-6 pb-10">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Results</h1>
-          <p className="text-gray-400 mt-1">
-            {semesters.length} semesters graded • {totals.subjects} courses on record
-          </p>
-        </div>
+      <PageHeader
+        icon={GraduationCap}
+        title="Results"
+        subtitle={`${semesters.length} semesters graded • ${totals.subjects} courses on record`}
+      >
         <Button variant="outline" onClick={handleRefresh} disabled={refreshing}>
           <RefreshCw className={cn("w-4 h-4 mr-2", refreshing && "animate-spin")} />
           Refresh
         </Button>
-      </div>
+      </PageHeader>
 
       {/* Headline numbers - a hero number, not a chart */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="glass rounded-xl p-5">
-          <div className="flex items-center gap-2 text-gray-400 text-xs mb-2">
+        <div className="glass p-5">
+          <div className="flex items-center gap-2 text-muted-foreground text-xs mb-2">
             <Award className="h-4 w-4" />
             CGPA
           </div>
-          <div className="text-4xl font-bold text-white tabular-nums leading-none">
+          <div className="text-4xl font-semibold text-foreground tnum leading-none">
             {data.latestCgpa ? parseFloat(data.latestCgpa).toFixed(2) : "--"}
-            <span className="text-base font-normal text-gray-500"> / 10</span>
+            <span className="text-base font-normal text-muted-foreground/70"> / 10</span>
           </div>
         </div>
         <StatTile
@@ -233,10 +231,10 @@ export default function ResultsPage() {
         >
           <AlertTriangle className="h-5 w-5 shrink-0 mt-0.5" style={{ color: CRITICAL }} />
           <div className="min-w-0">
-            <p className="font-medium text-white text-sm">
+            <p className="font-medium text-foreground text-sm">
               {backlogs.length} backlog{backlogs.length > 1 ? "s" : ""} to clear
             </p>
-            <p className="text-xs text-gray-400 mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               {backlogs
                 .map((b) => `${b.code} · ${b.name} (Sem ${b.semester}, ${b.credits} cr)`)
                 .join("  •  ")}
@@ -265,14 +263,14 @@ export default function ResultsPage() {
                   "px-3 py-2 rounded-lg border text-left transition-colors",
                   active
                     ? "bg-gitamrepo-blue text-black border-gitamrepo-blue"
-                    : "bg-white/5 text-gray-300 border-white/10 hover:bg-white/10"
+                    : "bg-foreground/[0.05] text-foreground/80 border-border/60 hover:bg-foreground/[0.09]"
                 )}
               >
                 <div className="text-sm font-medium leading-tight">Sem {sem.semester}</div>
                 <div
                   className={cn(
-                    "text-[11px] tabular-nums",
-                    active ? "text-black/70" : "text-gray-500"
+                    "text-[11px] tnum",
+                    active ? "text-black/70" : "text-muted-foreground/70"
                   )}
                 >
                   {Number.isFinite(sgpa) ? `SGPA ${sgpa.toFixed(2)}` : "--"}
@@ -303,18 +301,18 @@ function StatTile({
   critical?: boolean;
 }) {
   return (
-    <div className="glass rounded-xl p-5">
-      <div className="flex items-center gap-2 text-gray-400 text-xs mb-2">
+    <div className="glass p-5">
+      <div className="flex items-center gap-2 text-muted-foreground text-xs mb-2">
         <Icon className="h-4 w-4" />
         {label}
       </div>
       <div
-        className="text-2xl font-bold tabular-nums leading-none text-white"
+        className="text-2xl font-semibold tracking-tight tnum leading-none text-foreground"
         style={critical ? { color: CRITICAL } : undefined}
       >
         {value}
       </div>
-      {hint && <p className="text-[11px] text-gray-500 mt-2">{hint}</p>}
+      {hint && <p className="text-[11px] text-muted-foreground/70 mt-2">{hint}</p>}
     </div>
   );
 }
@@ -480,7 +478,7 @@ function GradeDistributionChart({
               onMouseLeave={() => setHover(null)}
               title={`${d.grade}: ${d.count} of ${total} courses`}
             >
-              <span className="w-8 shrink-0 text-right text-xs font-mono text-gray-400">
+              <span className="w-8 shrink-0 text-right text-xs font-mono text-muted-foreground">
                 {d.grade}
               </span>
               <div className="flex-1 h-6 rounded bg-white/[0.04] overflow-hidden">
@@ -493,7 +491,7 @@ function GradeDistributionChart({
                   }}
                 />
               </div>
-              <span className="w-14 shrink-0 text-xs tabular-nums text-gray-300 flex items-center gap-1">
+              <span className="w-14 shrink-0 text-xs tnum text-foreground/80 flex items-center gap-1">
                 {fail && <AlertTriangle className="h-3 w-3" style={{ color: CRITICAL }} />}
                 {d.count}
               </span>
@@ -501,7 +499,7 @@ function GradeDistributionChart({
           );
         })}
       </div>
-      <p className="text-[11px] text-gray-500 mt-4">
+      <p className="text-[11px] text-muted-foreground/70 mt-4">
         O 10 · A+ 9 · A 8 · B+ 7 · B 6 · C 5 · P 4 · S satisfactory · F fail
       </p>
     </ChartCard>
@@ -521,14 +519,14 @@ function ChartCard({
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="glass rounded-xl p-5"
+      className="glass p-5"
     >
       <div className="mb-4">
-        <h3 className="font-semibold text-white flex items-center gap-2">
+        <h3 className="font-semibold text-foreground flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-gitamrepo-blue" />
           {title}
         </h3>
-        {subtitle && <p className="text-xs text-gray-500 mt-1">{subtitle}</p>}
+        {subtitle && <p className="text-xs text-muted-foreground/70 mt-1">{subtitle}</p>}
       </div>
       {children}
     </motion.div>
@@ -537,7 +535,7 @@ function ChartCard({
 
 function EmptyChart({ message }: { message: string }) {
   return (
-    <div className="h-40 flex items-center justify-center text-sm text-gray-500">{message}</div>
+    <div className="h-40 flex items-center justify-center text-sm text-muted-foreground/70">{message}</div>
   );
 }
 
@@ -554,34 +552,34 @@ function SemesterTable({ semester }: { semester: ResultSemester }) {
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      className="glass rounded-xl overflow-hidden"
+      className="glass overflow-hidden"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-white/10">
-        <h3 className="font-semibold text-white flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-border/60">
+        <h3 className="font-semibold text-foreground flex items-center gap-2">
           <BookOpen className="h-4 w-4 text-gitamrepo-blue" />
           Semester {semester.semester}
           {semester.month && (
-            <span className="text-xs font-normal text-gray-500">
+            <span className="text-xs font-normal text-muted-foreground/70">
               {semester.month} {semester.year}
             </span>
           )}
         </h3>
-        <div className="flex gap-4 text-xs text-gray-400">
+        <div className="flex gap-4 text-xs text-muted-foreground">
           <span>
             SGPA{" "}
-            <strong className="text-white tabular-nums">
+            <strong className="text-foreground tnum">
               {Number.isFinite(sgpa) ? sgpa.toFixed(2) : "--"}
             </strong>
           </span>
           <span>
             CGPA{" "}
-            <strong className="text-white tabular-nums">
+            <strong className="text-foreground tnum">
               {Number.isFinite(cgpa) ? cgpa.toFixed(2) : "--"}
             </strong>
           </span>
           <span>
             Credits{" "}
-            <strong className="text-white tabular-nums">
+            <strong className="text-foreground tnum">
               {semester.performance.credits || "--"}
             </strong>
           </span>
@@ -591,24 +589,24 @@ function SemesterTable({ semester }: { semester: ResultSemester }) {
       <div className="overflow-x-auto">
         <table className="w-full text-sm border-collapse">
           <thead>
-            <tr className="border-b border-white/10 bg-white/[0.02]">
-              <th className="text-left font-medium text-gray-400 py-2.5 px-5 whitespace-nowrap">Code</th>
-              <th className="text-left font-medium text-gray-400 py-2.5 px-3">Course</th>
-              <th className="text-left font-medium text-gray-400 py-2.5 px-3 whitespace-nowrap">Category</th>
+            <tr className="border-b border-border/60 bg-white/[0.02]">
+              <th className="text-left font-medium text-muted-foreground py-2.5 px-5 whitespace-nowrap">Code</th>
+              <th className="text-left font-medium text-muted-foreground py-2.5 px-3">Course</th>
+              <th className="text-left font-medium text-muted-foreground py-2.5 px-3 whitespace-nowrap">Category</th>
               {hasInternal && (
-                <th className="text-center font-medium text-gray-400 py-2.5 px-3 whitespace-nowrap">
+                <th className="text-center font-medium text-muted-foreground py-2.5 px-3 whitespace-nowrap">
                   Internal
                 </th>
               )}
               {hasSessionals && (
                 <>
-                  <th className="text-center font-medium text-gray-400 py-2.5 px-3 whitespace-nowrap">S1</th>
-                  <th className="text-center font-medium text-gray-400 py-2.5 px-3 whitespace-nowrap">S2</th>
+                  <th className="text-center font-medium text-muted-foreground py-2.5 px-3 whitespace-nowrap">S1</th>
+                  <th className="text-center font-medium text-muted-foreground py-2.5 px-3 whitespace-nowrap">S2</th>
                 </>
               )}
-              <th className="text-center font-medium text-gray-400 py-2.5 px-3 whitespace-nowrap">Credits</th>
-              <th className="text-center font-medium text-gray-400 py-2.5 px-3 whitespace-nowrap">Grade</th>
-              <th className="text-center font-medium text-gray-400 py-2.5 px-5 whitespace-nowrap">Points</th>
+              <th className="text-center font-medium text-muted-foreground py-2.5 px-3 whitespace-nowrap">Credits</th>
+              <th className="text-center font-medium text-muted-foreground py-2.5 px-3 whitespace-nowrap">Grade</th>
+              <th className="text-center font-medium text-muted-foreground py-2.5 px-5 whitespace-nowrap">Points</th>
             </tr>
           </thead>
           <tbody>
@@ -618,42 +616,42 @@ function SemesterTable({ semester }: { semester: ResultSemester }) {
               return (
                 <tr
                   key={subject.code}
-                  className="border-b border-white/5 last:border-0 hover:bg-white/5 transition-colors"
+                  className="border-b border-border/40 last:border-0 hover:bg-foreground/[0.05] transition-colors"
                 >
                   <td className="py-3 px-5 whitespace-nowrap">
-                    <span className="font-mono text-xs px-2 py-1 rounded bg-white/5 text-gray-300">
+                    <span className="font-mono text-xs px-2 py-1 rounded bg-foreground/[0.05] text-foreground/80">
                       {subject.code}
                     </span>
                   </td>
-                  <td className="py-3 px-3 text-white">
+                  <td className="py-3 px-3 text-foreground">
                     {subject.name || "--"}
                     {subject.revalued && (
-                      <span className="ml-2 text-[10px] uppercase tracking-wide text-gray-500">
+                      <span className="ml-2 text-[10px] uppercase tracking-wide text-muted-foreground/70">
                         revalued
                       </span>
                     )}
                   </td>
-                  <td className="py-3 px-3 whitespace-nowrap text-gray-400 text-xs">
+                  <td className="py-3 px-3 whitespace-nowrap text-muted-foreground text-xs">
                     <span title={CATEGORY_LABELS[subject.category] || subject.category}>
                       {subject.category || "--"}
                     </span>
                   </td>
                   {hasInternal && (
-                    <td className="py-3 px-3 text-center text-gray-300 tabular-nums">
+                    <td className="py-3 px-3 text-center text-foreground/80 tnum">
                       {subject.internal || "--"}
                     </td>
                   )}
                   {hasSessionals && (
                     <>
-                      <td className="py-3 px-3 text-center text-gray-300 tabular-nums">
+                      <td className="py-3 px-3 text-center text-foreground/80 tnum">
                         {s1 ? `${s1.marks}${s1.grade ? ` · ${s1.grade}` : ""}` : "--"}
                       </td>
-                      <td className="py-3 px-3 text-center text-gray-300 tabular-nums">
+                      <td className="py-3 px-3 text-center text-foreground/80 tnum">
                         {s2 ? `${s2.marks}${s2.grade ? ` · ${s2.grade}` : ""}` : "--"}
                       </td>
                     </>
                   )}
-                  <td className="py-3 px-3 text-center text-gray-300 tabular-nums">
+                  <td className="py-3 px-3 text-center text-foreground/80 tnum">
                     {subject.credits}
                   </td>
                   <td className="py-3 px-3 text-center">
@@ -669,7 +667,7 @@ function SemesterTable({ semester }: { semester: ResultSemester }) {
                       {subject.grade || "--"}
                     </span>
                   </td>
-                  <td className="py-3 px-5 text-center font-semibold text-white tabular-nums">
+                  <td className="py-3 px-5 text-center font-semibold text-foreground tnum">
                     {subject.gradePoints ?? "--"}
                   </td>
                 </tr>

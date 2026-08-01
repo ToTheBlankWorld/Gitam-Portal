@@ -225,8 +225,8 @@ export default function RateLimitControlPage() {
     <div className="space-y-6 max-w-6xl">
       {/* Header */}
       <div>
-        <h1 className="text-3xl font-bold text-white mb-2">Rate Limit Control</h1>
-        <p className="text-gray-400">Manage rate limiting and view user search quotas</p>
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground mb-2">Rate Limit Control</h1>
+        <p className="text-muted-foreground">Manage rate limiting and view user search quotas</p>
       </div>
 
       {/* Message */}
@@ -256,11 +256,11 @@ export default function RateLimitControlPage() {
       )}
 
       {/* Rate Limiting Toggle Card */}
-      <Card className="bg-gitamrepo-dark-light border-white/10 p-8">
+      <Card className="bg-card/60 border-border/60 p-8">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
-            <h2 className="text-2xl font-bold text-white">Rate Limiting Status</h2>
-            <p className="text-gray-400">
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">Rate Limiting Status</h2>
+            <p className="text-muted-foreground">
               {rateLimitEnabled
                 ? "Rate limiting is ENABLED - Users can search 5 times per day"
                 : "Rate limiting is DISABLED - Users can search unlimited times"}
@@ -315,10 +315,10 @@ export default function RateLimitControlPage() {
       </Card>
 
       {/* User Quotas Table */}
-      <Card className="bg-gitamrepo-dark-light border-white/10 p-6">
+      <Card className="bg-card/60 border-border/60 p-6">
         <div className="mb-6">
-          <h2 className="text-2xl font-bold text-white">User Search Quotas</h2>
-          <p className="text-gray-400 text-sm mt-1">
+          <h2 className="text-xl font-semibold tracking-tight text-foreground">User Search Quotas</h2>
+          <p className="text-muted-foreground text-sm mt-1">
             View and reset individual user search quotas
           </p>
         </div>
@@ -329,8 +329,8 @@ export default function RateLimitControlPage() {
           </div>
         ) : quotas.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-gray-400">No search quotas found yet.</p>
-            <p className="text-gray-500 text-sm mt-2">
+            <p className="text-muted-foreground">No search quotas found yet.</p>
+            <p className="text-muted-foreground/70 text-sm mt-2">
               Quotas will appear here when users start searching.
             </p>
           </div>
@@ -340,22 +340,22 @@ export default function RateLimitControlPage() {
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full">
                 <thead>
-                  <tr className="border-b border-white/10">
-                    <th className="text-left py-3 px-4 text-gray-400 font-semibold">Email</th>
-                    <th className="text-center py-3 px-4 text-gray-400 font-semibold">
+                  <tr className="border-b border-border/60">
+                    <th className="text-left py-3 px-4 text-muted-foreground font-semibold">Email</th>
+                    <th className="text-center py-3 px-4 text-muted-foreground font-semibold">
                       Searches Today
                     </th>
-                    <th className="text-left py-3 px-4 text-gray-400 font-semibold">Reset Time</th>
-                    <th className="text-center py-3 px-4 text-gray-400 font-semibold">Action</th>
+                    <th className="text-left py-3 px-4 text-muted-foreground font-semibold">Reset Time</th>
+                    <th className="text-center py-3 px-4 text-muted-foreground font-semibold">Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {quotas.map((quota, index) => (
                     <tr
                       key={quota.id}
-                      className="border-b border-white/5 hover:bg-white/5 transition-colors"
+                      className="border-b border-border/40 hover:bg-foreground/[0.05] transition-colors"
                     >
-                      <td className="py-4 px-4 text-white">{quota.user_email}</td>
+                      <td className="py-4 px-4 text-foreground">{quota.user_email}</td>
                       <td className="py-4 px-4 text-center">
                         <span
                           className={cn(
@@ -368,12 +368,12 @@ export default function RateLimitControlPage() {
                           {quota.searches_today}
                         </span>
                       </td>
-                      <td className="py-4 px-4 text-gray-300 text-sm">{formatDate(quota.reset_at)}</td>
+                      <td className="py-4 px-4 text-foreground/80 text-sm">{formatDate(quota.reset_at)}</td>
                       <td className="py-4 px-4 text-center">
                         <button
                           onClick={() => setConfirmEmail(quota.user_email)}
                           disabled={resettingEmail === quota.user_email}
-                          className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                           title="Reset quota"
                         >
                           {resettingEmail === quota.user_email ? (
@@ -394,14 +394,14 @@ export default function RateLimitControlPage() {
               {quotas.map((quota) => (
                 <div
                   key={quota.id}
-                  className="bg-black/50 border border-white/10 rounded-lg p-4 space-y-3"
+                  className="bg-foreground/[0.04] border border-border/60 rounded-lg p-4 space-y-3"
                 >
                   <div className="flex items-center justify-between">
-                    <p className="text-white font-medium truncate">{quota.user_email}</p>
+                    <p className="text-foreground font-medium truncate">{quota.user_email}</p>
                     <button
                       onClick={() => setConfirmEmail(quota.user_email)}
                       disabled={resettingEmail === quota.user_email}
-                      className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-red-500/20 hover:bg-red-500/30 text-red-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       title="Reset quota"
                     >
                       {resettingEmail === quota.user_email ? (
@@ -413,12 +413,12 @@ export default function RateLimitControlPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-sm">
                     <div>
-                      <p className="text-gray-400">Searches Today</p>
-                      <p className="text-white font-semibold">{quota.searches_today}</p>
+                      <p className="text-muted-foreground">Searches Today</p>
+                      <p className="text-foreground font-semibold">{quota.searches_today}</p>
                     </div>
                     <div>
-                      <p className="text-gray-400">Reset Time</p>
-                      <p className="text-white font-semibold text-xs">{formatDate(quota.reset_at)}</p>
+                      <p className="text-muted-foreground">Reset Time</p>
+                      <p className="text-foreground font-semibold text-xs">{formatDate(quota.reset_at)}</p>
                     </div>
                   </div>
                 </div>
@@ -427,22 +427,22 @@ export default function RateLimitControlPage() {
 
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-6 pt-6 border-t border-white/10">
-                <div className="text-sm text-gray-400">
+              <div className="flex items-center justify-between mt-6 pt-6 border-t border-border/60">
+                <div className="text-sm text-muted-foreground">
                   Page {currentPage} of {totalPages} (Total: {totalRecords} records)
                 </div>
                 <div className="flex gap-2">
                   <Button
                     onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                     disabled={currentPage === 1}
-                    className="bg-white/10 hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="bg-foreground/[0.09] hover:bg-foreground/20 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </Button>
                   <Button
                     onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                     disabled={currentPage === totalPages}
-                    className="bg-white/10 hover:bg-white/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="bg-foreground/[0.09] hover:bg-foreground/20 disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </Button>
@@ -478,10 +478,10 @@ export default function RateLimitControlPage() {
             </div>
 
             {/* Title */}
-            <h3 className="text-2xl font-bold text-white text-center mb-2">Reset Search Quota</h3>
+            <h3 className="text-xl font-semibold tracking-tight text-foreground text-center mb-2">Reset Search Quota</h3>
 
             {/* Description */}
-            <p className="text-gray-300 text-center mb-8">
+            <p className="text-foreground/80 text-center mb-8">
               Are you sure you want to reset the search quota for <span className="font-semibold text-blue-300">{confirmEmail}</span>? This action will set their searches today count to 0.
             </p>
 
@@ -490,7 +490,7 @@ export default function RateLimitControlPage() {
               <Button
                 onClick={() => setConfirmEmail(null)}
                 disabled={resettingEmail === confirmEmail}
-                className="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-medium py-2 rounded-lg transition-colors disabled:opacity-50"
+                className="flex-1 bg-secondary hover:bg-secondary/80 text-secondary-foreground font-medium py-2 rounded-xl transition-colors disabled:opacity-50"
               >
                 Cancel
               </Button>

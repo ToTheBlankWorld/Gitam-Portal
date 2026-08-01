@@ -342,7 +342,7 @@ export default function AdminSearchLogsByUserPage() {
         >
           <div className="flex items-center gap-3 mb-2">
             <History className="w-8 h-8 text-blue-500" />
-            <h1 className="text-3xl font-bold">Search History by User</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">Search History by User</h1>
           </div>
         </motion.div>
 
@@ -375,9 +375,9 @@ export default function AdminSearchLogsByUserPage() {
       >
         <div className="flex items-center gap-3 mb-2">
           <History className="w-8 h-8 text-blue-500" />
-          <h1 className="text-3xl font-bold">Search History by User</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Search History by User</h1>
         </div>
-        <p className="text-gray-400">
+        <p className="text-muted-foreground">
           View all users and their searched registration numbers
         </p>
       </motion.div>
@@ -393,7 +393,7 @@ export default function AdminSearchLogsByUserPage() {
           placeholder="Search by email, name, or reg no..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="flex-1 bg-white/10"
+          className="flex-1 bg-foreground/[0.09]"
         />
         <Button
           onClick={fetchUserSearchLogs}
@@ -437,18 +437,18 @@ export default function AdminSearchLogsByUserPage() {
             >
               <div className="flex items-center gap-3 mb-3">
                 <Trash2 className="w-6 h-6 text-red-400" />
-                <h2 className="text-xl font-bold text-white">Clear All Logs</h2>
+                <h2 className="text-xl font-bold text-foreground">Clear All Logs</h2>
               </div>
-              <p className="text-gray-300 mb-2">
+              <p className="text-foreground/80 mb-2">
                 This will permanently delete <span className="font-bold text-red-400">all search logs</span> for every user.
               </p>
-              <p className="text-gray-500 text-sm mb-6">This action cannot be undone.</p>
+              <p className="text-muted-foreground/70 text-sm mb-6">This action cannot be undone.</p>
               <div className="flex gap-3 justify-end">
                 <Button
                   variant="outline"
                   onClick={() => setClearAllConfirm(false)}
                   disabled={isClearingAll}
-                  className="border-white/20"
+                  className="border-border"
                 >
                   Cancel
                 </Button>
@@ -489,7 +489,7 @@ export default function AdminSearchLogsByUserPage() {
                     expandedUser === user.user_email ? null : user.user_email
                   )
                 }
-                className="w-full p-6 flex items-center justify-between hover:bg-white/5 transition-colors"
+                className="w-full p-6 flex items-center justify-between hover:bg-foreground/[0.05] transition-colors"
               >
                 <div className="flex-1 text-left">
                   <div className="flex items-center gap-3 mb-2">
@@ -500,7 +500,7 @@ export default function AdminSearchLogsByUserPage() {
                       <h3 className="font-bold text-lg">
                         {user.full_name || "Unknown User"}
                       </h3>
-                      <p className="text-sm text-gray-400">{user.user_email}</p>
+                      <p className="text-sm text-muted-foreground">{user.user_email}</p>
                     </div>
                   </div>
                 </div>
@@ -508,15 +508,15 @@ export default function AdminSearchLogsByUserPage() {
                 {/* Stats and Toggle */}
                 <div className="flex items-center gap-4">
                   <div className="text-right hidden sm:block">
-                    <p className="text-2xl font-bold text-blue-400">
+                    <p className="text-xl font-semibold tracking-tight text-blue-400">
                       {user.search_count}
                     </p>
-                    <p className="text-xs text-gray-500">searches</p>
+                    <p className="text-xs text-muted-foreground/70">searches</p>
                   </div>
                   {expandedUser === user.user_email ? (
-                    <ChevronUp className="w-5 h-5 text-gray-400" />
+                    <ChevronUp className="w-5 h-5 text-muted-foreground" />
                   ) : (
-                    <ChevronDown className="w-5 h-5 text-gray-400" />
+                    <ChevronDown className="w-5 h-5 text-muted-foreground" />
                   )}
                 </div>
               </button>
@@ -529,25 +529,25 @@ export default function AdminSearchLogsByUserPage() {
                     animate={{ opacity: 1, height: "auto" }}
                     exit={{ opacity: 0, height: 0 }}
                     transition={{ duration: 0.3 }}
-                    className="border-t border-white/10 bg-white/5"
+                    className="border-t border-border/60 bg-foreground/[0.05]"
                   >
                     <div className="p-6 space-y-4">
                       {/* User Info */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-white/10">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pb-4 border-b border-border/60">
                         <div>
-                          <p className="text-sm text-gray-400 mb-1">Email</p>
+                          <p className="text-sm text-muted-foreground mb-1">Email</p>
                           <p className="font-mono text-blue-400">
                             {user.user_email}
                           </p>
                         </div>
                         <div>
-                          <p className="text-sm text-gray-400 mb-1">Full Name</p>
+                          <p className="text-sm text-muted-foreground mb-1">Full Name</p>
                           <p className="font-semibold">
                             {user.full_name || "—"}
                           </p>
                         </div>
                         <div>
-                          <p className="text-sm text-gray-400 mb-1">
+                          <p className="text-sm text-muted-foreground mb-1">
                             Total Searches
                           </p>
                           <p className="text-xl font-bold text-green-400">
@@ -556,7 +556,7 @@ export default function AdminSearchLogsByUserPage() {
                         </div>
                         <div className="flex items-end justify-between">
                           <div>
-                            <p className="text-sm text-gray-400 mb-1">
+                            <p className="text-sm text-muted-foreground mb-1">
                               Last Searched
                             </p>
                             <p className="text-sm">
@@ -587,20 +587,20 @@ export default function AdminSearchLogsByUserPage() {
                               key={search.id}
                               initial={{ opacity: 0, x: -10 }}
                               animate={{ opacity: 1, x: 0 }}
-                              className="flex items-center justify-between p-3 bg-white/5 rounded border border-white/10 hover:border-blue-500/30 transition-colors group"
+                              className="flex items-center justify-between p-3 bg-foreground/[0.05] rounded border border-border/60 hover:border-blue-500/30 transition-colors group"
                             >
                               <div>
                                 <Badge className="bg-blue-600/30 text-blue-300 font-mono mb-1">
                                   {search.searched_reg_no}
                                 </Badge>
                                 {search.searched_name && (
-                                  <p className="text-xs text-gray-400 mt-1">
+                                  <p className="text-xs text-muted-foreground mt-1">
                                     {search.searched_name}
                                   </p>
                                 )}
                               </div>
                               <div className="flex items-center gap-3">
-                                <p className="text-xs text-gray-500">
+                                <p className="text-xs text-muted-foreground/70">
                                   {formatInIST(
                                     search.created_at,
                                     "MMM dd, HH:mm"
@@ -625,7 +625,7 @@ export default function AdminSearchLogsByUserPage() {
             </motion.div>
           ))
         ) : (
-          <div className="glass-card p-8 rounded-xl text-center text-gray-400">
+          <div className="glass-card p-8 rounded-xl text-center text-muted-foreground">
             <History className="w-12 h-12 mx-auto mb-3 opacity-50" />
             <p>No users found</p>
           </div>
@@ -639,7 +639,7 @@ export default function AdminSearchLogsByUserPage() {
         transition={{ delay: 0.3 }}
         className="glass-card p-4 rounded-xl border-l-4 border-blue-500"
       >
-        <p className="text-sm text-gray-400">
+        <p className="text-sm text-muted-foreground">
           💡 <strong>Info:</strong> Showing {filteredUsers.length} user(s) with{" "}
           {filteredUsers.reduce((sum, u) => sum + u.search_count, 0)} total searches.
           Click on a user to see all their searched registration numbers.
@@ -667,10 +667,10 @@ export default function AdminSearchLogsByUserPage() {
                 <Trash2 className="w-6 h-6 text-red-500" />
               </div>
               
-              <h3 className="text-xl font-bold text-white mb-2">
+              <h3 className="text-xl font-bold text-foreground mb-2">
                 {deleteConfirm.searchId ? "Delete Search Record" : "Delete All Logs"}
               </h3>
-              <p className="text-gray-400 mb-6">
+              <p className="text-muted-foreground mb-6">
                 {deleteConfirm.searchId 
                   ? "Are you sure you want to delete this search record? This action cannot be undone."
                   : `Are you sure you want to delete ALL search logs for this user? This will permanently remove all ${users.find(u => u.user_email === deleteConfirm.userEmail)?.search_count || 0} search records. This action cannot be undone.`
@@ -682,7 +682,7 @@ export default function AdminSearchLogsByUserPage() {
                   onClick={() => setDeleteConfirm(null)}
                   disabled={isDeleting}
                   variant="outline"
-                  className="flex-1 border-gray-600 text-gray-300 hover:bg-gray-800"
+                  className="flex-1 border-border text-foreground/80 hover:bg-muted"
                 >
                   Cancel
                 </Button>

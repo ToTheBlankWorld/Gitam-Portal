@@ -68,14 +68,22 @@ const config: Config = {
       },
       fontFamily: {
         sans: [
-          "var(--font-inter)",
+          "var(--font-geist-sans)",
           "-apple-system",
           "BlinkMacSystemFont",
           "Segoe UI",
           "Roboto",
           "sans-serif",
         ],
-        heading: ["var(--font-cabinet)", "system-ui", "sans-serif"],
+        // Tabular figures for marks, credits, fees and every stat tile.
+        mono: ["var(--font-geist-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
+        heading: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+      },
+      boxShadow: {
+        // Focused blue bloom used on active nav items and hero stats.
+        glow: "0 0 0 1px rgb(59 130 246 / 0.18), 0 8px 30px -12px rgb(59 130 246 / 0.45)",
+        "glow-lg": "0 0 0 1px rgb(59 130 246 / 0.22), 0 20px 60px -20px rgb(59 130 246 / 0.55)",
+        panel: "0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 40px -24px rgb(0 0 0 / 0.9)",
       },
       keyframes: {
         "accordion-down": {

@@ -4,27 +4,53 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
+/**
+ * Buttons press *down*, they do not jump up. The previous variants used
+ * `hover:-translate-y-1.5` (6px), which made every button leap on hover and
+ * nudged the surrounding layout. Depth now comes from a top highlight, a soft
+ * shadow, and a 1px active press.
+ */
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  cn(
+    "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl",
+    "text-sm font-medium tracking-tight",
+    "transition-[background-color,box-shadow,transform,border-color,color] duration-200 ease-out",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+    "disabled:pointer-events-none disabled:opacity-45",
+    "active:translate-y-px",
+    "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+    "motion-reduce:transition-none motion-reduce:active:translate-y-0"
+  ),
   {
     variants: {
       variant: {
-        default:
-          "bg-gradient-to-b from-primary to-primary/90 text-primary-foreground shadow-md hover:shadow-lg hover:-translate-y-1.5 active:shadow-sm active:translate-y-0 active:from-primary/90",
-        destructive:
-          "bg-gradient-to-b from-destructive to-destructive/90 text-destructive-foreground shadow-md hover:shadow-lg hover:-translate-y-1.5 active:shadow-sm active:translate-y-0",
-        outline:
-          "border-2 border-input bg-background shadow-sm hover:shadow-md hover:-translate-y-1 active:translate-y-0 active:shadow-sm",
-        secondary:
-          "bg-gradient-to-b from-secondary to-secondary/90 text-secondary-foreground shadow-md hover:shadow-lg hover:-translate-y-1.5 active:shadow-sm active:translate-y-0",
-        ghost: "hover:bg-accent/20 hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        default: cn(
+          "bg-primary text-primary-foreground",
+          "shadow-[inset_0_1px_0_0_rgb(255_255_255/0.18),0_1px_2px_0_rgb(0_0_0/0.35)]",
+          "hover:bg-primary/90 hover:shadow-glow",
+          "active:bg-primary/95"
+        ),
+        destructive: cn(
+          "bg-destructive text-destructive-foreground",
+          "shadow-[inset_0_1px_0_0_rgb(255_255_255/0.18),0_1px_2px_0_rgb(0_0_0/0.35)]",
+          "hover:bg-destructive/90 hover:shadow-[0_0_0_1px_rgb(239_68_68/0.25),0_8px_30px_-12px_rgb(239_68_68/0.55)]"
+        ),
+        outline: cn(
+          "border border-border bg-transparent text-foreground",
+          "hover:bg-foreground/[0.06] hover:border-primary/40"
+        ),
+        secondary: cn(
+          "bg-secondary text-secondary-foreground border border-border/60",
+          "hover:bg-secondary/80"
+        ),
+        ghost: "text-muted-foreground hover:bg-foreground/[0.06] hover:text-foreground",
+        link: "text-primary underline-offset-4 hover:underline active:translate-y-0",
       },
       size: {
-        default: "h-11 px-6 py-2.5",
-        sm: "h-9 rounded-md px-4 text-xs",
-        lg: "h-12 rounded-lg px-8",
-        icon: "h-11 w-11",
+        default: "h-10 px-5",
+        sm: "h-9 rounded-lg px-3.5 text-xs",
+        lg: "h-12 rounded-2xl px-8 text-base",
+        icon: "h-10 w-10",
       },
     },
     defaultVariants: {

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
@@ -8,25 +9,9 @@ import { ServerStatusChecker } from "@/components/providers/server-status-checke
 import { PWARegister } from "@/components/pwa-register";
 import { DevToolsProtection } from "@/components/security/devtools-protection";
 
-// Using Inter font with robust fallbacks for when Google Fonts fails
-// If download fails, these system fonts will be used instead
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  fallback: [
-    "-apple-system",
-    "BlinkMacSystemFont",
-    "Segoe UI",
-    "Roboto",
-    "Oxygen",
-    "Ubuntu",
-    "Cantarell",
-    "sans-serif",
-  ],
-  preload: true,
-  display: "swap", // Show fallback text immediately while font loads
-  adjustFontFallback: true, // Auto-adjust line heights for fallback fonts
-});
+// Geist ships with the package rather than being fetched from Google Fonts, so
+// there is no network hop at build or runtime and no flash of fallback text.
+// Geist Mono carries the tabular figures used across marks and fee tables.
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://gitamrepo.vercel.app"),
@@ -119,7 +104,10 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${inter.variable} font-sans antialiased`} suppressHydrationWarning>
+      <body
+        className={`${GeistSans.variable} ${GeistMono.variable} font-sans antialiased`}
+        suppressHydrationWarning
+      >
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"

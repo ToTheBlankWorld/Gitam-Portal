@@ -291,7 +291,7 @@ export function StudentProfileSearch() {
         </form>
 
         <div className="mt-3 space-y-2">
-          <p className="text-xs text-gray-400">
+          <p className="text-xs text-muted-foreground">
             💡 Searches are automatically logged for your history (kept for 3 days)
           </p>
           {rateLimitInfo && (
@@ -307,7 +307,7 @@ export function StudentProfileSearch() {
                 }
               </p>
               {rateLimitInfo.resetAt && (
-                <p className="text-xs text-gray-500">
+                <p className="text-xs text-muted-foreground/70">
                   ↻ Resets at {new Date(rateLimitInfo.resetAt).toLocaleString('en-US', { 
                     hour: '2-digit',
                     minute: '2-digit',
@@ -319,7 +319,7 @@ export function StudentProfileSearch() {
             </div>
           )}
           {checkingLimit && (
-            <p className="text-xs text-gray-500">Checking limit...</p>
+            <p className="text-xs text-muted-foreground/70">Checking limit...</p>
           )}
         </div>
       </motion.div>
@@ -352,7 +352,7 @@ export function StudentProfileSearch() {
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
-                        <User className="h-12 w-12 text-white/50" />
+                        <User className="h-12 w-12 text-foreground/50" />
                       </div>
                     )}
                   </div>
@@ -362,24 +362,24 @@ export function StudentProfileSearch() {
                     <h3 className="text-2xl font-bold mb-2">{result.name || "N/A"}</h3>
                     <div className="grid grid-cols-2 gap-3 text-sm">
                       <div>
-                        <p className="text-gray-400">Registration No.</p>
+                        <p className="text-muted-foreground">Registration No.</p>
                         <p className="font-semibold">{result.registrationNumber}</p>
                       </div>
                       <div>
-                        <p className="text-gray-400">Branch</p>
+                        <p className="text-muted-foreground">Branch</p>
                         <p className="font-semibold">{result.branch || "N/A"}</p>
                       </div>
                       <div>
-                        <p className="text-gray-400">Semester</p>
+                        <p className="text-muted-foreground">Semester</p>
                         <p className="font-semibold">{result.semester || "N/A"}</p>
                       </div>
                       <div>
-                        <p className="text-gray-400">CGPA</p>
+                        <p className="text-muted-foreground">CGPA</p>
                         <p className="font-semibold">{result.cgpa || "N/A"}</p>
                       </div>
                       {result.email && (
                         <div className="col-span-2">
-                          <p className="text-gray-400">Email</p>
+                          <p className="text-muted-foreground">Email</p>
                           <p className="font-semibold text-blue-400">{result.email}</p>
                         </div>
                       )}
@@ -390,8 +390,8 @@ export function StudentProfileSearch() {
             </Card>
           ) : (
             <Card className="p-8 glass-card text-center">
-              <User className="h-12 w-12 text-gray-500 mx-auto mb-3" />
-              <p className="text-gray-400">No student found with this registration number</p>
+              <User className="h-12 w-12 text-muted-foreground/70 mx-auto mb-3" />
+              <p className="text-muted-foreground">No student found with this registration number</p>
             </Card>
           )}
         </motion.div>

@@ -1,32 +1,28 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   LayoutDashboard,
-  Calendar,
+  CalendarCheck,
   BookOpen,
   GraduationCap,
-  Bell,
-  Settings,
   LogOut,
   Menu,
   X,
-  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
   Users,
-  Trophy,
-  PartyPopper,
-  Gift,
-  Heart,
+  UserRound,
   Shield,
   Edit3,
   MessageCircle,
 } from "lucide-react";
 import { GitamRepoLogo } from "@/components/brand/gitamrepo-logo";
-import { Button } from "@/components/ui/button";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
+import { NavProgress } from "@/components/ui/nav-progress";
 import { cn } from "@/lib/utils";
 import { useInactivityLogout } from "@/hooks/use-inactivity-logout";
 import { useServerStatus } from "@/hooks/use-server-status";
@@ -43,85 +39,56 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  {
-    title: "Dashboard",
-    href: "/dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    title: "Attendance",
-    href: "/dashboard/attendance",
-    icon: Calendar,
-  },
-  {
-    title: "Course Structure",
-    href: "/dashboard/courses",
-    icon: BookOpen,
-  },
-  {
-    title: "Results",
-    href: "/dashboard/results",
-    icon: GraduationCap,
-  },
-  {
-    title: "Faculty",
-    href: "/dashboard/faculty",
-    icon: Users,
-  },
-  {
-    title: "Student Profile",
-    href: "/dashboard/profile",
-    icon: Users,
-  },
-  {
-    title: "SMS History",
-    href: "/dashboard/sms-history",
-    icon: MessageCircle,
-  },
+  { title: "Overview", href: "/dashboard", icon: LayoutDashboard },
+  { title: "Results", href: "/dashboard/results", icon: GraduationCap },
+  { title: "Course Structure", href: "/dashboard/courses", icon: BookOpen },
+  { title: "Attendance", href: "/dashboard/attendance", icon: CalendarCheck },
+  { title: "Faculty", href: "/dashboard/faculty", icon: Users },
+  { title: "Student Profile", href: "/dashboard/profile", icon: UserRound },
+  { title: "SMS History", href: "/dashboard/sms-history", icon: MessageCircle },
 ];
 
-const secondaryNavItems: NavItem[] = [];
+const COLLAPSE_KEY = "sidebar_collapsed";
 
 export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [userEmail, setUserEmail] = useState<string>("");
   const [userPhoto, setUserPhoto] = useState<string>("");
   const [userRole, setUserRole] = useState<string>("user");
   const pathname = usePathname();
   const router = useRouter();
 
-  // Enable inactivity logout
   useInactivityLogout();
-
-  // Check server status
   useServerStatus();
 
-  // Get user email, photo, and role from localStorage
   useEffect(() => {
-    const email = localStorage.getItem("userEmail") || "";
-    const photo = localStorage.getItem("userPhoto") || "";
-    const role = localStorage.getItem("userRole") || "user";
-    setUserEmail(email);
-    setUserPhoto(photo);
-    setUserRole(role);
+    setUserEmail(localStorage.getItem("userEmail") || "");
+    setUserPhoto(localStorage.getItem("userPhoto") || "");
+    setUserRole(localStorage.getItem("userRole") || "user");
+    setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
+    // Collapsed width is only known after mount, so the sidebar stays hidden
+    // until then rather than snapping from expanded to collapsed on load.
+    setHydrated(true);
   }, []);
 
-  // Close sidebar on mobile when route changes
   useEffect(() => {
     setSidebarOpen(false);
   }, [pathname]);
 
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      localStorage.setItem(COLLAPSE_KEY, prev ? "0" : "1");
+      return !prev;
+    });
+  };
+
   const handleLogout = async () => {
     try {
-      // Clear localStorage cache
-      const keys = Object.keys(localStorage).filter(k => k.startsWith("glearn_"));
-      keys.forEach(k => localStorage.removeItem(k));
-      console.log(`[Logout] Cleared ${keys.length} cached items`);
-      
-      // Clear sessionStorage
+      const keys = Object.keys(localStorage).filter((k) => k.startsWith("glearn_"));
+      keys.forEach((k) => localStorage.removeItem(k));
       sessionStorage.clear();
-      
       await fetch("/api/auth/logout", { method: "POST" });
       router.push("/");
     } catch (error) {
@@ -129,9 +96,142 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
     }
   };
 
+  const isActive = (href: string) =>
+    href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+
+  const activeTitle = navItems.find((item) => isActive(item.href))?.title ?? "Dashboard";
+
+  const sidebarBody = (
+    <>
+      {/* Brand */}
+      <div
+        className={cn(
+          "flex h-16 items-center border-b border-border/60 shrink-0",
+          collapsed ? "justify-center px-2" : "justify-between px-4"
+        )}
+      >
+        <Link href="/dashboard" className="min-w-0">
+          <GitamRepoLogo size="sm" showText={!collapsed} />
+        </Link>
+        <button
+          onClick={() => setSidebarOpen(false)}
+          className="lg:hidden h-8 w-8 grid place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] transition-colors"
+          aria-label="Close menu"
+        >
+          <X className="w-5 h-5" />
+        </button>
+        {!collapsed && (
+          <button
+            onClick={toggleCollapsed}
+            className="hidden lg:grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] transition-colors"
+            aria-label="Collapse sidebar"
+          >
+            <PanelLeftClose className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {collapsed && (
+        <button
+          onClick={toggleCollapsed}
+          className="hidden lg:grid mx-auto mt-3 h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] transition-colors"
+          aria-label="Expand sidebar"
+        >
+          <PanelLeftOpen className="w-4 h-4" />
+        </button>
+      )}
+
+      {/* Navigation */}
+      <nav className="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-1">
+        {navItems.map((item) => {
+          const active = isActive(item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              title={collapsed ? item.title : undefined}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "relative flex items-center gap-3 rounded-xl text-sm font-medium transition-colors group",
+                collapsed ? "justify-center h-10 w-10 mx-auto px-0" : "px-3 py-2.5",
+                active
+                  ? "bg-primary/15 text-primary"
+                  : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
+              )}
+            >
+              {active && (
+                <motion.span
+                  layoutId="nav-active"
+                  className="absolute inset-0 rounded-xl ring-1 ring-primary/30"
+                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                />
+              )}
+              <item.icon
+                className={cn(
+                  "w-[18px] h-[18px] shrink-0 transition-transform",
+                  !active && "group-hover:scale-110"
+                )}
+              />
+              {!collapsed && <span className="truncate">{item.title}</span>}
+            </Link>
+          );
+        })}
+      </nav>
+
+      {/* Footer actions */}
+      <div className="p-3 border-t border-border/60 space-y-1">
+        {userRole === "owner" && (
+          <Link
+            href="/admin"
+            title={collapsed ? "Admin Panel" : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-xl text-sm font-medium transition-colors",
+              collapsed ? "justify-center h-10 w-10 mx-auto px-0" : "px-3 py-2.5",
+              "text-violet-400 hover:text-violet-300 hover:bg-violet-500/10"
+            )}
+          >
+            <Shield className="w-[18px] h-[18px] shrink-0" />
+            {!collapsed && <span>Admin Panel</span>}
+          </Link>
+        )}
+        <Link
+          href="/"
+          title={collapsed ? "Change Reg No" : undefined}
+          className={cn(
+            "flex items-center gap-3 rounded-xl text-sm font-medium transition-colors",
+            collapsed ? "justify-center h-10 w-10 mx-auto px-0" : "px-3 py-2.5",
+            "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
+          )}
+        >
+          <Edit3 className="w-[18px] h-[18px] shrink-0" />
+          {!collapsed && <span>Change Reg No</span>}
+        </Link>
+        <button
+          onClick={handleLogout}
+          title={collapsed ? "Logout" : undefined}
+          className={cn(
+            "flex items-center gap-3 rounded-xl text-sm font-medium transition-colors w-full",
+            collapsed ? "justify-center h-10 w-10 mx-auto px-0" : "px-3 py-2.5",
+            "text-red-400 hover:text-red-300 hover:bg-red-500/10"
+          )}
+        >
+          <LogOut className="w-[18px] h-[18px] shrink-0" />
+          {!collapsed && <span>Logout</span>}
+        </button>
+      </div>
+    </>
+  );
+
   return (
-    <div className="min-h-screen bg-gitamrepo-dark dark:bg-gitamrepo-dark light:bg-white">
-      {/* Mobile sidebar backdrop */}
+    <div className="min-h-screen bg-background">
+      <div className="ambient-glow" aria-hidden="true" />
+
+      {/* useSearchParams inside NavProgress needs a Suspense boundary. */}
+      <Suspense fallback={null}>
+        <NavProgress />
+      </Suspense>
+
+      {/* Mobile drawer backdrop */}
       <AnimatePresence>
         {sidebarOpen && (
           <motion.div
@@ -139,173 +239,59 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 lg:hidden"
           />
         )}
       </AnimatePresence>
 
-      {/* Sidebar */}
       <aside
         className={cn(
-          "fixed top-0 left-0 z-50 h-full bg-gitamrepo-dark-light dark:bg-gitamrepo-dark-light light:bg-gray-50 border-r border-white/5 dark:border-white/5 light:border-gray-200",
-          "transition-all duration-300 ease-in-out",
-          "lg:translate-x-0",
+          "fixed top-0 left-0 z-50 h-full flex flex-col",
+          "bg-card/70 backdrop-blur-2xl border-r border-border/60",
+          "transition-[width,transform] duration-300 ease-out lg:translate-x-0",
           sidebarOpen ? "translate-x-0" : "-translate-x-full",
-          collapsed ? "lg:w-20" : "lg:w-64",
+          collapsed ? "lg:w-[76px]" : "lg:w-64",
           "w-72"
         )}
+        style={{ visibility: hydrated ? "visible" : undefined }}
       >
-        <div className="flex flex-col h-full">
-          {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-white/5 dark:border-white/5 light:border-gray-200">
-            <Link href="/dashboard">
-              <GitamRepoLogo size="sm" showText={!collapsed} />
-            </Link>
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className="lg:hidden p-2 text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* Navigation */}
-          <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-            {/* Main Nav */}
-            <div className="space-y-1">
-              {navItems.map((item) => {
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                      "group relative",
-                      isActive
-                        ? "bg-blue-600 text-white font-medium"
-                        : "text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 hover:bg-white/5 dark:hover:bg-white/5 light:hover:bg-gray-100"
-                    )}
-                  >
-                    <item.icon
-                      className={cn(
-                        "w-5 h-5 flex-shrink-0",
-                        isActive && "text-gitamrepo-dark"
-                      )}
-                    />
-                    {!collapsed && <span>{item.title}</span>}
-                    {isActive && (
-                      <motion.div
-                        layoutId="activeNav"
-                        className="absolute left-0 w-1 h-6 bg-blue-600 rounded-r-full -ml-3"
-                      />
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          </nav>
-
-          {/* Footer */}
-          <div className="p-3 border-t border-white/5 dark:border-white/5 light:border-gray-200 space-y-2">
-            {userRole === "owner" && (
-              <Link
-                href="/admin"
-                className={cn(
-                  "flex items-center gap-3 px-3 py-2.5 rounded-lg w-full",
-                  "text-purple-400 dark:text-purple-400 light:text-purple-600 hover:text-purple-300 dark:hover:text-purple-300 light:hover:text-purple-700 hover:bg-purple-500/10 dark:hover:bg-purple-500/10 light:hover:bg-purple-50 transition-colors"
-                )}
-              >
-                <Shield className="w-5 h-5" />
-                {!collapsed && <span>Admin Panel</span>}
-              </Link>
-            )}
-            <Link
-              href="/"
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg w-full",
-                "text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 hover:bg-white/5 dark:hover:bg-white/5 light:hover:bg-gray-100 transition-colors"
-              )}
-            >
-              <Edit3 className="w-5 h-5" />
-              {!collapsed && <span>Change Reg No</span>}
-            </Link>
-            <button
-              onClick={handleLogout}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg w-full",
-                "text-red-400 dark:text-red-400 light:text-red-600 hover:text-red-300 dark:hover:text-red-300 light:hover:text-red-700 hover:bg-red-500/10 dark:hover:bg-red-500/10 light:hover:bg-red-50 transition-colors"
-              )}
-            >
-              <LogOut className="w-5 h-5" />
-              {!collapsed && <span>Logout</span>}
-            </button>
-          </div>
-        </div>
-
-        {/* Collapse Toggle (Desktop) */}
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className={cn(
-            "hidden lg:flex absolute -right-3 top-20",
-            "w-6 h-6 items-center justify-center",
-            "bg-gitamrepo-dark-light dark:bg-gitamrepo-dark-light light:bg-gray-100 border border-white/10 dark:border-white/10 light:border-gray-300 rounded-full",
-            "text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 transition-colors"
-          )}
-        >
-          <ChevronRight
-            className={cn(
-              "w-4 h-4 transition-transform",
-              collapsed && "rotate-180"
-            )}
-          />
-        </button>
+        {sidebarBody}
       </aside>
 
-      {/* Main Content */}
+      {/* Main column */}
       <div
         className={cn(
-          "min-h-screen bg-gitamrepo-dark dark:bg-gitamrepo-dark light:bg-white transition-all duration-300",
-          collapsed ? "lg:ml-20" : "lg:ml-64"
+          "min-h-screen transition-[margin] duration-300 ease-out",
+          collapsed ? "lg:ml-[76px]" : "lg:ml-64"
         )}
       >
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 bg-card/98 border-b border-border/40 shadow-md">
-          <div className="flex items-center justify-between px-4 lg:px-6 h-16">
-            {/* Mobile menu button */}
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900"
-            >
-              <Menu className="w-6 h-6" />
-            </button>
-
-            {/* Breadcrumb / Title */}
-            <div className="hidden lg:block">
-              <h1 className="text-lg font-semibold text-white dark:text-white light:text-gray-900">
-                {navItems.find((item) => item.href === pathname)?.title ||
-                  secondaryNavItems.find((item) => item.href === pathname)?.title ||
-                  "Dashboard"}
-              </h1>
+        <header className="sticky top-0 z-30 h-16 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+          <div className="flex items-center justify-between gap-3 px-4 lg:px-6 h-full">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="lg:hidden h-9 w-9 grid place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] transition-colors"
+                aria-label="Open menu"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <h1 className="text-base font-semibold tracking-tight truncate">{activeTitle}</h1>
             </div>
 
-            {/* Right side */}
-            <div className="flex items-center gap-2">
-              {/* Animated Theme Toggler */}
+            <div className="flex items-center gap-2 shrink-0">
               <AnimatedThemeToggler />
-
-              {/* Profile Info (Static - Not Clickable) */}
-              <div className="flex items-center gap-3 px-3 py-1.5 rounded-lg">
+              <div className="flex items-center gap-2.5 pl-2 pr-1 py-1 rounded-full border border-border/60 bg-white/[0.03]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={userPhoto || `https://api.dicebear.com/7.x/initials/svg?seed=${userEmail}`}
-                  alt="Profile"
-                  className="w-8 h-8 rounded-full object-cover border border-white/10 dark:border-white/10 light:border-gray-300"
+                  alt=""
+                  className="w-7 h-7 rounded-full object-cover ring-1 ring-border/60"
                   onError={(e) => {
                     (e.target as HTMLImageElement).src =
                       "https://api.dicebear.com/7.x/initials/svg?seed=" + userEmail;
                   }}
                 />
-                <span className="hidden md:block text-sm text-gray-300 dark:text-gray-300 light:text-gray-700">
+                <span className="hidden md:block text-xs text-muted-foreground max-w-[180px] truncate pr-1">
                   {userEmail}
                 </span>
               </div>
@@ -313,8 +299,7 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
           </div>
         </header>
 
-        {/* Page Content */}
-        <main className="p-4 lg:p-6 bg-gitamrepo-dark dark:bg-gitamrepo-dark light:bg-gray-50">{children}</main>
+        <main className="p-4 lg:p-6">{children}</main>
       </div>
     </div>
   );

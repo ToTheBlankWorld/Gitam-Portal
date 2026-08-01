@@ -16,9 +16,9 @@ const badgeVariants = cva(
           "border-transparent bg-gradient-to-b from-destructive to-destructive/90 text-destructive-foreground shadow-md hover:shadow-lg hover:-translate-y-0.5",
         outline: "text-foreground border-border/50 shadow-sm",
         success:
-          "border-transparent bg-gradient-to-b from-green-500/90 to-green-600/90 text-white shadow-md",
+          "border-transparent bg-gradient-to-b from-green-500/90 to-green-600/90 text-foreground shadow-md",
         warning:
-          "border-transparent bg-gradient-to-b from-yellow-500/90 to-yellow-600/90 text-white shadow-md",
+          "border-transparent bg-gradient-to-b from-yellow-500/90 to-yellow-600/90 text-foreground shadow-md",
         danger:
           "border-transparent bg-gradient-to-b from-red-500/90 to-red-600/90 text-white shadow-md",
       },

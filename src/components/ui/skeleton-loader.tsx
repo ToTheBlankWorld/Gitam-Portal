@@ -76,7 +76,7 @@ export function SkeletonBox({
 
   return (
     <div
-      className={`skeleton-shimmer bg-white/5 ${roundedClasses[rounded]} ${className}`}
+      className={`skeleton-shimmer bg-foreground/[0.05] ${roundedClasses[rounded]} ${className}`}
       style={{
         width: typeof width === "number" ? `${width}px` : width,
         height: typeof height === "number" ? `${height}px` : height,
@@ -190,7 +190,7 @@ export function AttendanceSkeleton() {
       {/* Summary cards */}
       <div className="grid grid-cols-3 gap-4">
         {[...Array(3)].map((_, i) => (
-          <div key={i} className="p-4 bg-white/5 rounded-xl">
+          <div key={i} className="p-4 bg-foreground/[0.05] rounded-xl">
             <SkeletonBox width={60} height={12} rounded="sm" className="mb-2" />
             <SkeletonBox width={80} height={32} rounded="md" />
           </div>
@@ -201,7 +201,7 @@ export function AttendanceSkeleton() {
         {[...Array(6)].map((_, i) => (
           <div
             key={i}
-            className="p-4 bg-white/5 rounded-xl flex items-center justify-between"
+            className="p-4 bg-foreground/[0.05] rounded-xl flex items-center justify-between"
           >
             <div className="space-y-2 flex-1">
               <SkeletonBox width="70%" height={18} rounded="sm" />
@@ -230,7 +230,7 @@ export function TimetableSkeleton() {
       {/* Schedule items */}
       <div className="space-y-3">
         {[...Array(5)].map((_, i) => (
-          <div key={i} className="p-4 bg-white/5 rounded-xl flex gap-4">
+          <div key={i} className="p-4 bg-foreground/[0.05] rounded-xl flex gap-4">
             <SkeletonBox width={60} height={40} rounded="md" />
             <div className="flex-1 space-y-2">
               <SkeletonBox width="60%" height={18} rounded="sm" />
@@ -250,7 +250,7 @@ export function ResultsSkeleton() {
   return (
     <div className="space-y-6">
       {/* CGPA summary */}
-      <div className="p-6 bg-white/5 rounded-xl">
+      <div className="p-6 bg-foreground/[0.05] rounded-xl">
         <div className="flex items-center justify-between">
           <div className="space-y-2">
             <SkeletonBox width={100} height={14} rounded="sm" />
@@ -270,7 +270,7 @@ export function ResultsSkeleton() {
         {[...Array(6)].map((_, i) => (
           <div
             key={i}
-            className="p-4 bg-white/5 rounded-xl flex items-center justify-between"
+            className="p-4 bg-foreground/[0.05] rounded-xl flex items-center justify-between"
           >
             <div className="space-y-1">
               <SkeletonBox width={200} height={16} rounded="sm" />
@@ -291,7 +291,7 @@ export function ListSkeleton({ items = 5 }: { items?: number }) {
   return (
     <div className="space-y-4">
       {[...Array(items)].map((_, i) => (
-        <div key={i} className="p-4 bg-white/5 rounded-xl flex gap-4">
+        <div key={i} className="p-4 bg-foreground/[0.05] rounded-xl flex gap-4">
           <SkeletonBox width={64} height={64} rounded="lg" />
           <div className="flex-1 space-y-2">
             <SkeletonBox width="70%" height={18} rounded="sm" />
@@ -311,7 +311,7 @@ export function TableSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <div className="space-y-2">
       {/* Header */}
-      <div className="flex gap-4 p-3 bg-white/5 rounded-t-lg">
+      <div className="flex gap-4 p-3 bg-foreground/[0.05] rounded-t-lg">
         <SkeletonBox width="30%" height={16} rounded="sm" />
         <SkeletonBox width="20%" height={16} rounded="sm" />
         <SkeletonBox width="25%" height={16} rounded="sm" />
@@ -319,7 +319,7 @@ export function TableSkeleton({ rows = 5 }: { rows?: number }) {
       </div>
       {/* Rows */}
       {[...Array(rows)].map((_, i) => (
-        <div key={i} className="flex gap-4 p-3 bg-white/[0.02] border-b border-white/5">
+        <div key={i} className="flex gap-4 p-3 bg-white/[0.02] border-b border-border/40">
           <SkeletonBox width="30%" height={14} rounded="sm" />
           <SkeletonBox width="20%" height={14} rounded="sm" />
           <SkeletonBox width="25%" height={14} rounded="sm" />

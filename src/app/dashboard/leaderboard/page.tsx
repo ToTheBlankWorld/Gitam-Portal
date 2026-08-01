@@ -37,7 +37,7 @@ export default function LeaderboardPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.3 }}
-          className="text-3xl font-bold text-white dark:text-white light:text-gray-900 mb-3"
+          className="text-2xl font-semibold tracking-tight text-foreground mb-3"
         >
           Coming Soon
         </motion.h1>
@@ -46,7 +46,7 @@ export default function LeaderboardPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.4 }}
-          className="text-gray-400 mb-6"
+          className="text-muted-foreground mb-6"
         >
           The leaderboard feature is under development. Soon you&apos;ll be able to compete with your peers and track your academic ranking!
         </motion.p>
@@ -56,10 +56,10 @@ export default function LeaderboardPage() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
-          className="glass rounded-xl p-4 text-left space-y-3"
+          className="glass p-4 text-left space-y-3"
         >
-          <p className="text-sm font-medium text-gray-300">What&apos;s coming:</p>
-          <ul className="text-sm text-gray-400 space-y-2">
+          <p className="text-sm font-medium text-foreground/80">What&apos;s coming:</p>
+          <ul className="text-sm text-muted-foreground space-y-2">
             <li className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-gitamrepo-blue" />
               Attendance rankings

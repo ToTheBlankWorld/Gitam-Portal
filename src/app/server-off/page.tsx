@@ -47,36 +47,40 @@ export default function ServerOffPage() {
   };
 
   return (
-    <div className="min-h-screen bg-black dark:bg-black light:bg-white flex items-center justify-center px-4">
+    <div className="min-h-screen bg-background grid place-items-center px-4">
+      <div className="ambient-glow" aria-hidden="true" />
       {/* Theme Toggle */}
       <div className="absolute top-4 right-4 z-50">
         <AnimatedThemeToggler />
       </div>
 
       <div className="w-full max-w-md">
-        <div className="rounded-xl border border-white/10 dark:border-white/10 light:border-gray-300 bg-gitamrepo-dark-light dark:bg-gitamrepo-dark-light light:bg-gray-100 p-8 space-y-6 text-center">
+        <div className="glass p-8 space-y-6 text-center page-enter">
           {/* Icon */}
           <div className="flex justify-center">
-            <div className="p-4 bg-red-500/20 rounded-full">
-              <AlertTriangle className="w-12 h-12 text-red-400" />
+            <div className="relative grid place-items-center">
+              <div className="absolute inset-0 rounded-full bg-red-500/25 blur-xl" aria-hidden="true" />
+              <div className="relative grid place-items-center w-16 h-16 rounded-full bg-red-500/10 ring-1 ring-red-500/30">
+                <AlertTriangle className="w-7 h-7 text-red-400" />
+              </div>
             </div>
           </div>
 
           {/* Title */}
           <div className="space-y-2">
-            <h1 className="text-3xl font-bold text-white dark:text-white light:text-gray-900">Server Maintenance</h1>
-            <p className="text-gray-400 dark:text-gray-400 light:text-gray-600">
+            <h1 className="text-2xl font-semibold tracking-tight">Server maintenance</h1>
+            <p className="text-muted-foreground">
               The server has been temporarily turned off.
             </p>
           </div>
 
           {/* Message */}
-          <div className="p-4 bg-yellow-500/10 dark:bg-yellow-500/10 light:bg-yellow-100 border border-yellow-500/30 dark:border-yellow-500/30 light:border-yellow-300 rounded-lg">
-            <p className="text-sm text-yellow-200 dark:text-yellow-200 light:text-yellow-800">
+          <div className="p-4 rounded-xl bg-amber-500/10 ring-1 ring-amber-500/25 text-left">
+            <p className="text-sm text-amber-200/90">
               {offlineMessage}
             </p>
-            <p className="text-xs text-gray-400 dark:text-gray-400 light:text-gray-600 mt-3 pt-3 border-t border-yellow-500/20 dark:border-yellow-500/20 light:border-yellow-300">
-              Turned off by <span className="text-yellow-200 dark:text-yellow-200 light:text-yellow-800 font-semibold">Owner</span>
+            <p className="text-xs text-muted-foreground mt-3 pt-3 border-t border-amber-500/20">
+              Turned off by <span className="text-amber-300 font-medium">Owner</span>
             </p>
           </div>
 
@@ -84,14 +88,14 @@ export default function ServerOffPage() {
           <div className="space-y-3">
             <Button
               onClick={handleRefresh}
-              className="w-full bg-blue-600 hover:bg-blue-700 h-11 flex items-center justify-center gap-2"
+              className="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center gap-2"
             >
-              <RefreshCw className="w-5 h-5" />
+              <RefreshCw className="w-4 h-4" />
               Refresh Page
             </Button>
           </div>
 
-          <p className="text-xs text-gray-500 dark:text-gray-500 light:text-gray-600">
+          <p className="text-xs text-muted-foreground/70">
             Page will automatically refresh when server is back online
           </p>
         </div>

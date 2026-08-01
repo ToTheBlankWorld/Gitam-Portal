@@ -36,7 +36,7 @@ function AttendanceCardSkeleton() {
         <SkeletonBox width={70} height={32} rounded="md" />
       </div>
 
-      <div className="mb-6 p-4 rounded-lg bg-white/5">
+      <div className="mb-6 p-4 rounded-lg bg-foreground/[0.05]">
         <div className="flex items-center justify-between mb-3">
           <SkeletonBox width={120} height={12} rounded="sm" />
           <SkeletonBox width={70} height={26} rounded="md" />
@@ -107,14 +107,14 @@ export function AttendanceCard() {
           <CalendarCheck className="w-5 h-5 text-blue-400" />
         </div>
         <div>
-          <h3 className="font-semibold text-white dark:text-white light:text-gray-900">
+          <h3 className="font-semibold text-foreground">
             Attendance
           </h3>
-          <p className="text-xs text-gray-400">{MIN_REQUIRED}% required to sit exams</p>
+          <p className="text-xs text-muted-foreground">{MIN_REQUIRED}% required to sit exams</p>
         </div>
       </div>
       <Link href="/dashboard/attendance">
-        <Button variant="ghost" size="sm" className="text-gray-400 hover:text-white">
+        <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
           View
           <ChevronRight className="w-4 h-4 ml-1" />
         </Button>
@@ -127,11 +127,11 @@ export function AttendanceCard() {
     return (
       <div className="glass rounded-xl p-6">
         {header}
-        <div className="rounded-lg bg-white/5 p-6 flex flex-col items-center text-center gap-2">
+        <div className="rounded-lg bg-foreground/[0.05] p-6 flex flex-col items-center text-center gap-2">
           <div className="p-2.5 rounded-full bg-blue-500/10">
             <Clock className="w-5 h-5 text-blue-400" />
           </div>
-          <p className="text-sm font-medium text-white dark:text-white light:text-gray-900">
+          <p className="text-sm font-medium text-foreground">
             Coming soon
           </p>
         </div>
@@ -146,14 +146,14 @@ export function AttendanceCard() {
       {header}
 
       {/* Overall */}
-      <div className="mb-6 p-4 rounded-lg bg-white/5">
+      <div className="mb-6 p-4 rounded-lg bg-foreground/[0.05]">
         <div className="flex items-center justify-between mb-3">
-          <span className="text-xs text-gray-400">Overall attendance</span>
-          <span className={cn("text-2xl font-bold tabular-nums", getAttendanceColor(overall))}>
+          <span className="text-xs text-muted-foreground">Overall attendance</span>
+          <span className={cn("text-2xl font-bold tnum", getAttendanceColor(overall))}>
             {overall.toFixed(1)}%
           </span>
         </div>
-        <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+        <div className="h-1.5 rounded-full bg-foreground/[0.09] overflow-hidden">
           <div
             className={cn("h-full rounded-full", getAttendanceProgressColor(overall))}
             style={{ width: `${Math.min(100, overall)}%` }}
@@ -185,21 +185,21 @@ export function AttendanceCard() {
           >
             <div className="flex items-center justify-between mb-1.5">
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-white dark:text-white light:text-gray-900 truncate">
+                <p className="text-sm font-medium text-foreground truncate">
                   {course.name}
                 </p>
-                <p className="text-xs text-gray-500 font-mono">{course.code}</p>
+                <p className="text-xs text-muted-foreground/70 font-mono">{course.code}</p>
               </div>
               <span
                 className={cn(
-                  "text-sm font-semibold tabular-nums min-w-[52px] text-right ml-4",
+                  "text-sm font-semibold tnum min-w-[52px] text-right ml-4",
                   getAttendanceColor(course.percentage)
                 )}
               >
                 {course.percentage.toFixed(1)}%
               </span>
             </div>
-            <div className="h-1.5 rounded-full bg-white/10 overflow-hidden">
+            <div className="h-1.5 rounded-full bg-foreground/[0.09] overflow-hidden">
               <div
                 className={cn("h-full rounded-full", getAttendanceProgressColor(course.percentage))}
                 style={{ width: `${Math.min(100, course.percentage)}%` }}

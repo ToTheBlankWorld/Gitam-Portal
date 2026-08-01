@@ -102,8 +102,8 @@ const benefits: Benefit[] = [
     name: "GitHub Student Developer Pack",
     description: "Free GitHub Pro, free domain, cloud credits, and 100+ developer tools",
     icon: GitHubIcon,
-    color: "text-white",
-    bgColor: "bg-gray-800",
+    color: "text-foreground",
+    bgColor: "bg-muted",
     url: "https://education.github.com/pack",
     features: ["GitHub Pro (free)", "Free .me domain", "JetBrains IDEs (free)", "DigitalOcean $200 credits", "Azure $100 credits", "100+ partner offers"],
     category: "development"
@@ -113,7 +113,7 @@ const benefits: Benefit[] = [
     name: "Notion Education",
     description: "Free Notion Plus plan for students with unlimited blocks and file uploads",
     icon: NotionIcon,
-    color: "text-white",
+    color: "text-foreground",
     bgColor: "bg-black",
     url: "https://www.notion.so/product/notion-for-education",
     features: ["Unlimited blocks", "Unlimited file uploads", "30-day version history", "Unlimited guests", "API access", "Priority support"],
@@ -157,8 +157,8 @@ const benefits: Benefit[] = [
     name: "Apple Education Store",
     description: "Special education pricing on Mac, iPad, and accessories",
     icon: AppleIcon,
-    color: "text-white",
-    bgColor: "bg-gray-800",
+    color: "text-foreground",
+    bgColor: "bg-muted",
     url: "https://www.apple.com/in-edu/store",
     features: ["Discounted Mac pricing", "Discounted iPad pricing", "Free AirPods with Mac", "AppleCare+ discount", "Free engraving", "Education accessories"],
     category: "productivity"
@@ -230,9 +230,9 @@ export default function BenefitsPage() {
       <div>
         <div className="flex items-center gap-3 mb-2">
           <Gift className="h-8 w-8 text-gitamrepo-blue" />
-          <h1 className="text-2xl font-bold text-white">Student Benefits</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Student Benefits</h1>
         </div>
-        <p className="text-gray-400">
+        <p className="text-muted-foreground">
           Free and discounted services for GITAM students (@gitam.in)
         </p>
       </div>
@@ -241,13 +241,13 @@ export default function BenefitsPage() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="glass rounded-xl p-4 bg-gradient-to-r from-gitamrepo-blue/10 to-transparent border border-gitamrepo-blue/20"
+        className="glass p-4 bg-gradient-to-r from-gitamrepo-blue/10 to-transparent border border-gitamrepo-blue/20"
       >
         <div className="flex items-start gap-3">
           <Sparkles className="h-5 w-5 text-gitamrepo-blue mt-0.5" />
           <div>
-            <h3 className="font-semibold text-white">Pro Tip</h3>
-            <p className="text-sm text-gray-400 mt-1">
+            <h3 className="font-semibold text-foreground">Pro Tip</h3>
+            <p className="text-sm text-muted-foreground mt-1">
               Use your GITAM student email (@gitam.in) to verify and unlock these benefits.
             </p>
           </div>
@@ -282,25 +282,25 @@ export default function BenefitsPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.05 }}
             className={cn(
-              "glass rounded-xl overflow-hidden hover:bg-white/10 transition-all",
+              "glass overflow-hidden hover:bg-foreground/[0.09] transition-all",
               expandedBenefit === benefit.id && "ring-2 ring-gitamrepo-blue"
             )}
           >
             {/* Header */}
             <div className={cn("p-4", benefit.bgColor)}>
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-white/10 rounded-lg">
+                <div className="p-2 bg-foreground/[0.09] rounded-lg">
                   <benefit.icon />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-white truncate">{benefit.name}</h3>
+                  <h3 className="font-semibold text-foreground truncate">{benefit.name}</h3>
                 </div>
               </div>
             </div>
 
             {/* Content */}
             <div className="p-4 space-y-4">
-              <p className="text-sm text-gray-400">{benefit.description}</p>
+              <p className="text-sm text-muted-foreground">{benefit.description}</p>
 
               {/* Features */}
               <div 
@@ -309,10 +309,10 @@ export default function BenefitsPage() {
                   expandedBenefit === benefit.id ? "max-h-96" : "max-h-0"
                 )}
               >
-                <h4 className="text-sm font-medium text-white">What you get:</h4>
+                <h4 className="text-sm font-medium text-foreground">What you get:</h4>
                 <ul className="space-y-1">
                   {benefit.features.map((feature, i) => (
-                    <li key={i} className="flex items-center gap-2 text-sm text-gray-400">
+                    <li key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
                       <CheckCircle className="h-3 w-3 text-green-500 flex-shrink-0" />
                       {feature}
                     </li>

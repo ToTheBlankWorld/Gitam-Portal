@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -10,13 +10,17 @@ import {
   LogOut,
   Menu,
   X,
-  ChevronRight,
+  ChevronLeft,
+  PanelLeftClose,
+  PanelLeftOpen,
   History,
   AlertTriangle,
   Zap,
   Shield,
+  Loader2,
 } from "lucide-react";
 import { GitamRepoLogo } from "@/components/brand/gitamrepo-logo";
+import { NavProgress } from "@/components/ui/nav-progress";
 import { cn } from "@/lib/utils";
 import { useInactivityLogout } from "@/hooks/use-inactivity-logout";
 
@@ -25,36 +29,19 @@ interface AdminLayoutProps {
 }
 
 const navItems = [
-  {
-    title: "Users",
-    href: "/admin/users",
-    icon: Users,
-  },
-  {
-    title: "Protection List",
-    href: "/admin/protection-list",
-    icon: Shield,
-  },
-  {
-    title: "Rate Limit Control",
-    href: "/admin/rate-limit-control",
-    icon: Zap,
-  },
-  {
-    title: "Server Settings",
-    href: "/admin/server-settings",
-    icon: Settings,
-  },
-  {
-    title: "Search Logs",
-    href: "/admin/search-logs-by-user",
-    icon: History,
-  },
+  { title: "Users", href: "/admin/users", icon: Users },
+  { title: "Protection List", href: "/admin/protection-list", icon: Shield },
+  { title: "Rate Limit Control", href: "/admin/rate-limit-control", icon: Zap },
+  { title: "Server Settings", href: "/admin/server-settings", icon: Settings },
+  { title: "Search Logs", href: "/admin/search-logs-by-user", icon: History },
 ];
+
+const COLLAPSE_KEY = "admin_sidebar_collapsed";
 
 export function AdminLayout({ children }: AdminLayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [userEmail, setUserEmail] = useState<string>("");
   const [userRole, setUserRole] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -64,8 +51,10 @@ export function AdminLayout({ children }: AdminLayoutProps) {
 
   useInactivityLogout();
 
-  // Check user role on mount
   useEffect(() => {
+    setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
+    setHydrated(true);
+
     const checkUserRole = async () => {
       try {
         const email = localStorage.getItem("userEmail") || "";
@@ -77,7 +66,6 @@ export function AdminLayout({ children }: AdminLayoutProps) {
           return;
         }
 
-        // Fetch user role from API
         const response = await fetch("/api/admin/check-access", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -109,10 +97,17 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     setSidebarOpen(false);
   }, [pathname]);
 
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      localStorage.setItem(COLLAPSE_KEY, prev ? "0" : "1");
+      return !prev;
+    });
+  };
+
   const handleLogout = async () => {
     try {
-      const keys = Object.keys(localStorage).filter(k => k.startsWith("glearn_"));
-      keys.forEach(k => localStorage.removeItem(k));
+      const keys = Object.keys(localStorage).filter((k) => k.startsWith("glearn_"));
+      keys.forEach((k) => localStorage.removeItem(k));
       sessionStorage.clear();
       await fetch("/api/auth/logout", { method: "POST" });
       router.push("/");
@@ -121,67 +116,184 @@ export function AdminLayout({ children }: AdminLayoutProps) {
     }
   };
 
-  // Show loading state
   if (loading) {
     return (
-      <div className="min-h-screen bg-gitamrepo-dark flex items-center justify-center">
+      <div className="min-h-screen bg-background grid place-items-center">
+        <div className="ambient-glow" aria-hidden="true" />
         <div className="text-center space-y-4">
-          <div className="w-12 h-12 border-4 border-purple-600/30 border-t-purple-600 rounded-full animate-spin mx-auto" />
-          <p className="text-gray-400">Verifying access...</p>
+          <Loader2 className="w-8 h-8 animate-spin text-violet-400 mx-auto" />
+          <p className="text-sm text-muted-foreground">Verifying access…</p>
         </div>
       </div>
     );
   }
 
-  // Show access denied message
   if (!hasAccess) {
     return (
-      <div className="min-h-screen bg-gitamrepo-dark flex items-center justify-center p-4">
+      <div className="min-h-screen bg-background grid place-items-center p-4">
+        <div className="ambient-glow" aria-hidden="true" />
         <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
+          initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.3 }}
-          className="max-w-md w-full"
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          className="max-w-md w-full glass p-8 text-center ring-1 ring-red-500/20"
         >
-          <div className="bg-red-500/10 border border-red-500/30 rounded-lg p-8 text-center space-y-4">
-            <div className="flex justify-center">
-              <div className="p-4 bg-red-500/20 rounded-full">
-                <AlertTriangle className="w-8 h-8 text-red-400" />
-              </div>
+          <div className="relative inline-grid place-items-center mb-5">
+            <div className="absolute inset-0 rounded-full bg-red-500/25 blur-xl" aria-hidden="true" />
+            <div className="relative grid place-items-center h-14 w-14 rounded-full bg-red-500/10 ring-1 ring-red-500/30">
+              <AlertTriangle className="w-6 h-6 text-red-400" />
             </div>
-            <h2 className="text-2xl font-bold text-white">Access Denied</h2>
-            <p className="text-gray-300">
-              ⚠️ <span className="font-semibold">Only Owners can access the Admin Panel.</span>
-            </p>
-            <p className="text-sm text-gray-400">
-              Your current role: <span className="font-semibold text-yellow-400 capitalize">{userRole}</span>
-            </p>
-            <p className="text-xs text-gray-500 pt-2">
-              If you believe this is an error, please contact the system administrator.
-            </p>
-            <div className="pt-4 space-y-2">
-              <button
-                onClick={() => router.push("/dashboard")}
-                className="w-full px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors font-semibold"
-              >
-                Go to Dashboard
-              </button>
-              <button
-                onClick={handleLogout}
-                className="w-full px-4 py-2 bg-red-500/20 hover:bg-red-500/30 text-red-300 rounded-lg transition-colors text-sm"
-              >
-                Logout
-              </button>
-            </div>
+          </div>
+
+          <h2 className="text-xl font-semibold tracking-tight">Access denied</h2>
+          <p className="text-sm text-muted-foreground mt-2">
+            Only owners can open the admin panel.
+          </p>
+          <p className="text-xs text-muted-foreground/70 mt-3">
+            Your role:{" "}
+            <span className="font-medium text-amber-400 capitalize">{userRole || "unknown"}</span>
+          </p>
+
+          <div className="mt-6 space-y-2">
+            <button
+              onClick={() => router.push("/dashboard")}
+              className="w-full h-11 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium transition-colors"
+            >
+              Go to dashboard
+            </button>
+            <button
+              onClick={handleLogout}
+              className="w-full h-10 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-300 text-sm transition-colors"
+            >
+              Logout
+            </button>
           </div>
         </motion.div>
       </div>
     );
   }
 
+  const sidebarBody = (
+    <>
+      <div
+        className={cn(
+          "flex h-16 items-center border-b border-border/60 shrink-0",
+          collapsed ? "justify-center px-2" : "justify-between px-4"
+        )}
+      >
+        <Link href="/admin" className="min-w-0">
+          <GitamRepoLogo size="sm" showText={!collapsed} />
+        </Link>
+        <button
+          onClick={() => setSidebarOpen(false)}
+          className="lg:hidden h-8 w-8 grid place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] transition-colors"
+          aria-label="Close menu"
+        >
+          <X className="w-5 h-5" />
+        </button>
+        {!collapsed && (
+          <button
+            onClick={toggleCollapsed}
+            className="hidden lg:grid h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] transition-colors"
+            aria-label="Collapse sidebar"
+          >
+            <PanelLeftClose className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      {collapsed && (
+        <button
+          onClick={toggleCollapsed}
+          className="hidden lg:grid mx-auto mt-3 h-8 w-8 place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] transition-colors"
+          aria-label="Expand sidebar"
+        >
+          <PanelLeftOpen className="w-4 h-4" />
+        </button>
+      )}
+
+      {/* Admin badge - violet distinguishes admin from the blue student area */}
+      {!collapsed && (
+        <div className="mx-3 mt-3 px-3 py-2 rounded-xl bg-violet-500/10 ring-1 ring-violet-500/25 text-center">
+          <span className="text-[11px] font-semibold tracking-widest text-violet-300">
+            ADMIN PANEL
+          </span>
+        </div>
+      )}
+
+      <nav className="flex-1 overflow-y-auto scrollbar-thin p-3 space-y-1">
+        {navItems.map((item) => {
+          const active = pathname === item.href;
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              title={collapsed ? item.title : undefined}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "relative flex items-center gap-3 rounded-xl text-sm font-medium transition-colors group",
+                collapsed ? "justify-center h-10 w-10 mx-auto px-0" : "px-3 py-2.5",
+                active
+                  ? "bg-violet-500/15 text-violet-300"
+                  : "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
+              )}
+            >
+              {active && (
+                <motion.span
+                  layoutId="admin-nav-active"
+                  className="absolute inset-0 rounded-xl ring-1 ring-violet-500/30"
+                  transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                />
+              )}
+              <item.icon
+                className={cn(
+                  "w-[18px] h-[18px] shrink-0 transition-transform",
+                  !active && "group-hover:scale-110"
+                )}
+              />
+              {!collapsed && <span className="truncate">{item.title}</span>}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="p-3 border-t border-border/60 space-y-1">
+        <Link
+          href="/choice-page"
+          title={collapsed ? "Back to choice" : undefined}
+          className={cn(
+            "flex items-center gap-3 rounded-xl text-sm font-medium transition-colors",
+            collapsed ? "justify-center h-10 w-10 mx-auto px-0" : "px-3 py-2.5",
+            "text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05]"
+          )}
+        >
+          <ChevronLeft className="w-[18px] h-[18px] shrink-0" />
+          {!collapsed && <span>Back to choice</span>}
+        </Link>
+        <button
+          onClick={handleLogout}
+          title={collapsed ? "Logout" : undefined}
+          className={cn(
+            "flex items-center gap-3 rounded-xl text-sm font-medium transition-colors w-full",
+            collapsed ? "justify-center h-10 w-10 mx-auto px-0" : "px-3 py-2.5",
+            "text-red-400 hover:text-red-300 hover:bg-red-500/10"
+          )}
+        >
+          <LogOut className="w-[18px] h-[18px] shrink-0" />
+          {!collapsed && <span>Logout</span>}
+        </button>
+      </div>
+    </>
+  );
+
   return (
-    <div className="min-h-screen bg-gitamrepo-dark">
-      {/* Mobile sidebar backdrop */}
+    <div className="min-h-screen bg-background">
+      <div className="ambient-glow" aria-hidden="true" />
+
+      <Suspense fallback={null}>
+        <NavProgress />
+      </Suspense>
+
       <AnimatePresence>
         {sidebarOpen && (
           <motion.div
@@ -189,157 +301,57 @@ export function AdminLayout({ children }: AdminLayoutProps) {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden"
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 lg:hidden"
           />
         )}
       </AnimatePresence>
 
-      {/* Sidebar */}
       <aside
         className={cn(
-          "fixed top-0 left-0 z-50 h-full bg-gitamrepo-dark-light border-r border-white/5",
-          "transition-all duration-300 ease-in-out",
-          "lg:translate-x-0",
+          "fixed top-0 left-0 z-50 h-full flex flex-col",
+          "bg-card/70 backdrop-blur-2xl border-r border-border/60",
+          "transition-[width,transform] duration-300 ease-out lg:translate-x-0",
           sidebarOpen ? "translate-x-0" : "-translate-x-full",
-          collapsed ? "lg:w-20" : "lg:w-64",
+          collapsed ? "lg:w-[76px]" : "lg:w-64",
           "w-72"
         )}
+        style={{ visibility: hydrated ? "visible" : undefined }}
       >
-        <div className="flex flex-col h-full">
-          {/* Header */}
-          <div className="flex items-center justify-between p-4 border-b border-white/5">
-            <Link href="/admin">
-              <GitamRepoLogo size="sm" showText={!collapsed} />
-            </Link>
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className="lg:hidden p-2 text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-
-          {/* Admin Badge */}
-          <div className="p-3 m-3 bg-purple-500/10 border border-purple-500/30 rounded-lg text-center">
-            <span className="text-xs font-semibold text-purple-300">ADMIN PANEL</span>
-          </div>
-
-          {/* Navigation */}
-          <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1">
-            {navItems.map((item) => {
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all duration-200",
-                    "group relative",
-                    isActive
-                      ? "bg-purple-600 text-white dark:text-white light:text-white font-medium"
-                      : "text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 hover:bg-white/5 dark:hover:bg-white/5 light:hover:bg-gray-100"
-                  )}
-                >
-                  <item.icon
-                    className={cn(
-                      "w-5 h-5 flex-shrink-0",
-                      isActive && "text-white dark:text-white light:text-white"
-                    )}
-                  />
-                  {!collapsed && <span>{item.title}</span>}
-                  {isActive && (
-                    <motion.div
-                      layoutId="activeNav"
-                      className="absolute left-0 w-1 h-6 bg-purple-600 rounded-r-full -ml-3"
-                    />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-
-          {/* Footer */}
-          <div className="p-3 border-t border-white/5 space-y-2">
-            <Link
-              href="/choice-page"
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg w-full",
-                "text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 hover:bg-white/5 dark:hover:bg-white/5 light:hover:bg-gray-100 transition-colors"
-              )}
-            >
-              <ChevronRight className="w-5 h-5" />
-              {!collapsed && <span>Back to Choice</span>}
-            </Link>
-            <button
-              onClick={handleLogout}
-              className={cn(
-                "flex items-center gap-3 px-3 py-2.5 rounded-lg w-full",
-                "text-red-400 dark:text-red-400 light:text-red-600 hover:text-red-300 dark:hover:text-red-300 light:hover:text-red-700 hover:bg-red-500/10 dark:hover:bg-red-500/10 light:hover:bg-red-100 transition-colors"
-              )}
-            >
-              <LogOut className="w-5 h-5" />
-              {!collapsed && <span>Logout</span>}
-            </button>
-          </div>
-        </div>
-
-        {/* Collapse Toggle (Desktop) */}
-        <button
-          onClick={() => setCollapsed(!collapsed)}
-          className={cn(
-            "hidden lg:flex absolute -right-3 top-20",
-            "w-6 h-6 items-center justify-center",
-            "bg-gitamrepo-dark-light dark:bg-gitamrepo-dark-light light:bg-gray-100 border border-white/10 dark:border-white/10 light:border-gray-200 rounded-full",
-            "text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900 transition-colors"
-          )}
-        >
-          <ChevronRight
-            className={cn(
-              "w-4 h-4 transition-transform",
-              collapsed && "rotate-180"
-            )}
-          />
-        </button>
+        {sidebarBody}
       </aside>
 
-      {/* Main Content */}
       <div
         className={cn(
-          "min-h-screen transition-all duration-300",
-          collapsed ? "lg:ml-20" : "lg:ml-64"
+          "min-h-screen transition-[margin] duration-300 ease-out",
+          collapsed ? "lg:ml-[76px]" : "lg:ml-64"
         )}
       >
-        {/* Top Bar */}
-        <header className="sticky top-0 z-30 bg-card/98 border-b border-border/40 shadow-md">
-          <div className="flex items-center justify-between px-4 lg:px-6 h-16">
-            {/* Mobile menu button */}
-            <button
-              onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-white dark:hover:text-white light:hover:text-gray-900"
-            >
-              <Menu className="w-6 h-6" />
-            </button>
-
-            {/* Title */}
-            <div className="hidden lg:block">
-              <h1 className="text-lg font-semibold text-white dark:text-white light:text-gray-900">
+        <header className="sticky top-0 z-30 h-16 border-b border-border/60 bg-background/70 backdrop-blur-xl">
+          <div className="flex items-center justify-between gap-3 px-4 lg:px-6 h-full">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                onClick={() => setSidebarOpen(true)}
+                className="lg:hidden h-9 w-9 grid place-items-center rounded-lg text-muted-foreground hover:text-foreground hover:bg-foreground/[0.05] transition-colors"
+                aria-label="Open menu"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+              <h1 className="text-base font-semibold tracking-tight truncate">
                 {navItems.find((item) => item.href === pathname)?.title || "Admin Panel"}
               </h1>
             </div>
 
-            {/* Profile Info */}
-            <div className="flex items-center gap-3 px-3 py-1.5 rounded-lg">
-              <div className="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center">
-                <span className="text-xs font-bold text-white dark:text-white light:text-white">A</span>
-              </div>
-              <span className="hidden md:block text-sm text-gray-300 dark:text-gray-300 light:text-gray-700">
+            <div className="flex items-center gap-2.5 pl-2 pr-3 py-1 rounded-full border border-border/60 bg-white/[0.03] shrink-0">
+              <span className="grid place-items-center w-7 h-7 rounded-full bg-violet-600 text-[11px] font-bold text-white">
+                {(userEmail[0] || "A").toUpperCase()}
+              </span>
+              <span className="hidden md:block text-xs text-muted-foreground max-w-[180px] truncate">
                 {userEmail}
               </span>
             </div>
           </div>
         </header>
 
-        {/* Page Content */}
         <main className="p-4 lg:p-6">{children}</main>
       </div>
     </div>

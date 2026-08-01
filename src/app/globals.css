@@ -2,9 +2,21 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Restore system cursor */
-* {
-  cursor: auto !important;
+/* Use the system cursor. This previously forced `cursor: auto !important` on
+   every element, which also stripped the pointer from buttons and links - the
+   custom circle cursor it was written to override is not mounted anywhere. */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+a[href],
+summary,
+label[for],
+select {
+  cursor: pointer;
+}
+
+button:disabled,
+[aria-disabled="true"] {
+  cursor: not-allowed;
 }
 
 /* View Transition API styles for theme switching */
@@ -68,7 +80,7 @@
 
 @layer base {
   * {
-    @apply border-border cursor-none;
+    @apply border-border;
   }
   
   body {
@@ -96,55 +108,64 @@
 }
 
 @layer components {
-  /* Skeuomorphism effect - glossy, realistic 3D surfaces */
+  /* ── Midnight glass ───────────────────────────────────────────────────────
+     A panel is a faint lift off the page, not a floating slab: one hairline
+     border, a 1px inner highlight along the top edge to catch the light, and a
+     shadow that reads as depth rather than drop-shadow.
+
+     The gradients here use `hsl(var(--card) / 0.8)`. The previous rule wrote
+     `hsl(var(--card))/80`, which is not valid CSS colour syntax, so the whole
+     background declaration was being dropped and every .glass surface fell
+     back to flat bg-card. */
   .glass {
-    @apply bg-card rounded-2xl border border-border/40 backdrop-blur-xl;
-    background: linear-gradient(135deg, hsl(var(--card))/80 0%, hsl(var(--card))/75% 100%);
-    box-shadow: 
-      0 15px 35px rgba(0, 0, 0, 0.25),
-      0 5px 15px rgba(0, 0, 0, 0.15),
-      inset 0 1px 0 rgba(255, 255, 255, 0.12),
-      inset 0 -3px 8px rgba(0, 0, 0, 0.2);
+    @apply rounded-2xl border border-border/50 backdrop-blur-xl;
+    background: linear-gradient(
+      160deg,
+      hsl(var(--card) / 0.92) 0%,
+      hsl(var(--card) / 0.72) 100%
+    );
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.06),
+      0 12px 40px -24px rgba(0, 0, 0, 0.9);
   }
 
   html.light .glass {
-    @apply bg-white/80 border-border/50 backdrop-blur-xl;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(250, 250, 250, 0.85) 100%);
-    box-shadow: 
-      0 15px 35px rgba(0, 0, 0, 0.12),
-      0 5px 15px rgba(0, 0, 0, 0.08),
-      inset 0 1px 0 rgba(255, 255, 255, 0.7),
-      inset 0 -2px 5px rgba(0, 0, 0, 0.08);
-  }
-  
-  .glass-card {
-    @apply bg-card rounded-2xl border border-border/40 backdrop-blur-xl;
-    background: linear-gradient(135deg, hsl(var(--card))/80 0%, hsl(var(--card))/75% 100%);
-    box-shadow: 
-      0 20px 40px rgba(0, 0, 0, 0.3),
-      0 8px 16px rgba(0, 0, 0, 0.18),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1),
-      inset 0 -4px 12px rgba(0, 0, 0, 0.25);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    @apply border-border/60;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.95) 0%, rgba(250, 250, 252, 0.88) 100%);
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.9),
+      0 12px 32px -20px rgba(15, 23, 42, 0.28);
   }
 
-  html.light .glass-card {
-    @apply bg-white/80 border-border/50 backdrop-blur-xl;
-    background: linear-gradient(135deg, rgba(255, 255, 255, 0.9) 0%, rgba(248, 248, 248, 0.85) 100%);
-    box-shadow: 
-      0 20px 40px rgba(0, 0, 0, 0.15),
-      0 8px 16px rgba(0, 0, 0, 0.1),
-      inset 0 1px 0 rgba(255, 255, 255, 0.8),
-      inset 0 -3px 8px rgba(0, 0, 0, 0.1);
+  .glass-card {
+    @apply glass;
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease,
+      border-color 0.25s ease;
   }
 
   .glass-card:hover {
-    transform: translateY(-6px);
-    box-shadow: 
-      0 28px 48px rgba(0, 0, 0, 0.35),
-      0 12px 24px rgba(0, 0, 0, 0.22),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1),
-      inset 0 -4px 12px rgba(0, 0, 0, 0.25);
+    transform: translateY(-2px);
+    @apply border-primary/25;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.08),
+      0 18px 50px -28px rgba(0, 0, 0, 0.95),
+      0 0 0 1px rgb(59 130 246 / 0.1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .glass-card,
+    .glass-card:hover {
+      transform: none;
+      transition: none;
+    }
+  }
+
+  /* Interactive surface: lifts and picks up a blue rim on hover. */
+  .surface-interactive {
+    @apply transition-all duration-200;
+  }
+  .surface-interactive:hover {
+    @apply bg-white/[0.06] border-primary/25;
   }
   
   .glass-dark {
@@ -183,8 +204,13 @@
   
   /* Gradient text - warm metallic */
   .text-gradient {
-    @apply bg-gradient-to-r from-gitamrepo-blue to-gitamrepo-blue-light bg-clip-text text-transparent;
-    filter: drop-shadow(0 2px 4px rgba(244, 164, 96, 0.2));
+    @apply bg-gradient-to-br from-white via-blue-100 to-blue-400 bg-clip-text text-transparent;
+    /* Was an orange drop-shadow left from the pre-blue palette. */
+    filter: drop-shadow(0 2px 12px rgba(59, 130, 246, 0.25));
+  }
+
+  html.light .text-gradient {
+    @apply from-slate-900 via-blue-800 to-blue-500;
   }
   
   /* Card hover effect */
@@ -503,4 +529,135 @@ html.light {
   opacity: 0;
   transform: translateX(20px);
   transition: opacity 300ms, transform 300ms;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   GitamRepo — midnight glass motion & accent layer
+   Every animation below is disabled under prefers-reduced-motion.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Route transition ──────────────────────────────────────────────────────
+   Applied by src/app/dashboard/template.tsx, which re-mounts per navigation.
+   `backwards` (not forwards/both) matters: once the entrance finishes the
+   animation stops applying, so the wrapper's computed transform returns to
+   `none`. A retained transform makes the wrapper the containing block for every
+   position:fixed child, which breaks modals and dropdowns inside the page. */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.page-enter {
+  animation: page-enter 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* ── Staggered content reveal ─────────────────────────────────────────────
+   Set --stagger-index on children to cascade them in without JS. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.rise-in {
+  animation: rise-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation-delay: calc(var(--stagger-index, 0) * 60ms);
+}
+
+/* ── Rotating beam border ─────────────────────────────────────────────────
+   Registered custom property so the angle is interpolatable; a conic gradient
+   masked to the 1px padding box draws only the border ring. */
+@property --beam-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes beam-rotate {
+  to {
+    --beam-angle: 360deg;
+  }
+}
+.beam-border {
+  position: relative;
+}
+.beam-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--beam-angle),
+    transparent 0deg 300deg,
+    rgba(59, 130, 246, 0.08) 320deg,
+    rgba(96, 165, 250, 0.9) 350deg,
+    transparent 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  animation: beam-rotate 6s linear infinite;
+}
+
+/* ── Ambient page glow ───────────────────────────────────────────────────
+   A single fixed radial wash behind the content. Fixed + -z-10 keeps it out of
+   the scroll and out of every stacking context. */
+.ambient-glow {
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  pointer-events: none;
+  background:
+    radial-gradient(60rem 40rem at 15% -10%, rgba(59, 130, 246, 0.1), transparent 60%),
+    radial-gradient(45rem 32rem at 95% 0%, rgba(37, 99, 235, 0.07), transparent 55%);
+}
+html.light .ambient-glow {
+  background:
+    radial-gradient(60rem 40rem at 15% -10%, rgba(59, 130, 246, 0.09), transparent 60%),
+    radial-gradient(45rem 32rem at 95% 0%, rgba(37, 99, 235, 0.06), transparent 55%);
+}
+
+/* ── Numeric type ────────────────────────────────────────────────────────
+   Stats, marks and money line up column-wise instead of jittering. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* ── Thin scrollbars ─────────────────────────────────────────────────────── */
+.scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--border)) transparent;
+}
+.scrollbar-thin::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: hsl(var(--border));
+  border-radius: 3px;
+}
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .rise-in {
+    animation: none;
+  }
+  .beam-border::before {
+    animation: none;
+  }
 }

@@ -9,23 +9,23 @@ interface ProgressProps
   indicatorClassName?: string;
 }
 
+/**
+ * Slim by default (6px, was 20px). The track uses foreground/12 rather than a
+ * fixed grey so it stays visible on both the dark and the light surface.
+ */
 const Progress = React.forwardRef<
   React.ElementRef<typeof ProgressPrimitive.Root>,
   ProgressProps
 >(({ className, value, indicatorClassName, ...props }, ref) => (
   <ProgressPrimitive.Root
     ref={ref}
-    className={cn(
-      "relative h-5 w-full overflow-hidden rounded-full bg-secondary shadow-sm",
-      "border border-border/30",
-      className
-    )}
+    className={cn("relative h-1.5 w-full overflow-hidden rounded-full bg-foreground/[0.12]", className)}
     {...props}
   >
     <ProgressPrimitive.Indicator
       className={cn(
-        "h-full w-full flex-1 transition-all duration-500 ease-out rounded-full bg-gradient-to-r from-primary to-primary/80",
-        "shadow-md",
+        "h-full w-full flex-1 rounded-full bg-primary",
+        "transition-transform duration-500 ease-out motion-reduce:transition-none",
         indicatorClassName
       )}
       style={{ transform: `translateX(-${100 - (value || 0)}%)` }}

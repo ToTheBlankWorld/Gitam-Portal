@@ -46,7 +46,7 @@ function EventsPageSkeleton() {
       {/* Events grid skeleton */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {[...Array(6)].map((_, i) => (
-          <div key={i} className="glass rounded-xl overflow-hidden">
+          <div key={i} className="glass overflow-hidden">
             <SkeletonBox width="100%" height={180} rounded="none" />
             <div className="p-5 space-y-4">
               <SkeletonBox width="80%" height={20} rounded="sm" />
@@ -141,11 +141,11 @@ export default function EventsPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight flex items-center gap-2">
             <PartyPopper className="w-7 h-7 text-gitamrepo-blue" />
             Campus Events
           </h1>
-          <p className="text-gray-400 text-sm">Discover and register for GITAM events</p>
+          <p className="text-muted-foreground text-sm">Discover and register for GITAM events</p>
         </div>
         <div className="flex gap-2">
           <Button
@@ -153,7 +153,7 @@ export default function EventsPage() {
             size="sm"
             onClick={handleRefresh}
             disabled={refreshing}
-            className="border-gray-700"
+            className="border-border"
           >
             <RefreshCw className={cn("w-4 h-4 mr-2", refreshing && "animate-spin")} />
             Refresh
@@ -172,12 +172,12 @@ export default function EventsPage() {
       {/* Search and Filter */}
       <div className="flex flex-col sm:flex-row gap-4">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
             placeholder="Search events..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 bg-gray-900/50 border-gray-700"
+            className="pl-9 bg-foreground/[0.04] border-border"
           />
         </div>
         {categories.length > 0 && (
@@ -219,7 +219,7 @@ export default function EventsPage() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: index * 0.05 }}
-              className="glass rounded-xl overflow-hidden group hover:border-gitamrepo-blue/50 transition-colors"
+              className="glass overflow-hidden group hover:border-gitamrepo-blue/50 transition-colors"
             >
               {/* Event Image */}
               {event.imageUrl && (
@@ -252,22 +252,22 @@ export default function EventsPage() {
                 <h3 className="font-semibold text-lg line-clamp-2">{event.title}</h3>
 
                 {/* Description */}
-                <p className="text-sm text-gray-400 line-clamp-3">{event.description}</p>
+                <p className="text-sm text-muted-foreground line-clamp-3">{event.description}</p>
 
                 {/* Details */}
                 <div className="space-y-2">
-                  <div className="flex items-center gap-2 text-sm text-gray-400">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Calendar className="w-4 h-4" />
                     <span>{event.date}</span>
                   </div>
                   {event.time && (
-                    <div className="flex items-center gap-2 text-sm text-gray-400">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Clock className="w-4 h-4" />
                       <span>{event.time}</span>
                     </div>
                   )}
                   {event.venue && (
-                    <div className="flex items-center gap-2 text-sm text-gray-400">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <MapPin className="w-4 h-4" />
                       <span className="line-clamp-1">{event.venue}</span>
                     </div>
@@ -287,7 +287,7 @@ export default function EventsPage() {
                   <Button
                     onClick={openEventPortal}
                     variant="outline"
-                    className="w-full border-gray-700"
+                    className="w-full border-border"
                   >
                     <ExternalLink className="w-4 h-4 mr-2" />
                     View Details
@@ -301,13 +301,13 @@ export default function EventsPage() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="glass rounded-xl p-12 text-center"
+          className="glass p-12 text-center"
         >
-          <CalendarDays className="w-16 h-16 mx-auto mb-4 text-gray-600" />
+          <CalendarDays className="w-16 h-16 mx-auto mb-4 text-muted-foreground/60" />
           <h3 className="text-lg font-semibold mb-2">
             {searchQuery ? "No Events Found" : "No Upcoming Events"}
           </h3>
-          <p className="text-gray-400 mb-6">
+          <p className="text-muted-foreground mb-6">
             {searchQuery 
               ? "Try adjusting your search query" 
               : "Check the events portal for the latest updates"
@@ -327,12 +327,12 @@ export default function EventsPage() {
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
-        className="glass rounded-xl p-6"
+        className="glass p-6"
       >
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-center sm:text-left">
             <h3 className="font-semibold">Looking for more events?</h3>
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-muted-foreground">
               Visit the GITAM Events Portal for complete event listings and registrations
             </p>
           </div>

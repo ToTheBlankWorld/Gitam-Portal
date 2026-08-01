@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useForm } from "react-hook-form";
@@ -34,30 +34,13 @@ export function LoginForm() {
   const [userEmail, setUserEmail] = useState<string>("");
   const [shouldRender, setShouldRender] = useState(true);
   const [serverCheckComplete, setServerCheckComplete] = useState(false); // Track server check status
-  const submitButtonRef = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const { toast } = useToast();
   const { alert } = useAlertSettings();
 
-  // Update button color when loginStatus changes
-  useEffect(() => {
-    if (submitButtonRef.current) {
-      const button = submitButtonRef.current;
-      // Use a small delay to ensure styles apply after component renders
-      setTimeout(() => {
-        if (loginStatus === "success") {
-          button.style.backgroundColor = "#22c55e";
-          button.style.borderColor = "#22c55e";
-        } else if (loginStatus === "error") {
-          button.style.backgroundColor = "#ef4444";
-          button.style.borderColor = "#ef4444";
-        } else {
-          button.style.backgroundColor = "#2563eb";
-          button.style.borderColor = "#2563eb";
-        }
-      }, 0);
-    }
-  }, [loginStatus]);
+  // The submit button's colour is driven by classNames on loginStatus. It used
+  // to be written here as an inline style inside a setTimeout, which beat any
+  // class-based hover state and made the button impossible to restyle.
 
   // FIRST: Check server status immediately before showing any login UI
   useEffect(() => {
@@ -427,9 +410,9 @@ export function LoginForm() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
         >
-          <div className="bg-card rounded-2xl p-8 shadow-lg border border-border/40 flex flex-col items-center justify-center gap-4 min-h-[300px]">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gitamrepo-blue"></div>
-            <p className="text-gray-300 dark:text-gray-300 light:text-gray-700 text-center">Redirecting...</p>
+          <div className="glass p-8 flex flex-col items-center justify-center gap-4 min-h-[300px]">
+            <div className="animate-spin rounded-full h-10 w-10 border-2 border-primary/25 border-t-primary"></div>
+            <p className="text-muted-foreground text-center">Redirecting...</p>
           </div>
         </motion.div>
       ) : !serverCheckComplete ? (
@@ -439,9 +422,9 @@ export function LoginForm() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
         >
-          <div className="bg-card rounded-2xl p-8 shadow-lg border border-border/40 flex flex-col items-center justify-center gap-4 min-h-[300px]">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-gitamrepo-blue"></div>
-            <p className="text-gray-300 dark:text-gray-300 light:text-gray-700 text-center">Loading...</p>
+          <div className="glass p-8 flex flex-col items-center justify-center gap-4 min-h-[300px]">
+            <div className="animate-spin rounded-full h-10 w-10 border-2 border-primary/25 border-t-primary"></div>
+            <p className="text-muted-foreground text-center">Loading...</p>
           </div>
         </motion.div>
       ) : (
@@ -458,7 +441,7 @@ export function LoginForm() {
             type={alert.type}
           />
 
-      <div className="bg-card rounded-2xl p-6 sm:p-8 shadow-lg border border-border/40">
+      <div className="glass beam-border p-6 sm:p-8">
         {/* Logo */}
         <div className="flex justify-center mb-6">
           <Image
@@ -479,7 +462,7 @@ export function LoginForm() {
               duration={2500}
             />
           </div>
-          <p className="text-gray-400 text-sm mt-3">
+          <p className="text-muted-foreground text-sm mt-3">
             {step === "google-signin"
               ? ""
               : "Enter your registration number"}
@@ -500,14 +483,14 @@ export function LoginForm() {
               disabled={isLoading}
               className={cn(
                 "w-full h-11 font-semibold flex items-center justify-center gap-2",
-                "bg-white text-black hover:bg-gray-100"
+                "bg-white text-black hover:bg-white/90 rounded-xl"
               )}
             >
               <Mail className="w-4 h-4" />
               {isLoading ? "Signing in..." : "Sign in with Google"}
             </Button>
 
-            <p className="text-center text-[10px] text-gray-500 mt-4">
+            <p className="text-center text-[10px] text-muted-foreground/70 mt-4">
               We only accept @gitam.in and @student.gitam.edu email addresses
             </p>
           </motion.div>
@@ -523,15 +506,15 @@ export function LoginForm() {
             exit={{ opacity: 0 }}
             className="space-y-4"
           >
-            <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-3 mb-4">
-              <p className="text-sm text-blue-200">
+            <div className="rounded-xl bg-primary/10 ring-1 ring-primary/20 p-3 mb-4">
+              <p className="text-sm text-primary/90">
                 Signed in as: <span className="font-semibold">{userEmail}</span>
               </p>
             </div>
 
             {/* Registration Number */}
             <div className="space-y-2">
-              <Label htmlFor="regdno" className="text-gray-300 dark:text-gray-300 light:text-gray-700 text-sm">
+              <Label htmlFor="regdno" className="text-muted-foreground text-sm">
                 Registration Number
               </Label>
               <Input
@@ -540,9 +523,10 @@ export function LoginForm() {
                 inputMode="numeric"
                 placeholder="e.g., 2021012345"
                 className={cn(
-                  "bg-white/5 dark:bg-white/5 light:bg-gray-100 border-white/10 dark:border-white/10 light:border-gray-200 text-white dark:text-white light:text-gray-900 placeholder:text-gray-500 dark:placeholder:text-gray-500 light:placeholder:text-gray-400 h-11",
-                  "focus:border-[#F7AD19] focus:ring-[#F7AD19]/20",
-                  errors.regdno && "border-red-500"
+                  "h-11 bg-foreground/[0.05] border-border/60 text-foreground placeholder:text-muted-foreground/60",
+                  // Was #F7AD19 - an orange focus ring left over from the pre-blue palette.
+                  "focus:border-primary focus:ring-2 focus:ring-primary/25 transition-colors",
+                  errors.regdno && "border-red-500 focus:border-red-500 focus:ring-red-500/25"
                 )}
                 {...register("regdno")}
                 disabled={isLoading}
@@ -556,31 +540,20 @@ export function LoginForm() {
             </div>
 
             {/* Submit Button */}
+            {/* Hover states are plain classes; they were previously set by writing
+                style.backgroundColor from onMouseEnter/onMouseLeave handlers. */}
             <Button
-              ref={submitButtonRef}
               type="submit"
               disabled={isLoading}
               variant="ghost"
               className={cn(
-                "w-full h-11 font-semibold mt-2 text-white rounded-lg !shadow-none !hover:shadow-none",
-                loginStatus === "success" ? "!bg-green-500" : "!bg-blue-600"
+                "w-full h-11 font-semibold mt-2 text-foreground rounded-xl !shadow-none transition-colors",
+                loginStatus === "success"
+                  ? "!bg-emerald-500 hover:!bg-emerald-600"
+                  : loginStatus === "error"
+                  ? "!bg-red-500 hover:!bg-red-600"
+                  : "!bg-blue-600 hover:!bg-blue-500"
               )}
-              onMouseEnter={(e) => {
-                const target = e.currentTarget as HTMLButtonElement;
-                if (loginStatus === "success") {
-                  target.style.backgroundColor = "#16a34a";
-                } else {
-                  target.style.backgroundColor = "#1d4ed8";
-                }
-              }}
-              onMouseLeave={(e) => {
-                const target = e.currentTarget as HTMLButtonElement;
-                if (loginStatus === "success") {
-                  target.style.backgroundColor = "#22c55e";
-                } else {
-                  target.style.backgroundColor = "#2563eb";
-                }
-              }}
             >
               <AnimatePresence mode="wait">
                 {isLoading ? (
@@ -621,7 +594,7 @@ export function LoginForm() {
                 setStep("google-signin");
                 setUserEmail("");
               }}
-              className="w-full text-sm text-gray-400 dark:text-gray-400 light:text-gray-600 hover:text-gray-300 dark:hover:text-gray-300 light:hover:text-gray-700 py-2"
+              className="w-full text-sm text-muted-foreground hover:text-foreground/80 dark:hover:text-foreground/80 light:hover:text-gray-700 py-2"
             >
               Sign out
             </button>

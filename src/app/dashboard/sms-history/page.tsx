@@ -31,7 +31,7 @@ function SMSHistorySkeleton() {
   return (
     <div className="space-y-3">
       {[...Array(5)].map((_, i) => (
-        <div key={i} className="glass rounded-xl p-4 space-y-3">
+        <div key={i} className="glass p-4 space-y-3">
           <div className="flex items-start gap-3">
             <SkeletonBox width={32} height={32} rounded="lg" />
             <div className="flex-1 space-y-2">
@@ -85,7 +85,7 @@ function classify(text: string): { label: string; className: string } {
     return { label: "Fees", className: "bg-emerald-500/10 text-emerald-400" };
   if (t.includes("exam") || t.includes("marks") || t.includes("result"))
     return { label: "Exams", className: "bg-blue-500/10 text-blue-400" };
-  return { label: "General", className: "bg-white/10 text-gray-300" };
+  return { label: "General", className: "bg-foreground/[0.09] text-foreground/80" };
 }
 
 export default function SMSHistoryPage() {
@@ -229,17 +229,17 @@ export default function SMSHistoryPage() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground/70" />
         <Input
           placeholder="Search message text..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="pl-10 pr-10 h-11 bg-white/5 border-white/10"
+          className="pl-10 pr-10 h-11 bg-foreground/[0.05] border-border/60"
         />
         {query && (
           <button
             onClick={() => setQuery("")}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/70 hover:text-foreground/80"
           >
             <X className="h-4 w-4" />
           </button>
@@ -283,9 +283,9 @@ export default function SMSHistoryPage() {
         groups.map(([day, items]) => (
           <div key={day} className="space-y-3">
             <div className="flex items-center gap-3">
-              <span className="text-xs font-medium text-gray-400">{day}</span>
-              <span className="h-px flex-1 bg-white/10" />
-              <span className="text-xs text-gray-600 tabular-nums">{items.length}</span>
+              <span className="text-xs font-medium text-muted-foreground">{day}</span>
+              <span className="h-px flex-1 bg-foreground/[0.09]" />
+              <span className="text-xs text-muted-foreground/60 tnum">{items.length}</span>
             </div>
 
             {items.map((message, index) => {
@@ -293,7 +293,7 @@ export default function SMSHistoryPage() {
               return (
                 <div
                   key={`${day}-${index}`}
-                  className="glass rounded-xl p-4 transition-colors hover:bg-white/[0.07]"
+                  className="glass p-4 transition-colors hover:bg-white/[0.07]"
                 >
                   <div className="flex items-start gap-3">
                     <div className="p-2 rounded-lg bg-blue-500/10 shrink-0">
@@ -310,12 +310,12 @@ export default function SMSHistoryPage() {
                         >
                           {tag.label}
                         </span>
-                        <span className="text-xs text-gray-500 tabular-nums ml-auto">
+                        <span className="text-xs text-muted-foreground/70 tnum ml-auto">
                           {formatDate(message.date_and_time)}
                         </span>
                       </div>
 
-                      <p className="text-sm text-gray-300 dark:text-gray-300 light:text-gray-700 leading-relaxed whitespace-pre-wrap break-words">
+                      <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-wrap break-words">
                         {message.sms_description}
                       </p>
                     </div>
