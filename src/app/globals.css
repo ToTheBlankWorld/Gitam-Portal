@@ -652,6 +652,106 @@ html.light .ambient-glow {
   background: transparent;
 }
 
+/* ── Brand wordmark ───────────────────────────────────────────────────────
+   The login hero type. Two copies of the same string stacked in one grid
+   cell: a blurred blue copy underneath for the bloom, and the real face on
+   top carrying a text-clipped gradient. The shine is `background-position`
+   sweeping across that gradient - no extra element, no layout work, and it
+   composites on the GPU.
+
+   The bloom is a real element rather than a ::before on the face, because
+   `background-clip: text` folds descendant text into its own clip region and
+   would paint the gradient over the blur. */
+.brand-wordmark {
+  display: inline-grid;
+  font-family: var(--font-display), var(--font-geist-sans), system-ui, sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  /* Leaves room for the blur to bleed instead of clipping it at the box. */
+  padding: 0.12em 0.06em;
+  transition: letter-spacing 400ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.brand-wordmark:hover {
+  letter-spacing: -0.012em;
+}
+
+.brand-wordmark > * {
+  grid-area: 1 / 1;
+}
+
+.brand-wordmark-face {
+  background-image: linear-gradient(
+    100deg,
+    #a8c1e8 0%,
+    #ffffff 18%,
+    #c9dcff 32%,
+    #ffffff 46%,
+    #60a5fa 56%,
+    #ffffff 68%,
+    #b7cdf2 84%,
+    #8fb4ee 100%
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: brand-sheen 9s linear infinite;
+}
+html.light .brand-wordmark-face {
+  background-image: linear-gradient(
+    100deg,
+    #1e293b 0%,
+    #0f172a 18%,
+    #1e40af 32%,
+    #0f172a 46%,
+    #2563eb 56%,
+    #0f172a 68%,
+    #1e293b 84%,
+    #334155 100%
+  );
+}
+
+/* The glow, not the text - the blur is what is actually visible. */
+.brand-wordmark-glow {
+  color: #3b82f6;
+  filter: blur(20px);
+  opacity: 0.42;
+  animation: brand-bloom 5s ease-in-out infinite;
+  pointer-events: none;
+  user-select: none;
+}
+html.light .brand-wordmark-glow {
+  color: #2563eb;
+  opacity: 0.22;
+}
+.brand-wordmark:hover .brand-wordmark-glow {
+  opacity: 0.72;
+}
+.brand-wordmark-glow {
+  transition: opacity 400ms ease;
+}
+
+@keyframes brand-sheen {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+@keyframes brand-bloom {
+  0%,
+  100% {
+    opacity: 0.34;
+    transform: scale(0.99);
+  }
+  50% {
+    opacity: 0.58;
+    transform: scale(1.02);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page-enter,
   .rise-in {
@@ -659,6 +759,14 @@ html.light .ambient-glow {
   }
   .beam-border::before {
     animation: none;
+  }
+  .brand-wordmark-face,
+  .brand-wordmark-glow {
+    animation: none;
+  }
+  .brand-wordmark,
+  .brand-wordmark-glow {
+    transition: none;
   }
 }
 

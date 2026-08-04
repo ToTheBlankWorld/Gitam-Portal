@@ -78,6 +78,8 @@ const config: Config = {
         // Tabular figures for marks, credits, fees and every stat tile.
         mono: ["var(--font-geist-mono)", "ui-monospace", "SFMono-Regular", "monospace"],
         heading: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
+        // Display face - brand wordmark only, not body or headings.
+        display: ["var(--font-display)", "var(--font-geist-sans)", "system-ui", "sans-serif"],
       },
       boxShadow: {
         // Focused blue bloom used on active nav items and hero stats.

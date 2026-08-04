@@ -3,7 +3,7 @@
 import { LoginForm } from "@/components/auth/login-form";
 import { BackgroundLines } from "@/components/ui/background-lines";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
-import { TextRoll } from "@/components/ui/text-roll";
+import { Wordmark } from "@/components/brand/wordmark";
 
 export default function HomePage() {
   return (
@@ -20,11 +20,9 @@ export default function HomePage() {
       </div>
 
       <div className="relative z-10 w-full max-w-md px-4">
-        {/* GitamRepo Title with TextRoll Animation */}
+        {/* GitamRepo wordmark - display face, sheen and bloom in globals.css */}
         <div className="mb-8 text-center">
-          <TextRoll className="text-4xl font-bold text-foreground">
-            GitamRepo
-          </TextRoll>
+          <Wordmark className="text-4xl sm:text-5xl" />
         </div>
 
         {/* Login Form */}

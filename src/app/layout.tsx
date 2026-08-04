@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
+import { Space_Grotesk } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
@@ -12,6 +13,16 @@ import { DevToolsProtection } from "@/components/security/devtools-protection";
 // Geist ships with the package rather than being fetched from Google Fonts, so
 // there is no network hop at build or runtime and no flash of fallback text.
 // Geist Mono carries the tabular figures used across marks and fee tables.
+
+// Space Grotesk is the display face - the brand wordmark only, never body copy.
+// next/font downloads and self-hosts it at build time, so the runtime still
+// makes no request to Google; the font file ships from our own origin.
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  weight: ["500", "700"],
+  variable: "--font-display",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://gitamrepo.vercel.app"),
@@ -109,7 +120,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${GeistSans.variable} ${GeistMono.variable} font-sans antialiased`}
+        className={`${GeistSans.variable} ${GeistMono.variable} ${spaceGrotesk.variable} font-sans antialiased`}
         suppressHydrationWarning
       >
         <ThemeProvider
