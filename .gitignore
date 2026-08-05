@@ -33,6 +33,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# InsForge migration dump (contains real user rows and secret values)
+backup/insforge-migration
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
