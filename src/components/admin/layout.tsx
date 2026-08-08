@@ -18,6 +18,7 @@ import {
   Zap,
   Shield,
   Loader2,
+  BarChart3,
 } from "lucide-react";
 import { GitamRepoLogo } from "@/components/brand/gitamrepo-logo";
 import { NavProgress } from "@/components/ui/nav-progress";
@@ -34,6 +35,7 @@ const navItems = [
   { title: "Rate Limit Control", href: "/admin/rate-limit-control", icon: Zap },
   { title: "Server Settings", href: "/admin/server-settings", icon: Settings },
   { title: "Search Logs", href: "/admin/search-logs-by-user", icon: History },
+  { title: "Search Analytics", href: "/admin/search-analytics", icon: BarChart3 },
 ];
 
 const COLLAPSE_KEY = "admin_sidebar_collapsed";

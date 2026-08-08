@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { SkeletonBox } from "@/components/ui/skeleton-loader";
 import { PageHeader, StatTile, Panel } from "@/components/dashboard/page-kit";
+import { ColumnChart } from "@/components/admin/column-chart";
 import { cn } from "@/lib/utils";
 
 interface SearchEntry {
@@ -245,21 +246,15 @@ export default function AdminAnalyticsPage() {
             No searches recorded in the last 7 days.
           </p>
         ) : (
-          <div className="flex items-end justify-between gap-2 h-52">
-            {data.daily.map((day) => (
-              <div key={day.date} className="flex-1 flex flex-col items-center gap-2 group">
-                <span className="text-[11px] text-muted-foreground tnum opacity-0 group-hover:opacity-100 transition-opacity">
-                  {day.count}
-                </span>
-                <div
-                  className="w-full rounded-t-md bg-gradient-to-t from-violet-600 to-violet-400 transition-all duration-300 group-hover:from-violet-500 group-hover:to-violet-300"
-                  style={{ height: `${Math.max(2, (day.count / peak) * 100)}%` }}
-                  title={`${day.label}: ${day.count} searches`}
-                />
-                <span className="text-[11px] text-muted-foreground">{day.label}</span>
-              </div>
-            ))}
-          </div>
+          <ColumnChart
+            data={data.daily.map((day) => ({
+              key: day.date,
+              label: day.label,
+              value: day.count,
+            }))}
+            height={240}
+            labelEvery={1}
+          />
         )}
       </Panel>
 
@@ -284,6 +279,12 @@ export default function AdminAnalyticsPage() {
             icon={History}
             title="Search Logs"
             description="Who looked up what"
+          />
+          <QuickLink
+            onClick={() => router.push("/admin/search-analytics")}
+            icon={BarChart3}
+            title="Search Analytics"
+            description="Day, week and month reports"
           />
           <QuickLink
             onClick={() => router.push("/admin/protection-list")}
