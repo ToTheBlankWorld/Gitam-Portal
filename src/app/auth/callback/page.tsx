@@ -50,25 +50,50 @@ function AuthCallbackContent() {
 
           console.log("[AuthCallback] User data:", { email, fullName, photoUrl });
 
-          // Save to localStorage for immediate access
-          localStorage.setItem("userEmail", email);
-          localStorage.setItem("userFullName", fullName);
-          localStorage.setItem("userPhoto", photoUrl);
-          localStorage.setItem("userRole", "user"); // Default role, will be fetched from DB on choice-page
+          // Save to localStorage for immediate access. Wrapped because Safari
+          // private mode throws on write, and a throw here used to skip the
+          // redirect entirely.
+          try {
+            localStorage.setItem("userEmail", email);
+            localStorage.setItem("userFullName", fullName);
+            localStorage.setItem("userPhoto", photoUrl);
+            localStorage.setItem("userRole", "user"); // Default role, will be fetched from DB on choice-page
+          } catch (storageError) {
+            console.warn("[AuthCallback] localStorage unavailable:", storageError);
+          }
+
+          // A fresh sign-in clears the loop guard set by a previous bounce.
+          try {
+            sessionStorage.removeItem("skipChoiceRedirect");
+          } catch {
+            /* ignore */
+          }
 
           // Force a small delay to ensure localStorage is synced
           await new Promise(resolve => setTimeout(resolve, 200));
 
           console.log("[AuthCallback] Saved to localStorage, redirecting to choice page...");
-          router.push("/choice-page");
+          router.replace("/choice-page");
         } else {
-          console.log("[AuthCallback] No session found after retries, redirecting to choice page");
-          router.push("/choice-page");
+          // No session means the OAuth exchange failed. Sending the user to
+          // /choice-page here started the loop: that page bounced straight back
+          // to "/" and "/" bounced back again. Go to sign-in and stay there.
+          console.log("[AuthCallback] No session found after retries, back to sign-in");
+          try {
+            sessionStorage.setItem("skipChoiceRedirect", "1");
+          } catch {
+            /* ignore */
+          }
+          router.replace("/");
         }
       } catch (error) {
         console.error("[AuthCallback] Error:", error);
-        // Still redirect to choice-page, which will handle missing session
-        router.push("/choice-page");
+        try {
+          sessionStorage.setItem("skipChoiceRedirect", "1");
+        } catch {
+          /* ignore */
+        }
+        router.replace("/");
       }
     };
 

@@ -18,6 +18,37 @@ import Image from "next/image";
 import { createInsForgeClient } from "@/lib/insforge/client";
 import { LayoutTextFlip } from "@/components/ui/layout-text-flip";
 
+// localStorage/sessionStorage throw in Safari private mode and whenever site
+// data is blocked. Treating a throw as "no session" is what let the sign-in
+// page and /choice-page redirect at each other forever.
+function safeGet(key: string): string {
+  try {
+    return localStorage.getItem(key) || "";
+  } catch {
+    return "";
+  }
+}
+
+function safeSet(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* storage unavailable - the InsForge session stays the source of truth */
+  }
+}
+
+// Set by /choice-page (or a failed callback) when it sends the user back here.
+// While it is set, this page must render the form instead of redirecting.
+function consumeChoiceRedirectGuard(): boolean {
+  try {
+    const flagged = sessionStorage.getItem("skipChoiceRedirect") === "1";
+    if (flagged) sessionStorage.removeItem("skipChoiceRedirect");
+    return flagged;
+  } catch {
+    return false;
+  }
+}
+
 const regnoSchema = z.object({
   regdno: z
     .string()
@@ -110,18 +141,22 @@ export function LoginForm() {
             return;
           }
           
+          // Did /choice-page just bounce us back here? If so, do not send the
+          // user straight back - that is the loop.
+          const cameBackFromChoice = consumeChoiceRedirectGuard();
+
           // FIRST: Check if user chose G-Repo from choice page (highest priority)
-          const ownerChosenGRepo = localStorage.getItem("ownerChosenGRepo");
+          const ownerChosenGRepo = safeGet("ownerChosenGRepo");
           if (ownerChosenGRepo === "true") {
             console.log("[LoginForm] User chose G-Repo mode, showing regdno form...");
             setUserEmail(email);
             // Store user data
-            localStorage.setItem("userEmail", email);
+            safeSet("userEmail", email);
             if (session.user.profile?.avatar_url) {
-              localStorage.setItem("userPhoto", session.user.profile.avatar_url);
+              safeSet("userPhoto", session.user.profile.avatar_url);
             }
             if (session.user.profile?.name) {
-              localStorage.setItem("userFullName", session.user.profile.name);
+              safeSet("userFullName", session.user.profile.name);
             }
             setStep("regdno");
             setShouldRender(true);
@@ -139,7 +174,7 @@ export function LoginForm() {
             
             if (userData?.role) {
               userRole = userData.role;
-              localStorage.setItem("userRole", userRole);
+              safeSet("userRole", userRole);
               console.log("[LoginForm] User role from DB:", userRole);
             }
           } catch (err) {
@@ -147,30 +182,30 @@ export function LoginForm() {
           }
 
           // If owner (and didn't choose G-Repo), redirect to choice page
-          if (userRole === "owner") {
+          if (userRole === "owner" && !cameBackFromChoice) {
             console.log("[LoginForm] Owner detected, redirecting to choice page...");
             setUserEmail(email);
-            localStorage.setItem("userEmail", email);
+            safeSet("userEmail", email);
             if (session.user.profile?.avatar_url) {
-              localStorage.setItem("userPhoto", session.user.profile.avatar_url);
+              safeSet("userPhoto", session.user.profile.avatar_url);
             }
             if (session.user.profile?.name) {
-              localStorage.setItem("userFullName", session.user.profile.name);
+              safeSet("userFullName", session.user.profile.name);
             }
             setShouldRender(false);
-            router.push("/choice-page");
+            router.replace("/choice-page");
             return;
           }
 
           // Show registration number form (server status already checked above)
           console.log("[LoginForm] Showing regdno form for:", email);
           setUserEmail(email);
-          localStorage.setItem("userEmail", email);
+          safeSet("userEmail", email);
           if (session.user.profile?.avatar_url) {
-            localStorage.setItem("userPhoto", session.user.profile.avatar_url);
+            safeSet("userPhoto", session.user.profile.avatar_url);
           }
           if (session.user.profile?.name) {
-            localStorage.setItem("userFullName", session.user.profile.name);
+            safeSet("userFullName", session.user.profile.name);
           }
           setStep("regdno");
           setShouldRender(true);
@@ -315,7 +350,7 @@ export function LoginForm() {
 
       // Store in cookies for compatibility with existing code
       console.log("[LoginForm] Calling API callback...");
-      const fullName = localStorage.getItem("userFullName") || "";
+      const fullName = safeGet("userFullName");
       const response = await fetch("/api/auth/callback", {
         method: "POST",
         headers: {
@@ -355,7 +390,7 @@ export function LoginForm() {
 
       // Store user role in localStorage for sidebar access control
       if (result.role) {
-        localStorage.setItem("userRole", result.role);
+        safeSet("userRole", result.role);
         console.log("[LoginForm] Stored user role:", result.role);
       }
 
@@ -363,7 +398,7 @@ export function LoginForm() {
       setLoginStatus("success");
 
       // Store email in localStorage for next login
-      localStorage.setItem("user_email", userEmail);
+      safeSet("user_email", userEmail);
       console.log("[LoginForm] Stored email in localStorage for next login");
 
       toast({
@@ -376,7 +411,7 @@ export function LoginForm() {
         console.log("[LoginForm] User role:", result.role);
         
         // Check if owner is in G-Repo mode
-        const ownerChosenGRepo = localStorage.getItem("ownerChosenGRepo");
+        const ownerChosenGRepo = safeGet("ownerChosenGRepo");
         
         // If user is owner and NOT in G-Repo mode, redirect to choice page
         if (result.role === "owner" && ownerChosenGRepo !== "true") {
@@ -588,7 +623,11 @@ export function LoginForm() {
             <button
               type="button"
               onClick={async () => {
-                localStorage.removeItem("user_email");
+                try {
+                  localStorage.removeItem("user_email");
+                } catch {
+                  /* ignore */
+                }
                 const insforge = createInsForgeClient();
                 await insforge.auth.signOut();
                 setStep("google-signin");

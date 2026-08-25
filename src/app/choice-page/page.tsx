@@ -6,6 +6,25 @@ import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { Settings, Zap, Crown, ArrowRight } from "lucide-react";
 import { SkeletonBox } from "@/components/ui/skeleton-loader";
 import { cn } from "@/lib/utils";
+import { createInsForgeClient } from "@/lib/insforge/client";
+
+// localStorage throws in Safari private mode and when site data is blocked.
+// A throw here used to read as "signed out" and start a redirect loop.
+function safeGet(key: string): string {
+  try {
+    return localStorage.getItem(key) || "";
+  } catch {
+    return "";
+  }
+}
+
+function safeSet(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* storage unavailable - the session stays the source of truth */
+  }
+}
 
 function ChoicePageSkeleton() {
   return (
@@ -35,22 +54,46 @@ export default function OwnerChoicePage() {
   useEffect(() => {
     const fetchUserData = async () => {
       try {
-        const email = localStorage.getItem("userEmail") || "";
-        const fullName = localStorage.getItem("userFullName") || "Student";
+        let email = safeGet("userEmail");
+        let fullName = safeGet("userFullName") || "Student";
 
-        // On iOS the email can lag behind in localStorage right after login.
-        let retriedEmail = email;
-        let attempts = 0;
-        while (!retriedEmail && attempts < 5) {
-          await new Promise((resolve) => setTimeout(resolve, 200));
-          retriedEmail = localStorage.getItem("userEmail") || "";
-          attempts++;
+        // The InsForge session - not localStorage - is the source of truth here.
+        // Reading a missing "userEmail" as "signed out" bounced the user to "/",
+        // which sent owners straight back to this page: an endless ping-pong.
+        if (!email) {
+          const insforge = createInsForgeClient();
+          for (let attempt = 0; attempt < 4 && !email; attempt++) {
+            const { data } = await insforge.auth.getCurrentSession();
+            const session = data?.session;
+
+            if (session?.user?.email) {
+              email = session.user.email;
+              fullName = session.user.profile?.name || fullName;
+              safeSet("userEmail", email);
+              safeSet("userFullName", fullName);
+              if (session.user.profile?.avatar_url) {
+                safeSet("userPhoto", session.user.profile.avatar_url);
+              }
+              break;
+            }
+
+            await new Promise((resolve) => setTimeout(resolve, 300));
+          }
         }
 
-        if (!retriedEmail) {
-          router.push("/");
+        if (!email) {
+          // Really signed out. Flag it so "/" renders the sign-in form instead
+          // of redirecting back here.
+          try {
+            sessionStorage.setItem("skipChoiceRedirect", "1");
+          } catch {
+            /* ignore */
+          }
+          router.replace("/");
           return;
         }
+
+        const retriedEmail = email;
 
         setUserEmail(retriedEmail);
         setUserFullName(fullName);
@@ -64,9 +107,9 @@ export default function OwnerChoicePage() {
         const role = data.role || "user";
         setUserRole(role);
 
-        localStorage.setItem("userRole", role);
+        safeSet("userRole", role);
         if (data.fullName) {
-          localStorage.setItem("userFullName", data.fullName);
+          safeSet("userFullName", data.fullName);
           setUserFullName(data.fullName);
         }
       } catch (error) {
@@ -118,7 +161,14 @@ export default function OwnerChoicePage() {
 
           <ChoiceCard
             onClick={() => {
-              localStorage.setItem("ownerChosenGRepo", "true");
+              safeSet("ownerChosenGRepo", "true");
+              // Belt and braces: if the write above was swallowed by blocked
+              // storage, this still stops "/" from redirecting back here.
+              try {
+                sessionStorage.setItem("skipChoiceRedirect", "1");
+              } catch {
+                /* ignore */
+              }
               router.push("/");
             }}
             icon={Zap}
