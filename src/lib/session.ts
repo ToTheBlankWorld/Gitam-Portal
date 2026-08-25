@@ -28,6 +28,18 @@ function decrypt(encryptedText: string, key: string): string {
   return decrypted;
 }
 
+/**
+ * AES-CBC helpers shared with the auth routes, so cookie values are encrypted
+ * the same way everywhere instead of each route carrying its own copy.
+ */
+export function encryptCookieValue(text: string): string {
+  return encrypt(text, process.env.SESSION_SECRET || "default-key-change-this");
+}
+
+export function decryptCookieValue(encryptedText: string): string {
+  return decrypt(encryptedText, process.env.SESSION_SECRET || "default-key-change-this");
+}
+
 export interface SessionData {
   userId: string;
   studentId: string;

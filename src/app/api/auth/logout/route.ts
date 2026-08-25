@@ -12,6 +12,7 @@ export async function POST(request: NextRequest) {
     cookieStore.delete("gitamrepo_session");
     cookieStore.delete("gitamrepo_user");
     cookieStore.delete("gitamrepo_email");
+    cookieStore.delete("gitamrepo_auth");
     cookieStore.delete("GITAM_SESSION_ID");
     cookieStore.delete("GAPI_AUTH");
 

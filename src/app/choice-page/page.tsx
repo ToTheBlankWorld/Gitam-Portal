@@ -7,6 +7,7 @@ import { Settings, Zap, Crown, ArrowRight } from "lucide-react";
 import { SkeletonBox } from "@/components/ui/skeleton-loader";
 import { cn } from "@/lib/utils";
 import { createInsForgeClient } from "@/lib/insforge/client";
+import { resolveAuthUser } from "@/lib/auth-session";
 
 // localStorage throws in Safari private mode and when site data is blocked.
 // A throw here used to read as "signed out" and start a redirect loop.
@@ -57,28 +58,22 @@ export default function OwnerChoicePage() {
         let email = safeGet("userEmail");
         let fullName = safeGet("userFullName") || "Student";
 
-        // The InsForge session - not localStorage - is the source of truth here.
-        // Reading a missing "userEmail" as "signed out" bounced the user to "/",
-        // which sent owners straight back to this page: an endless ping-pong.
-        if (!email) {
-          const insforge = createInsForgeClient();
-          for (let attempt = 0; attempt < 4 && !email; attempt++) {
-            const { data } = await insforge.auth.getCurrentSession();
-            const session = data?.session;
+        // The real session - not localStorage - decides. resolveAuthUser asks
+        // InsForge first and falls back to the first-party cookie minted at
+        // /auth/callback, which is what survives on a deployed origin where the
+        // InsForge refresh cookie is third-party and gets blocked.
+        const authUser = await resolveAuthUser(createInsForgeClient(), { attempts: 3 });
 
-            if (session?.user?.email) {
-              email = session.user.email;
-              fullName = session.user.profile?.name || fullName;
-              safeSet("userEmail", email);
-              safeSet("userFullName", fullName);
-              if (session.user.profile?.avatar_url) {
-                safeSet("userPhoto", session.user.profile.avatar_url);
-              }
-              break;
-            }
-
-            await new Promise((resolve) => setTimeout(resolve, 300));
-          }
+        if (authUser) {
+          email = authUser.email;
+          fullName = authUser.fullName || fullName;
+          safeSet("userEmail", email);
+          safeSet("userFullName", fullName);
+          if (authUser.photoUrl) safeSet("userPhoto", authUser.photoUrl);
+        } else if (email) {
+          // localStorage says signed in but no live session backs it up.
+          // Stale data from an older sign-in - do not trust it.
+          email = "";
         }
 
         if (!email) {

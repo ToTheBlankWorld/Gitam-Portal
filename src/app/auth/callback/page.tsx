@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { createInsForgeClient } from "@/lib/insforge/client";
 import { AdvancedAuthLoader } from "@/components/effects/advanced-auth-loader";
+import { persistServerAuthSession } from "@/lib/auth-session";
 
 function AuthCallbackContent() {
   const router = useRouter();
@@ -49,6 +50,17 @@ function AuthCallbackContent() {
           const photoUrl = session.user.profile?.avatar_url || "";
 
           console.log("[AuthCallback] User data:", { email, fullName, photoUrl });
+
+          // This is the only moment we are guaranteed to hold an access token:
+          // InsForge keeps it in memory, and its refresh cookie is third-party
+          // once deployed, so it will not come back on the next page load.
+          // Mirror the identity into a first-party cookie now.
+          if (session.accessToken) {
+            const mirrored = await persistServerAuthSession(session.accessToken);
+            console.log("[AuthCallback] Server session mirrored:", !!mirrored);
+          } else {
+            console.warn("[AuthCallback] No access token on session - cannot mirror");
+          }
 
           // Save to localStorage for immediate access. Wrapped because Safari
           // private mode throws on write, and a throw here used to skip the

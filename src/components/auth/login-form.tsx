@@ -16,6 +16,7 @@ import { ConnectionAlert } from "@/components/ui/connection-alert";
 import { cn } from "@/lib/utils";
 import Image from "next/image";
 import { createInsForgeClient } from "@/lib/insforge/client";
+import { clearServerAuthSession, resolveAuthUser } from "@/lib/auth-session";
 import { LayoutTextFlip } from "@/components/ui/layout-text-flip";
 
 // localStorage/sessionStorage throw in Safari private mode and whenever site
@@ -46,6 +47,31 @@ function consumeChoiceRedirectGuard(): boolean {
     return flagged;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Role lookup goes through the server route, which uses the service key.
+ * Querying the users table straight from the browser only worked while the SDK
+ * still had an in-memory token; on a deployed origin it silently returned
+ * nothing and every owner was demoted to a plain user.
+ */
+async function fetchUserRole(email: string): Promise<string> {
+  try {
+    const response = await fetch("/api/auth/check-user", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify({ email }),
+    });
+
+    if (!response.ok) return "user";
+
+    const data = await response.json();
+    return data?.role || "user";
+  } catch (error) {
+    console.error("[LoginForm] Role lookup failed:", error);
+    return "user";
   }
 }
 
@@ -105,26 +131,15 @@ export function LoginForm() {
       try {
         console.log("[LoginForm] Starting auth check...");
         const insforge = createInsForgeClient();
-        
-        // On iOS Safari, session may need extra time to be available
-        // Retry a few times with short delays
-        let session = null;
-        let attempts = 0;
-        const maxAttempts = 3;
-        
-        while (attempts < maxAttempts && !session) {
-          const { data } = await insforge.auth.getCurrentSession();
-          session = data?.session;
-          
-          if (!session && attempts < maxAttempts - 1) {
-            console.log(`[LoginForm] Session check attempt ${attempts + 1}/${maxAttempts}, waiting...`);
-            await new Promise(resolve => setTimeout(resolve, 300));
-          }
-          attempts++;
-        }
 
-        if (session?.user?.email) {
-          const email = session.user.email;
+        // Asks InsForge first, then the first-party cookie. On a deployed origin
+        // the InsForge refresh cookie is third-party and gets blocked, so the
+        // SDK alone reports "signed out" for a user who is in fact signed in -
+        // which is what sent clients back to this page after Google.
+        const authUser = await resolveAuthUser(insforge, { attempts: 3 });
+
+        if (authUser) {
+          const email = authUser.email;
           console.log("[LoginForm] Session exists:", email);
           
           // Validate email domain
@@ -137,6 +152,7 @@ export function LoginForm() {
               variant: "destructive",
             });
             await insforge.auth.signOut();
+            await clearServerAuthSession();
             setShouldRender(true);
             return;
           }
@@ -152,46 +168,25 @@ export function LoginForm() {
             setUserEmail(email);
             // Store user data
             safeSet("userEmail", email);
-            if (session.user.profile?.avatar_url) {
-              safeSet("userPhoto", session.user.profile.avatar_url);
-            }
-            if (session.user.profile?.name) {
-              safeSet("userFullName", session.user.profile.name);
-            }
+            if (authUser.photoUrl) safeSet("userPhoto", authUser.photoUrl);
+            if (authUser.fullName) safeSet("userFullName", authUser.fullName);
             setStep("regdno");
             setShouldRender(true);
             return;
           }
 
-          // Check user role from database
-          let userRole = "user";
-          try {
-            const { data: userData } = await insforge.database
-              .from("users")
-              .select("role")
-              .eq("email", email)
-              .single();
-            
-            if (userData?.role) {
-              userRole = userData.role;
-              safeSet("userRole", userRole);
-              console.log("[LoginForm] User role from DB:", userRole);
-            }
-          } catch (err) {
-            console.error("[LoginForm] Error checking user role:", err);
-          }
+          // Check user role (server-side, service key)
+          const userRole = await fetchUserRole(email);
+          safeSet("userRole", userRole);
+          console.log("[LoginForm] User role from DB:", userRole);
 
           // If owner (and didn't choose G-Repo), redirect to choice page
           if (userRole === "owner" && !cameBackFromChoice) {
             console.log("[LoginForm] Owner detected, redirecting to choice page...");
             setUserEmail(email);
             safeSet("userEmail", email);
-            if (session.user.profile?.avatar_url) {
-              safeSet("userPhoto", session.user.profile.avatar_url);
-            }
-            if (session.user.profile?.name) {
-              safeSet("userFullName", session.user.profile.name);
-            }
+            if (authUser.photoUrl) safeSet("userPhoto", authUser.photoUrl);
+            if (authUser.fullName) safeSet("userFullName", authUser.fullName);
             setShouldRender(false);
             router.replace("/choice-page");
             return;
@@ -201,12 +196,8 @@ export function LoginForm() {
           console.log("[LoginForm] Showing regdno form for:", email);
           setUserEmail(email);
           safeSet("userEmail", email);
-          if (session.user.profile?.avatar_url) {
-            safeSet("userPhoto", session.user.profile.avatar_url);
-          }
-          if (session.user.profile?.name) {
-            safeSet("userFullName", session.user.profile.name);
-          }
+          if (authUser.photoUrl) safeSet("userPhoto", authUser.photoUrl);
+          if (authUser.fullName) safeSet("userFullName", authUser.fullName);
           setStep("regdno");
           setShouldRender(true);
         } else {
@@ -277,32 +268,22 @@ export function LoginForm() {
       console.log("[LoginForm] Submitting registration number:", data.regdno);
       
       const insforge = createInsForgeClient();
-      const {
-        data: { session },
-      } = await insforge.auth.getCurrentSession();
 
-      if (!session?.user) {
+      // Same reason as the auth check above: on a deployed origin the SDK often
+      // has no session to hand back, so falling through to the first-party
+      // cookie is what keeps this submit from failing with "Not authenticated".
+      const authUser = await resolveAuthUser(insforge, { attempts: 2 });
+
+      if (!authUser) {
         throw new Error("Not authenticated");
       }
 
-      console.log("[LoginForm] Session user:", session.user.email);
+      const signedInEmail = authUser.email;
+      console.log("[LoginForm] Session user:", signedInEmail);
 
       // CHECK IF USER IS OWNER first
-      let userRole = "user";
-      try {
-        const { data: userData } = await insforge.database
-          .from("users")
-          .select("role")
-          .eq("email", session.user.email)
-          .single();
-        
-        if (userData?.role) {
-          userRole = userData.role;
-          console.log("[LoginForm] User role:", userRole);
-        }
-      } catch (err) {
-        console.error("[LoginForm] Error checking user role:", err);
-      }
+      const userRole = await fetchUserRole(signedInEmail);
+      console.log("[LoginForm] User role:", userRole);
 
       // CHECK IF REGISTRATION IS PROTECTED (but allow if owner OR if user's email matches owner_email)
       console.log("[LoginForm] Checking if registration is protected...");
@@ -318,8 +299,8 @@ export function LoginForm() {
           console.log("[LoginForm] Registration is protected!");
           
           // Check if the signed-in user is the owner of this protected data (by email match)
-          const isOwnerOfData = protectionData.owner_email && userEmail && 
-            protectionData.owner_email.toLowerCase() === userEmail.toLowerCase();
+          const isOwnerOfData = protectionData.owner_email && signedInEmail &&
+            protectionData.owner_email.toLowerCase() === signedInEmail.toLowerCase();
           
           if (isOwnerOfData) {
             console.log("[LoginForm] User email matches owner_email - allowing access to own protected data");
@@ -350,15 +331,16 @@ export function LoginForm() {
 
       // Store in cookies for compatibility with existing code
       console.log("[LoginForm] Calling API callback...");
-      const fullName = safeGet("userFullName");
+      const fullName = authUser.fullName || safeGet("userFullName");
       const response = await fetch("/api/auth/callback", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
         },
+        credentials: "same-origin",
         body: JSON.stringify({
           regdno: data.regdno,
-          email: userEmail,
+          email: signedInEmail,
           fullName: fullName,
         }),
       });
@@ -398,12 +380,12 @@ export function LoginForm() {
       setLoginStatus("success");
 
       // Store email in localStorage for next login
-      safeSet("user_email", userEmail);
+      safeSet("user_email", signedInEmail);
       console.log("[LoginForm] Stored email in localStorage for next login");
 
       toast({
         title: "Welcome! 👋",
-        description: `Logged in as ${userEmail}`,
+        description: `Logged in as ${signedInEmail}`,
         variant: "success",
       });
 
@@ -630,6 +612,7 @@ export function LoginForm() {
                 }
                 const insforge = createInsForgeClient();
                 await insforge.auth.signOut();
+                await clearServerAuthSession();
                 setStep("google-signin");
                 setUserEmail("");
               }}
