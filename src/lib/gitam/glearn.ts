@@ -212,6 +212,9 @@ const PROXY_ACTIONS: Record<string, string> = {
   getbacklogdata: "results.backlogs",
   student_assessement: "results.assessment",
   student_smshistorydelts: "sms",
+  getsecuritydetails: "security.details",
+  getdisciplinary: "disciplinary.records",
+  residencedet: "residence.current",
 };
 
 /**
@@ -847,4 +850,210 @@ export async function getSMSHistory(regdno: string, semester: number): Promise<G
       if (Number.isNaN(ta) || Number.isNaN(tb)) return 0;
       return tb - ta;
     });
+}
+
+// =============================================================================
+// Security details (gate / hostel entry-exit)
+// =============================================================================
+
+export interface GlearnSecurityEntry {
+  date: string;
+  checkIn: string;
+  checkOut: string;
+  /** Non-empty when this row reports a day the student did not leave the hostel. */
+  nightStay: boolean;
+  hasCheckIn: boolean;
+  hasCheckOut: boolean;
+}
+
+export interface GlearnSecurity {
+  entries: GlearnSecurityEntry[];
+  currentMonth: string;
+  currentMonthCount: number;
+  lastEntryDate: string | null;
+}
+
+interface RawSecurityRow {
+  date: string | null;
+  check_in: string | null;
+  check_out: string | null;
+}
+
+/**
+ * Hostel gate log from /student/getsecuritydetails. One row per day the student
+ * was on campus, earlier dates first. A row can carry just an in or just an out
+ * (late-night returns get logged the same day); if both are missing the row is
+ * noise - glearn pads some payloads with an unused "date" cell.
+ */
+export async function getSecurityDetails(regdno: string): Promise<GlearnSecurity> {
+  const rows = await glearnJson<RawSecurityRow[]>(
+    `/student/getsecuritydetails?regno=${encodeURIComponent(regdno)}`,
+    `security:${regdno}`
+  );
+
+  const entries: GlearnSecurityEntry[] = (Array.isArray(rows) ? rows : [])
+    .map((r) => {
+      const date = str(r.date);
+      const checkIn = str(r.check_in);
+      const checkOut = str(r.check_out);
+      if (!date || (!checkIn && !checkOut)) return null;
+      return {
+        date,
+        checkIn,
+        checkOut,
+        nightStay: Boolean(checkIn && !checkOut),
+        hasCheckIn: Boolean(checkIn),
+        hasCheckOut: Boolean(checkOut),
+      };
+    })
+    .filter((e): e is GlearnSecurityEntry => e !== null)
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date));
+
+  const now = new Date();
+  const currentMonth = now.toLocaleString("en-US", { month: "long", year: "numeric" });
+  const currentMonthCount = entries.filter(
+    (e) => now.toLocaleString("en-US", { month: "short", year: "numeric" }) ===
+      formatEntryMonth(e.date)
+  ).length;
+
+  return {
+    entries,
+    currentMonth,
+    currentMonthCount,
+    lastEntryDate: entries.length ? entries[entries.length - 1].date : null,
+  };
+}
+
+const formatEntryMonth = (date: string): string => {
+  const d = new Date(date.replace(/\s+/g, " "));
+  return isNaN(d.getTime()) ? "" : d.toLocaleString("en-US", { month: "short", year: "numeric" });
+};
+
+// =============================================================================
+// Disciplinary records
+// =============================================================================
+
+/** glearn serves the remarks as an HTML fragment; strip it to plain text. */
+function stripHtml(html: string): string {
+  return html
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/p>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+export interface GlearnDisciplinaryCase {
+  id: string;
+  regdno: string;
+  loggedAt: string;
+  remarks: string;
+  reportedBy: string;
+}
+
+export interface GlearnDisciplinary {
+  cases: GlearnDisciplinaryCase[];
+}
+
+interface RawDisciplinaryRow {
+  id: string | null;
+  regdno: string | null;
+  time: string | null;
+  remarks: string | null;
+  user_name: string | null;
+}
+
+/**
+ * Case log from /Student/GetDisciplinary - one row per incident. The remarks
+ * are an HTML paragraph describing what happened; the free-text fields other
+ * portals expose (incident date, offence, punishment) are not part of this row.
+ */
+export async function getDisciplinary(regdno: string): Promise<GlearnDisciplinary> {
+  const rows = await glearnJson<RawDisciplinaryRow[]>(
+    `/Student/GetDisciplinary?regdno=${encodeURIComponent(regdno)}`,
+    `disciplinary:${regdno}`
+  );
+
+  const cases = (Array.isArray(rows) ? rows : [])
+    .map((r) => {
+      const remarks = stripHtml(str(r.remarks));
+      if (!remarks && !str(r.id)) return null;
+      return {
+        id: str(r.id),
+        regdno: str(r.regdno) || regdno,
+        loggedAt: str(r.time),
+        remarks,
+        reportedBy: str(r.user_name),
+      };
+    })
+    .filter((c): c is GlearnDisciplinaryCase => c !== null)
+    .sort((a, b) => Date.parse(b.loggedAt) - Date.parse(a.loggedAt));
+
+  return { cases };
+}
+
+// =============================================================================
+// Residence (hostel) details
+// =============================================================================
+
+/**
+ * One residence record. `build_room` is the hostel / block name, `buildingname`
+ * the room number, `status` the floor or hall, and `date` (history rows only)
+ * the allotment date.
+ */
+export interface GlearnResidence {
+  hostler: boolean;
+  hostel: string;
+  room: string;
+  flooredBlock: string;
+  allocatedOn: string | null;
+  regdno: string;
+}
+
+interface RawResidenceRow {
+  regdno: string | null;
+  build_room: string | null;
+  buildingname: string | null;
+  status: string | null;
+  date: string | null;
+}
+
+/**
+ * /Student/residencedet returns a single row per type. type=regdet is the
+ * current allotment; type=reghisdet is the same record with an allocation date.
+ */
+export async function getResidence(regdno: string): Promise<GlearnResidence> {
+  const id = encodeURIComponent(regdno);
+
+  const [current, history] = await Promise.all([
+    glearnJson<RawResidenceRow[]>(
+      `/Student/residencedet?regno=${id}&type=regdet`,
+      `residence:current:${regdno}`
+    ),
+    glearnJson<RawResidenceRow[]>(
+      `/Student/residencedet?regno=${id}&type=reghisdet`,
+      `residence:history:${regdno}`
+    ),
+  ]);
+
+  const currentRow = (Array.isArray(current) ? current : [])[0] || null;
+  const historyRow = (Array.isArray(history) ? history : [])[0] || null;
+
+  const hostel = str(currentRow?.build_room ?? historyRow?.build_room);
+  const room = str(currentRow?.buildingname ?? historyRow?.buildingname);
+  const flooredBlock = str(currentRow?.status ?? historyRow?.status);
+  const allocatedOn = str(historyRow?.date);
+
+  return {
+    hostler: Boolean(hostel || room),
+    hostel,
+    room,
+    flooredBlock,
+    allocatedOn: allocatedOn || null,
+    regdno: str(currentRow?.regdno ?? historyRow?.regdno) || regdno,
+  };
 }

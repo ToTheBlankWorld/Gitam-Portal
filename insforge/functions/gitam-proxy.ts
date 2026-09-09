@@ -43,6 +43,22 @@ const ACTIONS: Record<string, (p: URLSearchParams) => string> = {
       p,
       "semester"
     )}`,
+
+  // Security gate / hostel entry-exit log. Note: glearn spells this endpoint
+  // with a lowercase "student" and a "regno" query param - unlike most others.
+  "security.details": (p) =>
+    `${GLEARN_BASE}/student/getsecuritydetails?regno=${id(p, "regdno")}`,
+
+  // Disciplinary / misconduct case log.
+  "disciplinary.records": (p) =>
+    `${GLEARN_BASE}/Student/GetDisciplinary?regdno=${id(p, "regdno")}`,
+
+  // Residence (hostel) details and history. type=regdet is the current room,
+  // type=reghisdet the allotment history.
+  "residence.current": (p) =>
+    `${GLEARN_BASE}/Student/residencedet?regno=${id(p, "regdno")}&type=regdet`,
+  "residence.history": (p) =>
+    `${GLEARN_BASE}/Student/residencedet?regno=${id(p, "regdno")}&type=reghisdet`,
 };
 
 /** Binary actions relay bytes rather than JSON. */

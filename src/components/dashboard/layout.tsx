@@ -19,6 +19,9 @@ import {
   Shield,
   Edit3,
   MessageCircle,
+  ShieldCheck,
+  Gavel,
+  Home,
 } from "lucide-react";
 import { GitamRepoLogo } from "@/components/brand/gitamrepo-logo";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
@@ -46,6 +49,9 @@ const navItems: NavItem[] = [
   { title: "Faculty", href: "/dashboard/faculty", icon: Users },
   { title: "Student Profile", href: "/dashboard/profile", icon: UserRound },
   { title: "SMS History", href: "/dashboard/sms-history", icon: MessageCircle },
+  { title: "Security Log", href: "/dashboard/security", icon: ShieldCheck },
+  { title: "Disciplinary", href: "/dashboard/disciplinary", icon: Gavel },
+  { title: "Residence", href: "/dashboard/residence", icon: Home },
 ];
 
 const COLLAPSE_KEY = "sidebar_collapsed";

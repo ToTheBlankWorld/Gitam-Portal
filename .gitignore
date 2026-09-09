@@ -45,6 +45,8 @@ next-env.d.ts
 .vscode
 # InsForge & AI agent skills
 .insforge
+# opencode config (contains live provider API key)
+opencode.json
 .agent
 .agents
 .augment
