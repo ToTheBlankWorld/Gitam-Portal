@@ -655,17 +655,23 @@ function SemesterTable({ semester }: { semester: ResultSemester }) {
                     {subject.credits}
                   </td>
                   <td className="py-3 px-3 text-center">
-                    <span
-                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
-                      style={
-                        subject.passed
-                          ? { background: "rgba(255,255,255,0.07)", color: "#e5e7eb" }
-                          : { background: `${CRITICAL}22`, color: CRITICAL }
-                      }
-                    >
-                      {!subject.passed && <AlertTriangle className="h-3 w-3" />}
-                      {subject.grade || "--"}
-                    </span>
+                    {subject.grade ? (
+                      <span
+                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium"
+                        style={
+                          subject.passed
+                            ? { background: "rgba(255,255,255,0.07)", color: "#e5e7eb" }
+                            : { background: `${CRITICAL}22`, color: CRITICAL }
+                        }
+                      >
+                        {!subject.passed && <AlertTriangle className="h-3 w-3" />}
+                        {subject.grade}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-white/[0.04] text-muted-foreground/70">
+                        {subject.sessionals.length > 0 ? "Ongoing" : "--"}
+                      </span>
+                    )}
                   </td>
                   <td className="py-3 px-5 text-center font-semibold text-foreground tnum">
                     {subject.gradePoints ?? "--"}

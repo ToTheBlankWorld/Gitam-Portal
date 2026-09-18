@@ -1,9 +1,13 @@
 /**
  * GITAM glearn API Client
  *
- * Direct server-to-server calls to https://glearn.gitam.edu - no auth token,
- * no InsForge edge function proxy. Replaces the dead `gitam-batch` edge
- * function (Deno Deploy Classic sunset).
+ * All upstream traffic goes through the InsForge edge function
+ * (insforge/functions/gitam-proxy.ts), which is the only place GITAM URLs
+ * are known. The Next server never talks to glearn directly; the proxy is
+ * required and the client fails closed (returns null) if it is not configured.
+ *
+ * Invoke path is rebuilt here from the endpoint name into a proxy action:
+ *   GITAM_PROXY_URL?action=profile&regdno={regdno}
  *
  * Endpoints used:
  *   /Student/getstudentdetails?id={regdno}          - profile
@@ -23,8 +27,6 @@
 // Configuration
 // =============================================================================
 
-const GLEARN_BASE = "https://glearn.gitam.edu";
-const PHOTO_BASE = "https://doeresults.gitam.edu/photo/img.aspx";
 const FETCH_TIMEOUT = 15000;
 const CACHE_TTL = 60000; // 1 minute
 
@@ -193,9 +195,10 @@ export function clearGlearnCache(regdno?: string): void {
 }
 
 /**
- * Optional InsForge edge function that owns the upstream URLs (see
- * insforge/functions/gitam-proxy.ts). Set GITAM_PROXY_URL to route through it;
- * leave it unset and requests go straight to glearn from this server.
+ * Required InsForge edge function that owns the upstream URLs (see
+ * insforge/functions/gitam-proxy.ts). glearn traffic is ONLY ever routed
+ * through it; without it the client fails closed and returns null instead of
+ * falling back to a direct call.
  */
 const PROXY_URL = process.env.GITAM_PROXY_URL;
 
@@ -214,30 +217,43 @@ const PROXY_ACTIONS: Record<string, string> = {
   student_smshistorydelts: "sms",
   getsecuritydetails: "security.details",
   getdisciplinary: "disciplinary.records",
-  residencedet: "residence.current",
 };
 
 /**
- * Rewrites a glearn path to a proxy call. Returns null when the proxy is off or
- * the endpoint has no action yet, so an unmapped route still works directly
- * rather than failing.
+ * Rewrites a glearn path to a proxy call. Returns null when the proxy is not
+ * configured or the endpoint has no action yet, so the caller can fail closed
+ * instead of reaching glearn directly.
  */
 function toProxyUrl(path: string): string | null {
-  if (!PROXY_URL) return null;
+  if (!PROXY_URL) {
+    console.error("[glearn] GITAM_PROXY_URL is unset; blocking direct glearn calls");
+    return null;
+  }
 
   const [route, query = ""] = path.split("?");
+  const source = new URLSearchParams(query);
   const endpoint = route.split("/").pop()?.toLowerCase() ?? "";
-  const action = PROXY_ACTIONS[endpoint];
-  if (!action) return null;
+
+  let action = PROXY_ACTIONS[endpoint];
+  // Residence shares one endpoint and switches on ?type=: regdet = current,
+  // reghisdet = allotment history.
+  if (endpoint === "residencedet") {
+    action = source.get("type") === "reghisdet" ? "residence.history" : "residence.current";
+  }
+  if (!action) {
+    console.warn(`[glearn] no proxy action for endpoint "${endpoint}"`);
+    return null;
+  }
 
   // glearn spells the student number id/regno/regdno depending on the endpoint;
   // the proxy takes regdno for all of them.
-  const source = new URLSearchParams(query);
   const params = new URLSearchParams({ action });
   const regdno = source.get("regdno") ?? source.get("regno") ?? source.get("id");
   if (regdno) params.set("regdno", regdno);
   const semester = source.get("semester");
   if (semester) params.set("semester", semester);
+  const type = source.get("type");
+  if (type) params.set("type", type);
 
   return `${PROXY_URL}?${params.toString()}`;
 }
@@ -250,7 +266,8 @@ async function glearnJson<T>(path: string, cacheKey: string): Promise<T | null> 
   const cached = cacheGet<T>(cacheKey);
   if (cached !== undefined) return cached;
 
-  const url = toProxyUrl(path) ?? `${GLEARN_BASE}${path}`;
+  const url = toProxyUrl(path);
+  if (!url) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
 
@@ -669,6 +686,7 @@ interface RawInternalRow {
 
 interface RawAssessRow {
   subjectcode: string | null;
+  subjectname: string | null;
   semester: string | null;
   marks: string | null;
   grade: string | null;
@@ -676,6 +694,9 @@ interface RawAssessRow {
   assesmenttype: string | null;
   assestype: string | null;
   month: string | null;
+  year: string | null;
+  subject_credits: string | null;
+  subject_category: string | null;
 }
 
 export async function getResults(regdno: string): Promise<GlearnResults> {
@@ -701,6 +722,10 @@ export async function getResults(regdno: string): Promise<GlearnResults> {
   }
 
   const sessionalsByKey = new Map<string, Sessional[]>();
+  // Subject metadata for rows that have sessional/internal marks but no
+  // grade-sheet row yet (the current semester, mid-exam). Held separately so
+  // subjects can be materialized below without touching the grade sheet merge.
+  const assessMeta = new Map<string, { name: string; credits: number; category: string }>();
   if (Array.isArray(assessRows)) {
     for (const row of assessRows) {
       const k = key(row.semester, row.subjectcode);
@@ -714,6 +739,13 @@ export async function getResults(regdno: string): Promise<GlearnResults> {
         month: str(row.month),
       });
       sessionalsByKey.set(k, list);
+
+      const existing = assessMeta.get(k);
+      assessMeta.set(k, {
+        name: str(row.subjectname) || existing?.name || "",
+        credits: num(row.subject_credits) || existing?.credits || 0,
+        category: str(row.subject_category) || existing?.category || "",
+      });
     }
     for (const list of sessionalsByKey.values()) {
       list.sort((a, b) => a.type.localeCompare(b.type));
@@ -771,6 +803,52 @@ export async function getResults(regdno: string): Promise<GlearnResults> {
     }
   }
 
+  // Subjects that only carry sessional/internal marks (no grade-sheet row yet -
+  // e.g. the current semester after its S1/S2 sessionals) are materialized so
+  // the marksheet still shows them instead of dropping the whole semester.
+  const materializeAssessedKey = (row: RawAssessRow) => {
+    const code = str(row.subjectcode).toUpperCase();
+    const semNum = parseInt(str(row.semester), 10);
+    if (!code || !Number.isFinite(semNum) || semNum < 1 || semNum > 12) return;
+
+    let sem = bySemester.get(semNum);
+    if (!sem) {
+      sem = {
+        semester: semNum,
+        sgpa: "",
+        cgpa: "",
+        credits: "",
+        month: str(row.month),
+        year: str(row.year),
+        subjects: [],
+      };
+      bySemester.set(semNum, sem);
+    }
+
+    if (sem.subjects.some((s) => s.code === code)) return;
+
+    const meta =
+      assessMeta.get(key(row.semester, row.subjectcode)) ?? { name: "", credits: 0, category: "" };
+    sem.subjects.push({
+      code,
+      name: meta.name,
+      grade: "",
+      gradePoints: null,
+      credits: meta.credits,
+      category: meta.category,
+      subjectType: "",
+      resultType: "",
+      revalued: false,
+      passed: false,
+      internal: internalByKey.get(key(row.semester, row.subjectcode)) || "",
+      sessionals: sessionalsByKey.get(key(row.semester, row.subjectcode)) || [],
+    });
+  };
+
+  if (Array.isArray(assessRows)) {
+    for (const row of assessRows) materializeAssessedKey(row);
+  }
+
   const semesters = Array.from(bySemester.values()).sort((a, b) => a.semester - b.semester);
   for (const sem of semesters) {
     sem.subjects.sort((a, b) => a.code.localeCompare(b.code));
@@ -804,7 +882,14 @@ export async function getResults(regdno: string): Promise<GlearnResults> {
     count: counts.get(grade)!,
   }));
 
-  const latest = semesters[semesters.length - 1];
+  // Highest semester that actually has grades published. Sessional-only
+  // entries (marks not on the grade sheet yet) stay last in the list for the
+  // marksheet UI, but must not stand in as the CGPA / latest-graded semester.
+  const latest =
+    [...semesters]
+      .reverse()
+      .find((s) => str(s.sgpa) || s.subjects.some((subject) => subject.grade)) ??
+    semesters[semesters.length - 1];
 
   return {
     semesters,
