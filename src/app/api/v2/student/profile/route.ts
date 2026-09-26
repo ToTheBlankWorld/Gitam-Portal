@@ -82,7 +82,7 @@ export async function GET() {
       getCredits(regdno).catch(() => null),
     ]);
 
-    let profileName = profile?.name || session.studentName || "Student";
+    let profileName = profile?.name || credits?.student?.name || "Student";
 
     // Log the search and check rate limit BEFORE returning profile
     if (userEmail && userEmail.includes("@")) {
@@ -111,6 +111,10 @@ export async function GET() {
           registrationNumber: regdno,
           name: profileName,
           photoUrl: `/api/student/photo?regdno=${regdno}`,
+          batch: credits?.student?.batch || "",
+          semester: credits?.student?.semester ?? "",
+          department: credits?.student?.deptCode || "",
+          branch: credits?.student?.branchCode || "",
         },
       });
     }

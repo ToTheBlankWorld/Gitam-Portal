@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createInsForgeServiceClient } from "@/lib/insforge/server";
+import { requireRole } from "@/lib/role-middleware";
 
 /**
  * Admin API endpoint for search analytics.
@@ -155,27 +156,11 @@ function summarise(
 
 export async function GET(request: NextRequest) {
   try {
-    const userEmail = request.headers.get("x-user-email") || "";
-
-    if (!userEmail) {
-      return NextResponse.json({ error: "Unauthorized: Not logged in" }, { status: 401 });
-    }
+    // Server-verified identity from the session cookie.
+    const auth = await requireRole("admin");
+    if (!auth.ok) return auth.response;
 
     const insforge = createInsForgeServiceClient();
-
-    const { data: requester } = await insforge.database
-      .from("users")
-      .select("role")
-      .eq("email", userEmail)
-      .maybeSingle();
-
-    const role = requester?.role || null;
-    if (role !== "admin" && role !== "owner") {
-      return NextResponse.json(
-        { error: `Forbidden: Admin/Owner role required. Current role: ${role || "none"}` },
-        { status: 403 }
-      );
-    }
 
     // "Now" in IST wall-clock terms, so every bucket boundary below is IST.
     const nowIST = new Date(Date.now() + IST_OFFSET_MS);

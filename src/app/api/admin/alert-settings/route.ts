@@ -1,4 +1,5 @@
 import { createInsForgeServiceClient } from "@/lib/insforge/server";
+import { requireRole } from "@/lib/role-middleware";
 
 export async function GET() {
   try {
@@ -51,13 +52,11 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const userEmail = request.headers.get("x-user-email");
-    if (!userEmail) {
-      return Response.json(
-        { error: "Unauthorized - no email provided" },
-        { status: 401 }
-      );
-    }
+    // Owner-only mutation. GET stays public on purpose: the login page reads
+    // the alert banner. Identity comes from the session cookie, not headers.
+    const auth = await requireRole("owner");
+    if (!auth.ok) return auth.response;
+    const userEmail = auth.email;
 
     const { enabled, message, type } = await request.json();
     const insforge = createInsForgeServiceClient();

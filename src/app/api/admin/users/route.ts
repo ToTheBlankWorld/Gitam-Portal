@@ -92,9 +92,18 @@ export const PATCH = withRoleAuth("owner", async (request, context, userInfo) =>
       );
     }
 
+    // A no-match update used to report success - surface it as 404 instead
+    // so the admin UI does not claim a change that never happened.
+    if (!data || data.length === 0) {
+      return NextResponse.json(
+        { error: "User not found" },
+        { status: 404 }
+      );
+    }
+
     return NextResponse.json({
       success: true,
-      user: data?.[0],
+      user: data[0],
     });
   } catch (error) {
     console.error("[Update User] Error:", error);

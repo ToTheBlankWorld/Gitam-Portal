@@ -1,29 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createInsForgeServiceClient } from "@/lib/insforge/server";
-import { getUserRole } from "@/lib/roles";
-
-async function checkAdminAccess(email: string): Promise<boolean> {
-  try {
-    const userRole = await getUserRole(email);
-    return userRole === "owner";
-  } catch (error) {
-    console.error("[RateLimit API] Error checking admin access:", error);
-    return false;
-  }
-}
+import { requireRole } from "@/lib/role-middleware";
 
 // GET: Fetch all daily_search_quotas with pagination
 export async function GET(request: NextRequest) {
   try {
-    const userEmail = request.headers.get("x-user-email");
+    // Server-verified identity from the session cookie - the client-sent
+    // x-user-email header is untrusted and ignored.
+    const auth = await requireRole("owner");
+    if (!auth.ok) return auth.response;
 
-    // Check admin access
-    if (!userEmail || !(await checkAdminAccess(userEmail))) {
-      return NextResponse.json(
-        { error: "Unauthorized: Only admins can access this endpoint" },
-        { status: 403 }
-      );
-    }
+    const userEmail = auth.email;
 
     // Get page and pageSize from query params
     const searchParams = request.nextUrl.searchParams;
@@ -82,15 +69,10 @@ export async function GET(request: NextRequest) {
 // POST: Reset user's quota or perform other actions
 export async function POST(request: NextRequest) {
   try {
-    const userEmail = request.headers.get("x-user-email");
+    const auth = await requireRole("owner");
+    if (!auth.ok) return auth.response;
 
-    // Check admin access
-    if (!userEmail || !(await checkAdminAccess(userEmail))) {
-      return NextResponse.json(
-        { error: "Unauthorized: Only admins can access this endpoint" },
-        { status: 403 }
-      );
-    }
+    const userEmail = auth.email;
 
     const body = await request.json();
     const { action, userEmail: targetEmail } = body;

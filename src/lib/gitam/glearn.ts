@@ -1,13 +1,9 @@
 /**
- * GITAM glearn API Client
+ * Supabase Mumbai edge function (glearn-proxy) - the ONLY gateway to glearn.
+ * Falls back is NOT allowed; if unset the client fails closed.
  *
- * All upstream traffic goes through the InsForge edge function
- * (insforge/functions/gitam-proxy.ts), which is the only place GITAM URLs
- * are known. The Next server never talks to glearn directly; the proxy is
- * required and the client fails closed (returns null) if it is not configured.
- *
- * Invoke path is rebuilt here from the endpoint name into a proxy action:
- *   GITAM_PROXY_URL?action=profile&regdno={regdno}
+ * Invoke path: GLEARN_PROXY_URL?action=profile&regdno={regdno}&forceFunctionRegion=ap-south-1
+ * Auth: publishable key (apikey) + short-lived HMAC pass-token (Authorization).
  *
  * Endpoints used:
  *   /Student/getstudentdetails?id={regdno}          - profile
@@ -27,8 +23,20 @@
 // Configuration
 // =============================================================================
 
-const FETCH_TIMEOUT = 15000;
-const CACHE_TTL = 60000; // 1 minute
+// The edge function can take 15-40s to answer from its region when the
+// edge-to-upstream path is degraded (large results payloads trickle), so the
+// client timeout sits well above the proxy's own upstream timeout (28s TTFB).
+// One retry rides out cold starts. Proxy-only: this client never contacts
+// glearn directly, so upstream URLs stay off the web app entirely.
+const FETCH_TIMEOUT = 45000;
+const FETCH_RETRIES = 1;
+// Upstream data changes per semester (results) or on payment (fees), never
+// per minute - so cache for 10 minutes to avoid re-hammering the proxy while
+// the edge-to-upstream path is degraded. Repeat views then serve instantly.
+const CACHE_TTL = 600000; // 10 minutes
+
+// Force GLearn traffic to execute in Mumbai (ap-south-1).
+const GLEARN_REGION = "ap-south-1";
 
 // =============================================================================
 // Types
@@ -187,20 +195,24 @@ function cacheSet(key: string, value: unknown): void {
 export function clearGlearnCache(regdno?: string): void {
   if (!regdno) {
     cache.clear();
+    inflight.clear();
     return;
   }
   for (const key of Array.from(cache.keys())) {
     if (key.includes(regdno)) cache.delete(key);
   }
+  for (const key of Array.from(inflight.keys())) {
+    if (key.includes(regdno)) inflight.delete(key);
+  }
 }
 
 /**
- * Required InsForge edge function that owns the upstream URLs (see
- * insforge/functions/gitam-proxy.ts). glearn traffic is ONLY ever routed
- * through it; without it the client fails closed and returns null instead of
- * falling back to a direct call.
+ * Supabase Mumbai edge function that owns the upstream URLs
+ * (supabase/functions/glearn-proxy). glearn traffic is ONLY ever routed
+ * through it; without it the client fails closed and returns null.
  */
-const PROXY_URL = process.env.GITAM_PROXY_URL;
+const PROXY_URL = process.env.GLEARN_PROXY_URL;
+const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY;
 
 /** glearn endpoint name -> the proxy action that fronts it. */
 const PROXY_ACTIONS: Record<string, string> = {
@@ -226,7 +238,11 @@ const PROXY_ACTIONS: Record<string, string> = {
  */
 function toProxyUrl(path: string): string | null {
   if (!PROXY_URL) {
-    console.error("[glearn] GITAM_PROXY_URL is unset; blocking direct glearn calls");
+    console.error("[glearn] GLEARN_PROXY_URL is unset; blocking direct glearn calls");
+    return null;
+  }
+  if (!SUPABASE_PUBLISHABLE_KEY) {
+    console.error("[glearn] SUPABASE_PUBLISHABLE_KEY is unset; cannot invoke glearn-proxy");
     return null;
   }
 
@@ -254,9 +270,19 @@ function toProxyUrl(path: string): string | null {
   if (semester) params.set("semester", semester);
   const type = source.get("type");
   if (type) params.set("type", type);
+  // Pin execution to Mumbai even if the gateway would route elsewhere.
+  params.set("forceFunctionRegion", GLEARN_REGION);
 
   return `${PROXY_URL}?${params.toString()}`;
 }
+
+/**
+ * In-flight request coalescing (singleflight): concurrent callers for the same
+ * cache key share one proxy fetch instead of stampeding the edge function and
+ * the upstream behind it. Without this, a results page + dashboard + re-login
+ * can fire 20+ identical upstream hits at once and trip upstream throttling.
+ */
+const inflight = new Map<string, Promise<unknown>>();
 
 /**
  * glearn answers unknown/unauthorised routes with the My-GITAM login page
@@ -266,43 +292,84 @@ async function glearnJson<T>(path: string, cacheKey: string): Promise<T | null> 
   const cached = cacheGet<T>(cacheKey);
   if (cached !== undefined) return cached;
 
+  const pending = inflight.get(cacheKey);
+  if (pending) return pending as Promise<T | null>;
+
+  const task = fetchViaProxy<T>(path, cacheKey).finally(() => {
+    if (inflight.get(cacheKey) === task) inflight.delete(cacheKey);
+  });
+  inflight.set(cacheKey, task);
+  return task;
+}
+
+async function fetchViaProxy<T>(path: string, cacheKey: string): Promise<T | null> {
   const url = toProxyUrl(path);
   if (!url) return null;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
 
+  const regdnoMatch = /[?&](?:regdno|regno|id)=([A-Za-z0-9]+)/i.exec(path);
+  const subject = regdnoMatch?.[1] || "anonymous";
+
+  let token: string;
   try {
-    const response = await fetch(url, {
-      method: "GET",
-      headers: {
-        Accept: "application/json, text/plain, */*",
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-      },
-      signal: controller.signal,
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      console.error(`[glearn] ${path} -> HTTP ${response.status}`);
-      return null;
-    }
-
-    const text = await response.text();
-    const trimmed = text.trimStart();
-    if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
-      console.error(`[glearn] ${path} -> non-JSON response (login redirect?)`);
-      return null;
-    }
-
-    const data = JSON.parse(text) as T;
-    cacheSet(cacheKey, data);
-    return data;
+    const { mintGlearnPassToken } = await import("./glearn-token");
+    token = mintGlearnPassToken(subject);
   } catch (error) {
-    console.error(`[glearn] ${path} -> ${error instanceof Error ? error.message : String(error)}`);
+    console.error("[glearn] failed to mint pass token:", error);
     return null;
-  } finally {
-    clearTimeout(timer);
   }
+
+  for (let attempt = 0; attempt <= FETCH_RETRIES; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
+
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          Accept: "application/json, text/plain, */*",
+          apikey: SUPABASE_PUBLISHABLE_KEY!,
+          Authorization: `Bearer ${token}`,
+          "x-region": GLEARN_REGION,
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        },
+        signal: controller.signal,
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        // Log the proxy's error body (upstream_error/login_redirect/
+        // proxy_failure) so the server log shows WHY the proxy failed.
+        const body = await response.text().catch(() => "");
+        console.error(
+          `[glearn] ${path} -> HTTP ${response.status} ${body.substring(0, 200)} (attempt ${attempt + 1})`
+        );
+        // Retry on gateway errors from the proxy; fail closed otherwise.
+        if (attempt < FETCH_RETRIES && response.status >= 500) continue;
+        return null;
+      }
+
+      const text = await response.text();
+      const trimmed = text.trimStart();
+      if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
+        console.error(`[glearn] ${path} -> non-JSON response (login redirect?)`);
+        return null;
+      }
+
+      const data = JSON.parse(text) as T;
+      cacheSet(cacheKey, data);
+      return data;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      console.error(`[glearn] ${path} -> ${msg} (attempt ${attempt + 1})`);
+      if (attempt >= FETCH_RETRIES) return null;
+      // Brief backoff before retrying through the proxy.
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return null;
 }
 
 const str = (v: unknown): string => (v === null || v === undefined ? "" : String(v).trim());
@@ -658,6 +725,10 @@ export interface GlearnResults {
   totalCredits: string | null;
   currentSemester: number;
   gradeDistribution: Array<{ grade: string; count: number }>;
+  /** Newest semester that actually has a graded SGPA (the running semester
+   * has none yet), or null when no semester was ever graded. */
+  latestSgpa: string | null;
+  latestSgpaSemester: number | null;
 }
 
 interface RawMarkRow {
@@ -891,6 +962,12 @@ export async function getResults(regdno: string): Promise<GlearnResults> {
       .find((s) => str(s.sgpa) || s.subjects.some((subject) => subject.grade)) ??
     semesters[semesters.length - 1];
 
+  // Newest semester with a real SGPA, walking back past the running semester
+  // (which carries no SGPA until results publish). Same validity rule as the
+  // results card's chart (finite, > 0) so the tile and chart never disagree;
+  // null/undefined/""/"--"/missing all fail the parse and are skipped.
+  const latestSgpaEntry = pickLatestSgpa(semesters);
+
   return {
     semesters,
     backlogs,
@@ -900,7 +977,28 @@ export async function getResults(regdno: string): Promise<GlearnResults> {
     ) || null,
     currentSemester: latest?.semester ?? 0,
     gradeDistribution,
+    latestSgpa: latestSgpaEntry?.sgpa ?? null,
+    latestSgpaSemester: latestSgpaEntry?.semester ?? null,
   };
+}
+
+/**
+ * Newest semester whose SGPA is a real graded value, or null. A semester still
+ * in progress reports no SGPA ("" from glearn), so the caller falls back to the
+ * most recent PREVIOUS semester that was actually graded. Deliberately pure and
+ * exported: the dashboard tile consumes it server-side and the unit-style
+ * checks in scripts/ exercise it directly.
+ */
+export function pickLatestSgpa(
+  semesters: Array<{ semester: number; sgpa: string }>
+): { sgpa: string; semester: number } | null {
+  for (const sem of [...semesters].sort((a, b) => b.semester - a.semester)) {
+    const n = parseFloat(str(sem.sgpa));
+    if (Number.isFinite(n) && n > 0) {
+      return { sgpa: str(sem.sgpa), semester: sem.semester };
+    }
+  }
+  return null;
 }
 
 // =============================================================================

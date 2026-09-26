@@ -1,18 +1,75 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getSession } from "@/lib/session";
 import { getUserRole, hasRole, type UserRole } from "@/lib/roles";
 
 /**
+ * Server-verified identity for admin routes.
+ *
+ * The email comes exclusively from the encrypted session cookie — never from
+ * a client-controlled header or body. The old pattern trusted the client-sent
+ * `x-user-email` header, which let anyone claim any role by naming an owner's
+ * email. Every admin route must resolve its actor through here.
+ */
+export async function getSessionEmail(): Promise<string | null> {
+  const session = await getSession();
+  const email = (session?.email || session?.userEmail || "").toLowerCase().trim();
+  return email || null;
+}
+
+/**
+ * Resolve the session identity and require `requiredRole` (owner > admin > user).
+ * Returns either the verified actor or a ready-to-return error response, so a
+ * route handler reads:
+ *
+ *   const auth = await requireRole("owner");
+ *   if (!auth.ok) return auth.response;
+ */
+export async function requireRole(
+  requiredRole: UserRole
+): Promise<{ ok: true; email: string; role: UserRole } | { ok: false; response: NextResponse }> {
+  const email = await getSessionEmail();
+
+  if (!email) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        { error: "Unauthorized: Not signed in" },
+        { status: 401 }
+      ),
+    };
+  }
+
+  const role = await getUserRole(email);
+
+  if (!hasRole(role, requiredRole)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: "Forbidden: You do not have permission to perform this action",
+          requiredRole,
+          userRole: role,
+        },
+        { status: 403 }
+      ),
+    };
+  }
+
+  return { ok: true, email, role };
+}
+
+/**
  * Middleware to protect API routes based on user role
- * Usage: 
+ * Usage:
  *   export const middleware = withRoleProtection('admin');
  *   export const config = { matcher: ['/api/admin/*'] };
  */
 export function withRoleProtection(requiredRole: UserRole) {
   return async (request: NextRequest) => {
     try {
-      // Get email from cookies or headers
-      const email = request.headers.get("x-user-email");
-      
+      // Server-verified identity: the session cookie decides, not a header.
+      const email = await getSessionEmail();
+
       if (!email) {
         return NextResponse.json(
           { error: "Unauthorized: No user email found" },
@@ -26,7 +83,7 @@ export function withRoleProtection(requiredRole: UserRole) {
       // Check if user has required role
       if (!hasRole(userRole, requiredRole)) {
         return NextResponse.json(
-          { 
+          {
             error: "Forbidden: Insufficient permissions",
             requiredRole,
             userRole,
@@ -56,11 +113,9 @@ export function withRoleProtection(requiredRole: UserRole) {
 }
 
 /**
- * Middleware factory for creating role-based route handlers
+ * Route-handler wrapper for role-based admin endpoints.
  * Usage:
- *   export const POST = withRoleAuth('admin', async (req, res, userInfo) => {
- *     // Your handler code
- *   });
+ *   export const POST = withRoleAuth('admin', async (req, context, userInfo) => { ... });
  */
 export function withRoleAuth(
   requiredRole: UserRole,
@@ -72,33 +127,11 @@ export function withRoleAuth(
 ) {
   return async (request: NextRequest, context: any) => {
     try {
-      // Get email from request headers (sent by client)
-      const email = request.headers.get("x-user-email");
+      const auth = await requireRole(requiredRole);
+      if (!auth.ok) return auth.response;
 
-      if (!email) {
-        return NextResponse.json(
-          { error: "Unauthorized: No email provided" },
-          { status: 401 }
-        );
-      }
-
-      // Get user's role
-      const userRole = await getUserRole(email);
-
-      // Check if user has required role
-      if (!hasRole(userRole, requiredRole)) {
-        return NextResponse.json(
-          {
-            error: "Forbidden: You do not have permission to perform this action",
-            requiredRole,
-            userRole,
-          },
-          { status: 403 }
-        );
-      }
-
-      // Call the handler with user info
-      return await handler(request, context, { email, role: userRole });
+      // Call the handler with verified user info
+      return await handler(request, context, { email: auth.email, role: auth.role });
     } catch (error) {
       console.error("[Role Auth] Error:", error);
       return NextResponse.json(

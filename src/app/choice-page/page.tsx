@@ -6,8 +6,7 @@ import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { Settings, Zap, Crown, ArrowRight } from "lucide-react";
 import { SkeletonBox } from "@/components/ui/skeleton-loader";
 import { cn } from "@/lib/utils";
-import { createInsForgeClient } from "@/lib/insforge/client";
-import { resolveAuthUser } from "@/lib/auth-session";
+import { fetchServerAuthUser } from "@/lib/auth-session";
 
 // localStorage throws in Safari private mode and when site data is blocked.
 // A throw here used to read as "signed out" and start a redirect loop.
@@ -58,11 +57,11 @@ export default function OwnerChoicePage() {
         let email = safeGet("userEmail");
         let fullName = safeGet("userFullName") || "Student";
 
-        // The real session - not localStorage - decides. resolveAuthUser asks
-        // InsForge first and falls back to the first-party cookie minted at
-        // /auth/callback, which is what survives on a deployed origin where the
-        // InsForge refresh cookie is third-party and gets blocked.
-        const authUser = await resolveAuthUser(createInsForgeClient(), { attempts: 3 });
+        // The real session - not localStorage - decides. The identity cookie
+        // is minted by /api/auth/verify-otp after the OTP check and survives
+        // full page loads on every browser, including deployed origins where
+        // third-party cookies are blocked.
+        const authUser = await fetchServerAuthUser();
 
         if (authUser) {
           email = authUser.email;

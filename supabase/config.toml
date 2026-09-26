@@ -1,0 +1,6 @@
+# Project linked to ksjwqrceodrtsuemgdcp (Mumbai / ap-south-1)
+
+[functions.glearn-proxy]
+# Custom HMAC auth (no Supabase user JWT); platform JWT check must be off
+# so the handler can run its own verification.
+verify_jwt = false

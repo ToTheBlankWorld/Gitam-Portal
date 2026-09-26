@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { withRoleAuth } from "@/lib/role-middleware";
 import { updateUserRole, type UserRole } from "@/lib/roles";
-import { createInsForgeClient } from "@/lib/insforge/client";
+import { createInsForgeServiceClient } from "@/lib/insforge/server";
 
 /**
  * Admin API endpoint to update user roles
@@ -68,12 +68,13 @@ export const POST = withRoleAuth("admin", async (request, context, userInfo) => 
  */
 export const GET = withRoleAuth("admin", async (request, context, userInfo) => {
   try {
-    const insforge = createInsForgeClient();
+    // Columns must match the real users table (the old query referenced
+    // is_active / last_login_at from a schema this project never had).
+    const insforge = createInsForgeServiceClient();
 
     const { data: users, error } = await insforge.database
       .from("users")
-      .select("id, email, registration_number, full_name, role, login_count, last_login_at")
-      .eq("is_active", true)
+      .select("id, email, full_name, role, login_count, last_login, is_banned, created_at")
       .order("created_at", { ascending: false });
 
     if (error) {

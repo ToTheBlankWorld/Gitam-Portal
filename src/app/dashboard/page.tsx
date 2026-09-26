@@ -50,7 +50,12 @@ export default function DashboardPage() {
 
   const applyProfile = (profile: { name?: string; branch?: string; semester?: number | string }) => {
     if (profile.name) {
-      setStudentName(profile.name.charAt(0).toUpperCase() + profile.name.slice(1).toLowerCase());
+      setStudentName(
+        profile.name.replace(
+          /\S+/g,
+          (w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+        )
+      );
     }
     const parts = [profile.branch, profile.semester ? `Semester ${profile.semester}` : null].filter(
       Boolean
@@ -127,7 +132,7 @@ export default function DashboardPage() {
           icon={TrendingUp}
           label="Latest SGPA"
           value={stats.sgpa}
-          hint="Most recent semester"
+          hint="Latest available semester"
           index={2}
         />
         <StatTile icon={Layers} label="Credits" value={stats.credits} hint="Cumulative" index={3} />
@@ -163,17 +168,33 @@ export default function DashboardPage() {
 /** Pull the dashboard tiles out of a /api/v2/student/results payload. */
 function readResults(data: {
   latestCgpa?: string;
+  latestSgpa?: string | null;
   totalCredits?: string;
   backlogs?: unknown[];
   semesters?: Array<{ performance?: { sgpa?: string } }>;
 }): QuickStats {
-  const latest = data.semesters?.[data.semesters.length - 1];
-  const sgpa = parseFloat(latest?.performance?.sgpa ?? "");
   const cgpa = parseFloat(data.latestCgpa ?? "");
+
+  // Server-normalized newest available SGPA. For payloads cached before the
+  // server sent latestSgpa, walk back the same rule locally (newest semester
+  // whose SGPA parses to a real graded value) so a stale cache still falls
+  // back correctly until the next fetch refreshes it.
+  let sgpa: number | null = parseFloat(data.latestSgpa ?? "");
+  if (!Number.isFinite(sgpa) || sgpa <= 0) {
+    sgpa = null;
+    const semesters = [...(data.semesters ?? [])].reverse();
+    for (const sem of semesters) {
+      const n = parseFloat(sem.performance?.sgpa ?? "");
+      if (Number.isFinite(n) && n > 0) {
+        sgpa = n;
+        break;
+      }
+    }
+  }
 
   return {
     cgpa: Number.isFinite(cgpa) ? cgpa.toFixed(2) : "--",
-    sgpa: Number.isFinite(sgpa) ? sgpa.toFixed(2) : "--",
+    sgpa: sgpa !== null ? sgpa.toFixed(2) : "--",
     credits: data.totalCredits ?? "--",
     backlogs: Array.isArray(data.backlogs) ? data.backlogs.length : null,
   };

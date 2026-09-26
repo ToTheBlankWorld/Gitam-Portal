@@ -1,26 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/session";
+import { getSessionEmail } from "@/lib/role-middleware";
 import { getUserRole } from "@/lib/roles";
 import { createInsForgeServiceClient } from "@/lib/insforge/server";
 
 /**
- * Helper to get authenticated email from session or headers
+ * Identity comes from the encrypted session cookie ONLY. The old fallback to
+ * the client-sent x-user-email header let anyone claim any email, so it is
+ * gone - the header is never trusted for authorization.
  */
-async function getAuthenticatedEmail(request: NextRequest): Promise<string | null> {
-  // First try session (for users who went through G-Student flow)
-  const session = await getSession();
-  if (session) {
-    const email = (session.email || session.userEmail || "").toLowerCase();
-    if (email) return email;
-  }
-  
-  // Fallback to x-user-email header (for owners who went directly to admin)
-  const headerEmail = request.headers.get("x-user-email");
-  if (headerEmail) {
-    return headerEmail.toLowerCase();
-  }
-  
-  return null;
+async function getAuthenticatedEmail(): Promise<string | null> {
+  return getSessionEmail();
 }
 
 /**
@@ -32,7 +21,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const userEmail = await getAuthenticatedEmail(request);
+    const userEmail = await getAuthenticatedEmail();
     if (!userEmail) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }
@@ -123,7 +112,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const userEmail = await getAuthenticatedEmail(request);
+    const userEmail = await getAuthenticatedEmail();
     if (!userEmail) {
       return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
     }

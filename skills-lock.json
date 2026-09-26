@@ -10,6 +10,12 @@
       "source": "insforge/agent-skills",
       "sourceType": "github",
       "computedHash": "63d9e6debd10651acbca2be5d89ab474fae859c769b654e9a4a0531ff7a4a8da"
+    },
+    "supabase-server": {
+      "source": "supabase/server",
+      "sourceType": "github",
+      "skillPath": "skills/supabase-server/SKILL.md",
+      "computedHash": "e0724ea04077c2401ca90e2969318000bf8ad64e9ab816478efd60ae62a3376f"
     }
   }
 }

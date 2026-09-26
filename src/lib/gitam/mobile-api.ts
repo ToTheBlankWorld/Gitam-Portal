@@ -1,9 +1,14 @@
 /**
  * GITAM Student Mobile API Client
- * Uses InsForge Edge Function as proxy to the GITAM API
- * 
- * The edge function returns ALL data (timetable, attendance, fees, profile)
- * in a single ~400ms call - much faster than GAPI's 5-10s per endpoint!
+ *
+ * Timetable / attendance / fees / profile batch feed. The legacy
+ * `gitam-batch` edge function no longer exists on the backend (only
+ * `gitam-proxy` is deployed), and its upstream needs an auth token we do
+ * not have - so the batch feed is unavailable. Callers already degrade
+ * gracefully (dashboard `scheduleUnavailable`, attendance/timetable
+ * `unavailable:true`), so fail fast here instead of hitting a deleted
+ * function. Profile/fees live on glearn.ts via `gitam-proxy`; SMS history
+ * below also goes through `gitam-proxy`.
  */
 
 // =============================================================================
@@ -12,7 +17,8 @@
 
 const INSFORGE_URL = process.env.NEXT_PUBLIC_INSFORGE_URL || "https://api.insforge.dev";
 const INSFORGE_ANON_KEY = process.env.NEXT_PUBLIC_INSFORGE_ANON_KEY || "";
-const EDGE_FUNCTION = "gitam-batch";
+// Own backend's proxy function (NOT an upstream URL - safe to reference).
+const PROXY_FUNCTION = "gitam-proxy";
 
 // =============================================================================
 // Types
@@ -148,38 +154,12 @@ export async function fetchAllStudentData(regdno: string): Promise<EdgeFunctionR
     return cachedData;
   }
 
-  // The edge function returns ALL data regardless of endpoint - just use gettimetable
-  const url = `${INSFORGE_URL}/functions/${EDGE_FUNCTION}?endpoint=gettimetable&regdno=${regdno}`;
-  
-  console.log(`[GITAM Mobile API] Fetching all data for ${regdno}`);
-  const startTime = Date.now();
-  
-  const response = await fetch(url, {
-    method: "GET",
-    headers: {
-      "Authorization": `Bearer ${INSFORGE_ANON_KEY}`,
-      "Content-Type": "application/json",
-    },
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    console.error(`[GITAM Mobile API] Error ${response.status}: ${errorText}`);
-    throw new Error(`API request failed: ${response.status}`);
-  }
-
-  const data: EdgeFunctionResponse = await response.json();
-  console.log(`[GITAM Mobile API] All data fetched in ${Date.now() - startTime}ms (server: ${data.elapsed})`);
-  
-  if (!data.success) {
-    throw new Error(data.error || "API request failed");
-  }
-
-  // Cache the response
-  cachedData = data;
-  cacheTimestamp = now;
-
-  return data;
+  // No batch feed exists on the backend (gitam-batch was removed; only
+  // gitam-proxy is deployed and it fronts glearn, not the mobile API).
+  // Fail fast so callers fall back to their unavailable UI immediately
+  // instead of waiting on a 404 round-trip.
+  void regdno;
+  throw new Error("Batch feed unavailable (gitam-batch not deployed)");
 }
 
 // =============================================================================
@@ -282,32 +262,51 @@ export interface SMSMessage {
 
 export async function getSMSHistory(regdno: string, semester: number): Promise<SMSMessage[]> {
   try {
-    const url = `${INSFORGE_URL}/functions/quick-endpoint?regno=${encodeURIComponent(regdno)}&semester=${semester}`;
-    
-    const response = await fetch(url, {
-      method: "GET",
-      headers: {
-        "Authorization": `Bearer ${INSFORGE_ANON_KEY}`,
-        "Content-Type": "application/json",
-      },
-    });
+    // Served by gitam-proxy's `sms` action (raw upstream array passthrough).
+    const url = `${INSFORGE_URL}/functions/${PROXY_FUNCTION}?action=sms&regdno=${encodeURIComponent(regdno)}&semester=${semester}`;
 
-    if (!response.ok) {
-      console.error(`[SMS History] HTTP ${response.status}`);
-      return [];
-    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 30000);
 
-    const data = await response.json();
-
-    if (data.success && Array.isArray(data.data)) {
-      // Sort by date (newest first)
-      return data.data.sort((a: SMSMessage, b: SMSMessage) => {
-        try {
-          return new Date(b.date_and_time).getTime() - new Date(a.date_and_time).getTime();
-        } catch {
-          return 0;
-        }
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Authorization": `Bearer ${INSFORGE_ANON_KEY}`,
+          "Content-Type": "application/json",
+        },
+        signal: controller.signal,
       });
+
+      if (!response.ok) {
+        console.error(`[SMS History] HTTP ${response.status}`);
+        return [];
+      }
+
+      const data = await response.json();
+      // Proxy streams the raw upstream array; accept that or the legacy
+      // { success, data } envelope.
+      const rows: unknown = Array.isArray(data) ? data : data?.data;
+
+      if (Array.isArray(rows)) {
+        const messages: SMSMessage[] = (rows as Record<string, unknown>[])
+          .filter((item) => item?.date_and_time && (item?.sms_description ?? (item as Record<string, unknown>).smS_description))
+          .map((item) => ({
+            date_and_time: String(item.date_and_time),
+            sms_description: String(item.sms_description ?? (item as Record<string, unknown>).smS_description ?? ""),
+          }))
+          // Sort by date (newest first)
+          .sort((a, b) => {
+            try {
+              return new Date(b.date_and_time).getTime() - new Date(a.date_and_time).getTime();
+            } catch {
+              return 0;
+            }
+          });
+        return messages;
+      }
+    } finally {
+      clearTimeout(timer);
     }
 
     return [];

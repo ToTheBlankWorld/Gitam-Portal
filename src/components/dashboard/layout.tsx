@@ -27,7 +27,6 @@ import { GitamRepoLogo } from "@/components/brand/gitamrepo-logo";
 import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
 import { NavProgress } from "@/components/ui/nav-progress";
 import { cn } from "@/lib/utils";
-import { useInactivityLogout } from "@/hooks/use-inactivity-logout";
 import { useServerStatus } from "@/hooks/use-server-status";
 
 interface DashboardLayoutProps {
@@ -66,7 +65,9 @@ export function DashboardLayout({ children, userId }: DashboardLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
 
-  useInactivityLogout();
+  // Inactivity auto-logout was removed: the session has a fixed absolute
+  // 24-hour lifetime enforced server-side, so idle time never signs anyone out.
+
   useServerStatus();
 
   useEffect(() => {

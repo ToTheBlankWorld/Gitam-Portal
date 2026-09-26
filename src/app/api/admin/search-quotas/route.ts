@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createInsForgeClient } from "@/lib/insforge/client";
-import { getUserRole } from "@/lib/roles";
+import { requireRole } from "@/lib/role-middleware";
 import { resetUserQuota } from "@/lib/rate-limit";
 
 /**
@@ -9,23 +9,9 @@ import { resetUserQuota } from "@/lib/rate-limit";
  */
 export async function GET(request: NextRequest) {
   try {
-    const userEmail = request.headers.get("x-user-email");
-
-    if (!userEmail) {
-      return NextResponse.json(
-        { error: "User email not provided" },
-        { status: 400 }
-      );
-    }
-
-    // Check if user is admin/owner
-    const role = await getUserRole(userEmail);
-    if (role !== "admin" && role !== "owner") {
-      return NextResponse.json(
-        { error: "Unauthorized - Admin access required" },
-        { status: 403 }
-      );
-    }
+    // Server-verified identity from the session cookie.
+    const auth = await requireRole("admin");
+    if (!auth.ok) return auth.response;
 
     const insforge = createInsForgeClient();
 
@@ -67,23 +53,8 @@ export async function GET(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   try {
-    const userEmail = request.headers.get("x-user-email");
-
-    if (!userEmail) {
-      return NextResponse.json(
-        { error: "User email not provided" },
-        { status: 400 }
-      );
-    }
-
-    // Check if user is admin/owner
-    const role = await getUserRole(userEmail);
-    if (role !== "admin" && role !== "owner") {
-      return NextResponse.json(
-        { error: "Unauthorized - Admin access required" },
-        { status: 403 }
-      );
-    }
+    const auth = await requireRole("admin");
+    if (!auth.ok) return auth.response;
 
     const { user_email: targetEmail } = await request.json();
 
@@ -126,29 +97,15 @@ export async function POST(request: NextRequest) {
  */
 export async function PATCH(request: NextRequest) {
   try {
-    const userEmail = request.headers.get("x-user-email");
-    const email = request.nextUrl.searchParams.get("email");
+    const auth = await requireRole("admin");
+    if (!auth.ok) return auth.response;
 
-    if (!userEmail) {
-      return NextResponse.json(
-        { error: "User email not provided" },
-        { status: 400 }
-      );
-    }
+    const email = request.nextUrl.searchParams.get("email");
 
     if (!email) {
       return NextResponse.json(
         { error: "Target email not provided" },
         { status: 400 }
-      );
-    }
-
-    // Check if user is admin/owner
-    const role = await getUserRole(userEmail);
-    if (role !== "admin" && role !== "owner") {
-      return NextResponse.json(
-        { error: "Unauthorized - Admin access required" },
-        { status: 403 }
       );
     }
 

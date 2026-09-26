@@ -13,8 +13,16 @@ export async function GET(request: NextRequest) {
 
     console.log(`[Student Photo API] Fetching photo for: ${regdno}`);
 
-    // Fetch photo from GITAM server
-    const photoUrl = `https://doeresults.gitam.edu/photo/img.aspx?id=${regdno}`;
+    // Served through the InsForge proxy so the upstream photo host never
+    // appears in site code or the browser's network tab.
+    const proxyBase = process.env.GITAM_PROXY_URL;
+    if (!proxyBase) {
+      console.error("[Student Photo API] GITAM_PROXY_URL is unset");
+      return NextResponse.redirect(
+        `https://ui-avatars.com/api/?name=${encodeURIComponent(regdno)}&background=f7ad19&color=121212&size=224`
+      );
+    }
+    const photoUrl = `${proxyBase}?action=photo.student&regdno=${encodeURIComponent(regdno)}`;
     
     try {
       const response = await fetch(photoUrl, {

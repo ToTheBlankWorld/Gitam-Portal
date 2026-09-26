@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GAPIProfileData, getStudentPhotoUrl, gapiAuthenticatedRequest } from "@/lib/gitam/gapi";
+import { getCredits } from "@/lib/gitam/glearn";
 import { getSession, getCredentials } from "@/lib/session";
 import { logSearchHistoryServer } from "@/lib/search-history-server";
 import { createInsForgeServiceClient } from "@/lib/insforge/server";
@@ -124,17 +125,37 @@ export async function GET(request: NextRequest) {
           });
         }
       } catch {
-        // Profile API often fails - fall back to session data
+        // Profile API often fails
       }
     }
 
-    // Fallback to basic session data
+    const fallbackRegdno = targetRegdno || session.userId;
+    try {
+      const credits = await getCredits(fallbackRegdno);
+      if (credits?.student?.name) {
+        return NextResponse.json({
+          success: true,
+          profile: {
+            registrationNumber: fallbackRegdno,
+            name: credits.student.name,
+            photoUrl: getStudentPhotoUrl(fallbackRegdno),
+            batch: credits.student.batch,
+            semester: credits.student.semester,
+            department: credits.student.deptCode,
+            branch: credits.student.branchCode,
+          },
+        });
+      }
+    } catch {
+      // credits unavailable
+    }
+
     return NextResponse.json({
       success: true,
       profile: {
-        registrationNumber: session.userId,
-        name: session.studentName,
-        photoUrl: getStudentPhotoUrl(session.userId),
+        registrationNumber: fallbackRegdno,
+        name: "Student",
+        photoUrl: getStudentPhotoUrl(fallbackRegdno),
       },
     });
   } catch (error) {

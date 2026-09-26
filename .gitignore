@@ -24,17 +24,21 @@ yarn-error.log*
 
 # local env files
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.env.example
+.env.*
+!.env.example
+!*.env.example
+supabase/.env
+supabase/functions/.env
+*.local
 
 # vercel
 .vercel
 
 # InsForge migration dump (contains real user rows and secret values)
 backup/insforge-migration
+
+# Supabase CLI local cache / link metadata
+supabase/.temp/
 
 # typescript
 *.tsbuildinfo
@@ -59,3 +63,12 @@ opencode.json
 .roo
 .trae
 .windsurf
+
+# local dev-server and audit/test artifacts
+.dev-server*.log
+.e2e-*.log
+.audit-*.jar
+.audit-*.sh
+
+# additional agent skill directories
+agent

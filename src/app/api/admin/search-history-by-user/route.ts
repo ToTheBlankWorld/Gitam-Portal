@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createInsForgeServiceClient } from "@/lib/insforge/server";
+import { requireRole } from "@/lib/role-middleware";
 
 /**
  * Admin API endpoint to fetch search history grouped by user with details
@@ -11,40 +12,13 @@ export async function GET(request: NextRequest) {
   try {
     console.log("[Admin Search Logs] GET request started");
     
-    // Get email from request header
-    const userEmail = request.headers.get("x-user-email") || "";
-    
-    if (!userEmail) {
-      console.error("[Admin Search Logs] No user email provided");
-      return NextResponse.json(
-        { error: "Unauthorized: Not logged in" },
-        { status: 401 }
-      );
-    }
+    // Server-verified identity from the session cookie.
+    const auth = await requireRole("admin");
+    if (!auth.ok) return auth.response;
+    const userEmail = auth.email;
 
-    console.log("[Admin Search Logs] User email:", userEmail);
-
-    // Use admin client to check role
     const insforge = createInsForgeServiceClient();
-    const { data: userData, error: roleError } = await insforge.database
-      .from("users")
-      .select("role")
-      .eq("email", userEmail)
-      .maybeSingle();
-    
-    const userRole = userData?.role || null;
-    console.log("[Admin Search Logs] User role:", userRole);
-
-    // Check for admin/owner role
-    if (userRole !== "admin" && userRole !== "owner") {
-      console.error(`[Admin Search Logs] Insufficient permissions: ${userRole}`);
-      return NextResponse.json(
-        { error: `Forbidden: Admin/Owner role required. Current role: ${userRole || "none"}` },
-        { status: 403 }
-      );
-    }
-
-    console.log("[Admin Search Logs] User authorized (" + userEmail + "), fetching data...");
+    console.log("[Admin Search Logs] Owner authorized, fetching data...");
 
     // Get all search history with id field
     interface SearchHistoryRow {
@@ -180,33 +154,11 @@ export async function GET(request: NextRequest) {
  */
 export async function DELETE(request: NextRequest) {
   try {
-    // Get email from request header
-    const userEmail = request.headers.get("x-user-email") || "";
-    
-    if (!userEmail) {
-      return NextResponse.json(
-        { error: "Unauthorized: Not logged in" },
-        { status: 401 }
-      );
-    }
+    // Server-verified identity from the session cookie.
+    const auth = await requireRole("admin");
+    if (!auth.ok) return auth.response;
 
-    // Use admin client to check role
     const insforge = createInsForgeServiceClient();
-    const { data: userData } = await insforge.database
-      .from("users")
-      .select("role")
-      .eq("email", userEmail)
-      .maybeSingle();
-    
-    const userRole = userData?.role || null;
-
-    // Check for admin/owner role
-    if (userRole !== "admin" && userRole !== "owner") {
-      return NextResponse.json(
-        { error: "Forbidden: Admin/Owner role required" },
-        { status: 403 }
-      );
-    }
 
     const body = await request.json();
     const { user_email, search_id, delete_all, delete_all_users } = body;

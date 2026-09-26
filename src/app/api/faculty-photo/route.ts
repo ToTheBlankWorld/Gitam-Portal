@@ -9,9 +9,13 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    // GITAM server does cookie detection redirect
-    // Use the URL with cookie param directly
-    const photoUrl = `https://gstaff.gitam.edu/img1.aspx?empid=${empId}&AspxAutoDetectCookieSupport=1`;
+    // Served through the InsForge proxy so the upstream staff-photo host
+    // never appears in site code or the browser's network tab.
+    const proxyBase = process.env.GITAM_PROXY_URL;
+    if (!proxyBase) {
+      return NextResponse.json({ error: "Photo service not configured" }, { status: 503 });
+    }
+    const photoUrl = `${proxyBase}?action=photo.faculty&empid=${encodeURIComponent(empId)}`;
     
     const response = await fetch(photoUrl, {
       headers: {

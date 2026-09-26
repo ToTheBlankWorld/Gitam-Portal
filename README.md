@@ -1,356 +1,170 @@
-<div align="center">
+# 🎓 Gitam-Repo
 
-<img src="public/gitamrepo_1.svg" alt="GitamRepo" width="120" />
+A self-hosted student portal that puts GITAM's scattered academic services behind one login, one dashboard, and one fast API.
 
-# 🎓 GitamRepo
+Gitam-Repo sits in front of GITAM's legacy systems — glearn, gstudent, the results portal — and normalises them into a single responsive application. Students sign in with their Gitam email, receive a one-time code instead of juggling portal passwords, and land on a dashboard with their results, attendance, timetable, fees, hostel and disciplinary records. An owner-side admin panel covers user management, search analytics, rate limits, and a site-wide kill switch.
 
-### **The unofficial, unfairly fast GITAM student portal.**
-
-*Attendance • Results • Timetable • Fees • Faculty • SMS — one login, one dashboard, zero pain.*
-
-<br/>
-
-[![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org)
-[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://typescriptlang.org)
-[![Tailwind](https://img.shields.io/badge/Tailwind-3.4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com)
-
-[![InsForge](https://img.shields.io/badge/InsForge-BaaS-6366F1?style=for-the-badge&logo=postgresql&logoColor=white)](https://insforge.dev)
-[![Vercel](https://img.shields.io/badge/Vercel-Deployed-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com)
-[![PWA](https://img.shields.io/badge/PWA-Installable-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)](public/manifest.json)
-[![License](https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge)](#-license)
-
-<br/>
-
-**[⚡ Quick Start](#-quick-start) · [🧩 Features](#-feature-matrix) · [🏗️ Architecture](#️-architecture) · [🔌 API](#-api-surface) · [🗄️ Database](#️-database) · [🛡️ Security](#️-security-stack)**
-
-</div>
+```
+   GITAM's reality                     Gitam-Repo
+  ─────────────────                  ───────────────
+  4 portals, 3 logins        ──>     1 email OTP
+  ASP.NET + table soup       ──>     React 19 + Next.js 16
+  5-10s per page load        ──>     cached, batched edge calls
+  desktop-only portals       ──>     installable PWA
+```
 
 ---
 
-## 🎯 What is this?
+## ✨ Highlights
 
-**GitamRepo** is a full-stack Next.js app that sits in front of GITAM's scattered legacy systems — `login.gitam.edu`, `gstudent.gitam.edu`, `glearn.gitam.edu`, `doeresults.gitam.edu` — scrapes/proxies them, normalises the mess, and serves it as one fast, modern, installable dashboard.
-
-```
-   GITAM's reality                    GitamRepo
-  ─────────────────                  ───────────
-  4 portals, 3 logins        ──>      1 Google sign-in
-  ASP.NET + table soup       ──>      React 19 + Framer Motion
-  5–10s per request          ──>      ~400ms batched edge call
-  no mobile story            ──>      installable PWA
-```
-
-> [!NOTE]
-> Not affiliated with GITAM Deemed to be University. Built by students, for students.
-
----
-
-## ✨ Feature Matrix
-
-<table>
-<tr><th align="left">🧑‍🎓 Student</th><th align="left">👑 Owner / Admin</th></tr>
-<tr valign="top"><td>
-
-- 📊 **Dashboard** — live stats, today's classes, alerts
-- 📅 **Attendance** — sync + bunk/grade prediction engine
-- 🏆 **Results** — SGPA/CGPA, sessionals, credits, calculator
-- 🗓️ **Timetable** — full semester grid
-- 💰 **Fees** — dues, receipts, bucketed history
-- 👨‍🏫 **Faculty Lookup** — profiles, photos, CSV export
-- 💬 **SMS History** — semester-wise college SMS archive
-- 🎁 **Benefits** — student dev-tool perks hub
-- 🔎 **Search + History** — reg-no lookup with own log
-- 📱 **PWA** — install, offline shell, service worker
-
-</td><td>
-
-- 🔐 **RBAC** — `owner` > `admin` > `user` hierarchy
-- 🚦 **Server Kill-Switch** — global on/off + custom offline copy
-- 📢 **Login Alert Banner** — ✅ good / 🟡 update / 🔴 issue
-- 📈 **Search Analytics** — IST day / week / month aggregates
-- 🧾 **Search Logs** — per-user grouping, CSV export, purge
-- 🛡️ **Protection List** — hide specific reg-nos from non-owners
-- ⏰ **Rate Limit Control** — live quota tuning + overrides
-- 👥 **User Management** — roles, bans, login analytics
-- 🚫 **DevTools Ban** — auto-ban inspectors by device + IP
-- ⚙️ **Server Settings** — key/value runtime config
-
-</td></tr>
-</table>
-
----
-
-## 🧪 The Interesting Bits
-
-<details>
-<summary><b>🚦 Rate Limiting — 5 searches/day, midnight IST reset</b></summary>
-
-<br/>
-
-Regular users get **5 profile searches per day**. Admins and owners are exempt. Everything is bucketed in **IST (UTC+5:30)** — a search at 02:00 IST belongs to the IST day, not the previous UTC day.
-
-```mermaid
-flowchart LR
-    A[Search] --> B{Admin or Owner?}
-    B -- yes --> P[Unlimited]
-    B -- no --> C{searches_today &lt; 5?}
-    C -- yes --> D[Allow + increment]
-    C -- no --> E[Blocked until 00:00 IST]
-    D --> F[(daily_search_quotas)]
-    E --> F
-```
-
-**Tune it** in [`src/lib/rate-limit.ts:16`](src/lib/rate-limit.ts):
-
-```ts
-const DAILY_LIMIT = 5; // <- the whole knob
-```
-
-**Endpoints**
-
-| Method | Route | Returns |
-| :-- | :-- | :-- |
-| `GET` | `/api/student/rate-limit` | `remaining_searches`, `reset_at`, `message` |
-| `POST` | `/api/student/rate-limit` | full quota stats + `is_admin` |
-
-```jsonc
-// GET /api/student/rate-limit   ->  200 OK
-{
-  "allowed": true,
-  "remaining_searches": 3,
-  "total_limit": 5,
-  "searches_today": 2,
-  "reset_at": "2026-08-22T00:00:00+05:30",
-  "message": "3 searches remaining today"
-}
-```
-
-📖 Deep dive → [RATE_LIMITING_DOCUMENTATION.md](RATE_LIMITING_DOCUMENTATION.md) · [RATE_LIMITING_SETUP.md](RATE_LIMITING_SETUP.md)
-
-</details>
-
-<details>
-<summary><b>🛡️ Protection List — make a registration number invisible</b></summary>
-
-<br/>
-
-Owners can mark any reg-no as protected. Non-owners searching it get a **custom message** instead of data. Owners always bypass. Fully DB-driven — no redeploy to protect someone.
-
-Manage at **`/admin/protection-list`**.
-
-| Method | Route | Role |
-| :-- | :-- | :-- |
-| `GET` | `/api/admin/protection-list` | owner |
-| `POST` | `/api/admin/protection-list` | owner |
-| `DELETE` | `/api/admin/protection-list/{id}` | owner |
-
-```sql
-CREATE TABLE public.protection_list (
-  id                  uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  registration_number varchar UNIQUE NOT NULL,
-  protection_message  text NOT NULL,
-  created_at          timestamptz DEFAULT CURRENT_TIMESTAMP
-);
-```
-
-📖 Deep dive → [PROTECTION_LIST_DOCUMENTATION.md](PROTECTION_LIST_DOCUMENTATION.md) · [PROTECTION_LIST_IMPLEMENTATION.md](PROTECTION_LIST_IMPLEMENTATION.md)
-
-</details>
-
-<details>
-<summary><b>🚫 DevTools Ban — inspect the app, lose the app for 10 minutes</b></summary>
-
-<br/>
-
-The client detector ([`src/components/security/devtools-protection.tsx`](src/components/security/devtools-protection.tsx)) reports an open inspector. The server writes a ban row keyed on **both** identifiers:
-
-- 🖥️ **`device_id`** — browser fingerprint ([`src/lib/device-id.ts`](src/lib/device-id.ts))
-- 🌐 **`ip_address`** — the connecting IP
-
-A lookup matches on **either**, so switching campus wifi → mobile data keeps the device banned, and a fresh browser on the same connection stays banned by IP.
-
-> [!IMPORTANT]
-> The window is **10 minutes on purpose** — fingerprints collide (a lab of identical laptops) and carrier NAT hides thousands of phones behind one IP. Short bans keep the blast radius of a false match small.
-
-Bans used to live in an in-process `Map`: invisible across Vercel lambdas and wiped on every deploy. Now they are rows in `devtools_bans` with `expires_at` indexes.
-
-</details>
-
-<details>
-<summary><b>📈 Search Analytics — IST-aligned aggregates</b></summary>
-
-<br/>
-
-[`/api/admin/search-analytics`](src/app/api/admin/search-analytics/route.ts) buckets `search_history` on calendar boundaries in IST:
-
-| Bucket | Boundary |
+| Area | Capabilities |
 | :-- | :-- |
-| 📆 **Day** | IST midnight → midnight |
-| 🗓️ **Week** | Monday → Sunday |
-| 📅 **Month** | calendar month |
-
-Plus a day-wise report of **which reg-nos were looked up and by whom**, rendered with Recharts on `/admin/search-analytics`. CSV export included.
-
-📖 Deep dive → [SEARCH_HISTORY_DOCUMENTATION.md](SEARCH_HISTORY_DOCUMENTATION.md) · [SEARCH_HISTORY_QUICKSTART.md](SEARCH_HISTORY_QUICKSTART.md)
-
-</details>
-
-<details>
-<summary><b>👑 Owner Flow — the choice page</b></summary>
-
-<br/>
-
-```mermaid
-flowchart TD
-    A[Sign in with Google] --> B[InsForge Auth]
-    B --> C{role?}
-    C -- owner --> D[/choice-page/]
-    D --> E[Admin Panel]
-    D --> F[G-Repo student portal]
-    C -- admin --> E
-    C -- user --> G{server_enabled?}
-    G -- true --> H[/dashboard/]
-    G -- false --> I[/server-off/]
-```
-
-📖 Deep dive → [OWNER_AUTHENTICATION.md](OWNER_AUTHENTICATION.md)
-
-</details>
+| 🔐 **Authentication** | Gitam-only Email OTP, single-use 6-digit codes, 5-minute expiry, 24-hour sessions, brute-force and quota protection |
+| 📊 **Student dashboard** | CGPA, latest available SGPA, cumulative credits, backlog count, SGPA trend chart, attendance card |
+| 📝 **Academics** | Semester results with sessionals, course structure, credits matrix, attendance breakdown, timetable |
+| 👤 **Student data** | Profile, fee history, SMS history, residence/hostel details, security (gate) log, disciplinary records |
+| 🛡️ **Admin panel** | User and role management, bans, protection list, search logs and analytics, quota control, alert banner, kill switch |
+| 🏗️ **Infrastructure** | InsForge database and services, Supabase Mumbai edge proxy for glearn, Brevo transactional email, server-side authorization on every admin route |
+| 📱 **Client** | Responsive UI, dark/light themes, installable PWA, inactivity-safe sessions |
 
 ---
 
-## 🛠️ Tech Stack
+## 🔐 Authentication
 
-<table>
-<tr><td><b>🎨 Frontend</b></td><td>
+There are no passwords anywhere in Gitam-Repo. Students prove ownership of a Gitam email address and receive a short-lived session.
 
-`Next.js 16` App Router · `React 19` · `TypeScript 5.7` · `Tailwind 3.4`<br/>
-`Radix UI` + `shadcn/ui` · `Framer Motion` + `GSAP` + `motion`<br/>
-`Zustand` state · `React Hook Form` + `Zod` · `Recharts`<br/>
-`Geist Sans/Mono` (self-hosted) + `Space Grotesk` (wordmark only)
+### Student flow
 
-</td></tr>
-<tr><td><b>⚙️ Backend</b></td><td>
+```
+Gitam email (@gitam.in / @student.gitam.edu)
+        ↓  server-side domain validation
+6-digit OTP generated
+        ↓  sent via Brevo transactional email
+OTP verified (single-use, 5 attempts max)
+        ↓
+Registration number entered
+        ↓
+24-hour authenticated session
+        ↓
+Dashboard
+```
 
-`InsForge` BaaS · `PostgreSQL` + RLS · `InsForge Auth` + Google OAuth2<br/>
-`Deno` edge functions · Object Storage · Next.js Route Handlers<br/>
-`Cheerio` + `Axios` scraping · `tough-cookie` session jars
+Only `@gitam.in` and `@student.gitam.edu` addresses can request a code. The domain check runs server-side; the frontend copy is a convenience, not the gate.
 
-</td></tr>
-<tr><td><b>🚀 Infra</b></td><td>
+### OTP security
 
-`Vercel` hosting · `Vercel Analytics` · Service Worker PWA<br/>
-`ESLint 9` · `PostCSS` + `Autoprefixer` · `tsx` scripts
+| Property | Implementation |
+| :-- | :-- |
+| Generation | `crypto.randomInt` (CSPRNG) — never `Math.random()` |
+| Storage | HMAC-SHA256 hash only; the plaintext exists solely inside the email |
+| Lifetime | 5 minutes, enforced server-side |
+| Reuse | Single-use; consumption is a conditional atomic update, so replays fail |
+| Brute force | Max 5 verification attempts, then the challenge is invalidated |
+| Email budget | 60s per-email cooldown · 5/hour and 10/day per email · 15/hour and 40/day per IP · 200/day global ceiling (Brevo's free tier delivers 300/day) |
+| Enumeration | Generic responses everywhere; no endpoint reveals whether an account exists |
+| Logging | Codes, API keys and secrets are never logged or returned |
 
-</td></tr>
-</table>
+### Session model
+
+Sessions use an AES-256-CBC encrypted, `HttpOnly`, `SameSite=Lax` cookie (`Secure` in production) validated server-side on every request.
+
+| Concept | Lifetime |
+| :-- | :-- |
+| **OTP code** | ~5 minutes |
+| **Authenticated session** | 24 hours, absolute |
+
+The 24-hour lifetime is **absolute, not sliding**: a session minted at 10:00 expires at 10:00 the next day regardless of activity. Idle time never signs a student out — there is no inactivity auto-logout — while the manual logout button and every server-side check remain authoritative. When the window ends, the dashboard redirects to the login page with a "Your session has expired" notice and the student starts a fresh OTP login.
+
+Two layers protect the flow: an identity cookie minted at OTP verification, and the dashboard session created at the registration-number step. The registration step requires the verified identity and takes its email from it — a client cannot mint a session for someone else's account.
+
+---
+
+## 📧 Email Delivery
+
+OTP emails are sent through [Brevo](https://www.brevo.com) Transactional Email (`POST https://api.brevo.com/v3/smtp/email`, API key in the `api-key` header). The integration is server-side only: the utility is imported exclusively by API routes, and the key never reaches a client bundle, a log line, or an API response.
+
+Emails carry a branded HTML layout (six digit tiles, expiry line, anti-phishing footer) plus a plain-text fallback, and a static "select the code above to copy it" hint — email clients block JavaScript, so nothing in the email pretends to be interactive.
+
+Configuration (all server-side, never `NEXT_PUBLIC_*`):
+
+```env
+BREVO_API_KEY=xkeysib-...     # Brevo dashboard > SMTP & API
+BREVO_SENDER_EMAIL=           # a sender verified in the same Brevo account
+BREVO_SENDER_NAME=Gitam-Repo  # optional display name
+```
 
 ---
 
 ## 🏗️ Architecture
 
-```mermaid
-flowchart LR
-    subgraph Client["Browser / PWA"]
-        UI["Next.js 16 App Router<br/>React 19 + Tailwind"]
-    end
-
-    subgraph Vercel["Vercel"]
-        API["Route Handlers<br/>/api and /api/v2"]
-        LIB["lib/gitam · lib/insforge<br/>rate-limit · roles · session"]
-    end
-
-    subgraph InsForge["InsForge"]
-        DB[("PostgreSQL + RLS")]
-        AUTH["Auth + Google OAuth2"]
-        EDGE["Deno Edge Functions<br/>gitam-proxy · gitam-batch<br/>swift-handler · quick-endpoint"]
-    end
-
-    subgraph GITAM["GITAM Legacy"]
-        G1["login.gitam.edu"]
-        G2["gstudent.gitam.edu"]
-        G3["glearn.gitam.edu"]
-        G4["doeresults.gitam.edu"]
-    end
-
-    UI --> API --> LIB
-    LIB --> DB
-    UI --> AUTH --> DB
-    LIB --> EDGE --> G1 & G2 & G3 & G4
+```
+                        ┌─────────────────────────────┐
+  Browser (PWA)  ──────▶│  Next.js 16 App Router      │
+                        │  React 19 · Route Handlers  │
+                        └───────┬───────────┬─────────┘
+                                │           │
+              InsForge SDK ─────┘           └───── Supabase edge call
+              (Postgres, auth          apikey + short-lived HMAC
+               storage, functions)           pass-token
+                                │           │
+                    ┌───────────▼───┐   ┌───▼────────────────────┐
+                    │ InsForge      │   │ glearn-proxy (Mumbai)  │
+                    │ PostgreSQL    │   │ Supabase edge function │
+                    │ users, OTP,   │   │ sole gateway to glearn │
+                    │ quotas, logs… │   └───┬────────────────────┘
+                    └───────────────┘       │
+                                    ┌───────▼────────┐
+              Brevo API  ◀──────────┤  GITAM glearn  │
+              (OTP emails)          └────────────────┘
 ```
 
-**Why the edge proxy?** Every upstream GITAM URL lives in [`insforge/functions/gitam-proxy.ts`](insforge/functions/gitam-proxy.ts) behind an **allow-list** — without it, the function is an open proxy anyone who finds the URL can aim at any host. The proxy stays deliberately thin: it relays raw upstream JSON, while all shaping (grade merging, semester grouping, fee bucketing) stays in [`src/lib/gitam/glearn.ts`](src/lib/gitam/glearn.ts) so those ~700 lines are not maintained in two runtimes.
+- **Next.js route handlers** own every decision: session validation, role checks, rate limits, OTP issuance. The browser never talks to GITAM directly, and upstream hosts never appear in client network traffic.
+- **InsForge** is the application database (Postgres via `@insforge/sdk`). Service-role operations run server-side only.
+- **glearn-proxy** (Supabase, pinned to `ap-south-1`) is the *only* path to glearn. The Next server mints a short-lived HMAC pass-token per request; without the proxy configured, the client fails closed rather than touching glearn directly. Repeat responses are cached for 10 minutes and concurrent identical calls are coalesced.
+- **Brevo** handles all outbound email.
 
 ---
 
-## 📁 Project Structure
+## 🧰 Tech Stack
 
-```
-gitam-repo/
-├── 📂 src/
-│   ├── 📂 app/
-│   │   ├── 📂 api/
-│   │   │   ├── 🔐 auth/       login · logout · callback · check-user
-│   │   │   ├── 👑 admin/      users · roles · analytics · protection · settings
-│   │   │   ├── 🎓 student/    profile · attendance · results · fees · timetable …
-│   │   │   ├── ⚡ v2/student/ glearn-backed fast endpoints (dashboard · credits · sms)
-│   │   │   ├── 👨‍🏫 faculty/    lookup + photo proxy
-│   │   │   ├── 🛡️ security/   devtools ban check
-│   │   │   └── ❤️ health/     server status probe
-│   │   ├── 📊 dashboard/      12 student pages
-│   │   ├── ⚙️ admin/          7 control panels
-│   │   ├── 🚪 choice-page/    owner fork: admin vs student
-│   │   ├── 🛠️ server-off/     maintenance screen
-│   │   ├── 🚦 rate-limit/     quota-exceeded screen
-│   │   └── 🚫 protected-registration/
-│   ├── 📂 components/
-│   │   ├── ui/         shadcn primitives     │  dashboard/  cards + page kit
-│   │   ├── admin/      charts + layout       │  brand/      logo + wordmark
-│   │   ├── effects/    cursor · particles    │  security/   devtools guard
-│   │   └── auth/       login form            │  providers/  theme · status
-│   ├── 📂 lib/
-│   │   ├── gitam/      api · gapi · glearn · mobile-api
-│   │   ├── insforge/   client · server · index
-│   │   ├── attendance/ algorithm.ts   <- bunk / grade prediction
-│   │   ├── rate-limit.ts · roles.ts · role-middleware.ts
-│   │   ├── devtools-ban.ts · device-id.ts · session.ts
-│   │   └── search-history.ts · server-status.ts · admin-utils.ts
-│   ├── 📂 hooks/       alert-settings · inactivity-logout · search-history · toast
-│   └── 📂 types/       rbac.ts · search-history.ts
-├── 📂 insforge/functions/gitam-proxy.ts
-├── 📂 migrations/      *.sql
-├── 📂 docs/            schema + GITAM API reference
-└── 📂 public/          manifest · sw.js · icons
-```
+| Layer | Tools |
+| :-- | :-- |
+| Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS 3.4, Framer Motion, Radix UI, Recharts |
+| Backend | Next.js Route Handlers, `@insforge/sdk` (service + anon clients), Supabase edge function (Deno) |
+| Data | InsForge PostgreSQL (7 application tables) |
+| Email | Brevo Transactional Email (REST) |
+| Auth surfaces | Email OTP + encrypted cookie sessions (no passwords, no OAuth) |
+| Hosting | Vercel (app) · InsForge (database/functions) · Supabase (glearn proxy) |
 
 ---
 
-## ⚡ Quick Start
+## 🚀 Getting Started
 
-### 📋 Prerequisites
+### Prerequisites
 
-| | Requirement |
-| :--: | :-- |
-| 🟢 | **Node.js 18+** and npm |
-| 🐙 | **Git** |
-| 🟣 | An **InsForge** project ([insforge.dev](https://insforge.dev)) |
-| 🔵 | **Google OAuth** credentials (Google Cloud Console) |
-| 👑 | An owner row in the `users` table |
+- Node.js 18+ and npm
+- An [InsForge](https://insforge.dev) project (database + service key)
+- A Supabase project hosting the `glearn-proxy` edge function (Mumbai region)
+- A Brevo account with a verified sender
 
-### 🚀 Get running
+### Setup
 
 ```bash
 git clone https://github.com/ToTheBlankWorld/Gitam-LoL.git
 cd Gitam-LoL
 npm install
-# create .env.local (see below), then:
-npm run dev
 ```
 
-→ **[http://localhost:3000](http://localhost:3000)** 🎉
+Create `.env.local` from [.env.example](.env.example) and fill in every value — see [Environment Variables](#environment-variables).
 
-### 🔑 Environment Variables
+Apply the schema to InsForge (SQL editor or CLI):
+
+```bash
+cat migrations/20260805045719_migrate-from-old-project.sql      # core tables
+cat migrations/20260926220000_email-otp-challenges.sql          # OTP challenges
+```
+
+### Environment Variables
 
 ```env
 # ── InsForge ───────────────────────────────────────────
@@ -358,282 +172,210 @@ NEXT_PUBLIC_INSFORGE_URL=https://<project>.<region>.insforge.app
 NEXT_PUBLIC_INSFORGE_ANON_KEY=ik_...
 INSFORGE_SERVICE_KEY=ik_...
 
-# ── Google OAuth ───────────────────────────────────────
-NEXT_PUBLIC_GOOGLE_CLIENT_ID=...apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=GOCSPX-...
+# ── Supabase (GLearn proxy, Mumbai) ────────────────────
+SUPABASE_URL=https://<project>.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+GLEARN_PROXY_URL=https://<project>.supabase.co/functions/v1/glearn-proxy
+GLEARN_PROXY_HMAC_SECRET=...
+
+# ── Brevo (login OTP email) ────────────────────────────
+BREVO_API_KEY=xkeysib-...
+BREVO_SENDER_EMAIL=            # verified sender
+BREVO_SENDER_NAME=Gitam-Repo
 
 # ── Sessions ───────────────────────────────────────────
-SESSION_SECRET=   # openssl rand -base64 32
+SESSION_SECRET=                # openssl rand -base64 32
 ```
 
 | Variable | Scope | Purpose |
 | :-- | :--: | :-- |
 | `NEXT_PUBLIC_INSFORGE_URL` | 🌐 public | InsForge project base URL |
-| `NEXT_PUBLIC_INSFORGE_ANON_KEY` | 🌐 public | RLS-scoped browser key |
+| `NEXT_PUBLIC_INSFORGE_ANON_KEY` | 🌐 public | Browser-scoped InsForge key |
 | `INSFORGE_SERVICE_KEY` | 🔒 server | Bypasses RLS — **never** expose |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | 🌐 public | OAuth client id |
-| `GOOGLE_CLIENT_SECRET` | 🔒 server | OAuth secret |
-| `SESSION_SECRET` | 🔒 server | Session cookie encryption |
+| `GLEARN_PROXY_URL` | 🔒 server | Supabase edge function fronting glearn |
+| `GLEARN_PROXY_HMAC_SECRET` | 🔒 server | HMAC pass-token secret shared with the proxy |
+| `BREVO_API_KEY` | 🔒 server | Transactional email — **never** expose |
+| `BREVO_SENDER_EMAIL` / `BREVO_SENDER_NAME` | 🔒 server | Verified sender identity |
+| `SESSION_SECRET` | 🔒 server | Cookie encryption + OTP hashing key |
 
 > [!WARNING]
-> `INSFORGE_SERVICE_KEY` bypasses every row-level security policy. Keep it out of `NEXT_PUBLIC_*`, out of client components, and out of git.
+> `INSFORGE_SERVICE_KEY` bypasses row-level security, `GLEARN_PROXY_HMAC_SECRET` mints glearn access tokens, and `BREVO_API_KEY` spends your email quota. Keep all three out of `NEXT_PUBLIC_*` variables, client components, and git.
 
-### 🗄️ Apply the schema
+### Run
 
 ```bash
-# via InsForge CLI
-insforge migrate
-
-# or paste into the InsForge SQL editor
-cat migrations/20260805045719_migrate-from-old-project.sql
+npm run dev        # http://localhost:3000
+npm run build      # production build
+npm start          # serve the production build
 ```
 
-### 👑 Promote yourself to owner
+### Promote yourself to owner
 
 ```sql
-UPDATE public.users SET role = 'owner' WHERE email = 'you@gmail.com';
+UPDATE public.users SET role = 'owner' WHERE email = 'you@gitam.in';
 ```
 
-Sign in with Google → the **owner choice page** appears → pick **Admin Panel** or **G-Repo**.
-
----
-
-## 🔌 API Surface
-
-<details>
-<summary><b>🔐 Auth</b></summary>
-
-| Method | Route |
-| :-- | :-- |
-| `POST` | `/api/auth/login` |
-| `POST` | `/api/auth/logout` |
-| `GET` | `/api/auth/callback` |
-| `GET` | `/api/auth/check-user` |
-
-</details>
-
-<details>
-<summary><b>🎓 Student (v1)</b></summary>
-
-`/api/student/…` → `profile` · `attendance` · `results` · `courses` · `timetable` · `fees` · `events` · `notices` · `scholarship` · `photo` · `permissions` · `rate-limit` · `search-history`
-
-</details>
-
-<details>
-<summary><b>⚡ Student (v2 — glearn-backed, faster)</b></summary>
-
-`/api/v2/student/…` → `dashboard` · `profile` · `attendance` · `results` · `credits` · `timetable` · `fees` · `sms-history`
-
-`v2/dashboard` fans out profile + fees (glearn) and timetable + attendance (legacy batch function) in parallel, and **degrades instead of failing** when the legacy function is down.
-
-</details>
-
-<details>
-<summary><b>👑 Admin</b></summary>
-
-| Route | Purpose |
-| :-- | :-- |
-| `/api/admin/users` | list users, login counts, ban state |
-| `/api/admin/update-user-role` | promote / demote |
-| `/api/admin/check-access` | role gate probe |
-| `/api/admin/search-analytics` | IST day/week/month aggregates |
-| `/api/admin/search-history` | raw log |
-| `/api/admin/search-history-by-user` | grouped log |
-| `/api/admin/search-quotas` | live quota table |
-| `/api/admin/rate-limit` | quota control |
-| `/api/admin/protection-list[/{id}]` | protected reg-nos |
-| `/api/admin/server-settings` | kill-switch + offline copy |
-| `/api/admin/alert-settings` | login banner config |
-
-</details>
-
-<details>
-<summary><b>🧩 Misc</b></summary>
-
-| Route | Purpose |
-| :-- | :-- |
-| `/api/health` | server-enabled probe (client polls every 5s) |
-| `/api/faculty/lookup` | staff search |
-| `/api/faculty-photo` | staff photo proxy |
-| `/api/security/devtools` | report + check devtools bans |
-
-</details>
+Sign in with that email → verify the OTP → the owner choice page offers **Admin Panel** and **G-Student**.
 
 ---
 
 ## 🗄️ Database
 
-PostgreSQL on InsForge, **RLS on every table**.
-
-| 📋 Table | What it holds |
+| Table | Purpose |
 | :-- | :-- |
-| `users` | email · role · `login_count` · `first/last_login` · `is_banned` |
-| `server_settings` | `server_enabled` · `server_offline_message` · alert banner (key/value) |
-| `search_history` | every reg-no lookup, 3-day rolling retention |
-| `daily_search_quotas` | `searches_today` · `reset_at` · `last_search_at` |
-| `protection_list` | protected reg-nos + custom message |
-| `devtools_bans` | `device_id` · `ip_address` · `reason` · `expires_at` |
+| `users` | Accounts, roles (`owner` > `admin` > `user`), ban state, login stats |
+| `email_otp_challenges` | One row per issued OTP (hash only, expiry, attempts, request metadata) |
+| `protection_list` | Registrations hidden behind an owner-written message |
+| `search_history` | Every student lookup, with IST timestamps |
+| `daily_search_quotas` | Per-student daily search counters (5/day, IST-midnight reset) |
+| `server_settings` | Kill switch, offline message, rate-limit toggle, alert banner |
+| `devtools_bans` | Short-lived device/IP bans from the DevTools guard |
 
-<details>
-<summary>📐 <b>Indexes worth knowing</b></summary>
-
-```sql
-idx_users_email               (email)
-idx_users_role                (role)
-idx_daily_search_quotas_email (user_email)
-idx_devtools_bans_device      (device_id, expires_at)
-idx_devtools_bans_ip          (ip_address, expires_at)
-idx_devtools_bans_expires     (expires_at)
-```
-
-Ban lookups are a composite hit on `(identifier, expires_at)` — no scan, no stale-row filtering in app code.
-
-</details>
-
-Full DDL → [`migrations/`](migrations/) · [`docs/database_schema.sql`](docs/database_schema.sql)
+Migrations live in [`migrations/`](migrations/). A schema reference for the core tables is in [docs/database_schema.sql](docs/database_schema.sql).
 
 ---
 
-## 🛡️ Security Stack
+## 🔌 API Surface
+
+| Group | Routes |
+| :-- | :-- |
+| 🔐 Auth | `POST /api/auth/request-otp` · `POST /api/auth/verify-otp` · `POST /api/auth/callback` · `GET /api/auth/session` · `POST /api/auth/check-user` · `POST /api/auth/logout` |
+| 🎓 Student (v1) | `/api/student/*` — profile (with search + protection checks), attendance, results, courses, timetable, fees, events, notices, scholarship, photo, permissions |
+| ⚡ Student (v2, glearn-backed) | `/api/v2/student/*` — dashboard, profile, results, credits, attendance, timetable, fees, sms-history, disciplinary, residence, security-details |
+| 👑 Admin | `/api/admin/*` — users, update-user-role, protection-list, rate-limit, search-quotas, search-analytics, search-history-by-user, server-settings, alert-settings, check-access |
+| 🩺 System | `GET /api/health` (public kill-switch status) · `POST /api/security/devtools` · `GET /api/faculty/lookup` · `GET /api/glearn-test` (proxy diagnostics) |
+
+Every `/api/admin/*` route resolves the caller from the **encrypted session cookie**, re-reads the role from the database, and enforces the `owner > admin > user` hierarchy. Client-supplied emails and roles are never trusted.
+
+---
+
+## 🛡️ Security Model
 
 | Layer | Control |
-| :--: | :-- |
-| 🔑 | Google OAuth2 via InsForge Auth — no passwords stored |
-| 🎭 | RBAC: `owner` > `admin` > `user`, enforced in [`role-middleware.ts`](src/lib/role-middleware.ts) |
-| 🧱 | Row-Level Security on every table |
-| 🍪 | Encrypted session cookies (`SESSION_SECRET`) |
-| ⏱️ | **15-minute inactivity auto-logout** ([`use-inactivity-logout.ts`](src/hooks/use-inactivity-logout.ts)) |
-| 🚦 | Per-user daily search quota |
-| 🛡️ | Protection List for sensitive registrations |
-| 🚫 | DevTools ban (device + IP, 10 min) |
-| 🔒 | Edge-proxy host allow-list — no open proxy |
-| 🧯 | Global kill-switch → instant maintenance mode |
-
----
-
-## 📜 Scripts
-
-| Command | Does |
 | :-- | :-- |
-| `npm run dev` | 🔥 dev server on `:3000` |
-| `npm run build` | 📦 production build |
-| `npm start` | 🚀 serve the build |
-| `npm run lint` | 🧹 ESLint |
+| Identity | Email OTP to verified Gitam domains — hashed, single-use, attempt-capped |
+| Email budget | Per-email, per-IP and global rate limits computed from the challenges table itself |
+| Sessions | Encrypted `HttpOnly` cookies, 24-hour absolute lifetime, server-side expiry on every request |
+| Admin API | Session-derived identity + fresh DB role check on every route; no client-trusted headers |
+| Admin UI | Server-side redirect gate plus the in-app role check |
+| Authorization | `owner > admin > user` enforced server-side; students can never reach admin mutations |
+| Ban enforcement | Banned accounts receive no session or identity cookies, server-side |
+| Privacy | Protection list blocks non-owner lookups of a registration; contact fields stay blurred for non-admins |
+| Logout | Clears every auth cookie and sends `Clear-Site-Data` |
+| Client hardening | Desktop-only DevTools detection with a 10-minute device/IP ban (`NEXT_PUBLIC_DEVTOOLS_GUARD=off` to disable locally) |
 
 ---
 
-## 🚀 Deploy
+## 🧪 Scripts & Testing
 
-<details open>
-<summary><b>▲ Vercel (recommended)</b></summary>
+Automated checks are dependency-free `tsx` scripts (no test framework required):
 
-<br/>
+```bash
+npx tsx scripts/sgpa-fallback-test.ts      # SGPA fallback selection rules
+npx tsx scripts/otp-flow-test.ts           # OTP challenge lifecycle vs the live DB (self-cleaning)
+npx tsx scripts/otp-email-render-test.ts   # rendered OTP email: no JS, static copy hint, branding intact
+npx tsx scripts/glearn-bench.ts            # glearn-proxy benchmark / endpoint checks
+```
 
-1. `npm run build` locally — catch type errors first
-2. Push to GitHub
-3. Import the repo in Vercel
-4. Paste all 6 env vars into **Project → Settings → Environment Variables**
-5. Add `https://<your-domain>/auth/callback` to Google OAuth **and** InsForge `allowed_redirect_urls`
-6. Ship 🎉
+`otp-flow-test.ts` runs against the configured InsForge project, uses clearly-marked test rows (`zz-otp-selftest@`, TEST-NET IPs) and deletes everything it creates.
 
-</details>
+---
 
-<details>
-<summary><b>🐳 Self-host / Docker</b></summary>
+## 📁 Project Structure
 
-See [INSTALLATION.md](INSTALLATION.md) for Docker and manual Node deployment.
+```
+src/
+├── 📂 app/
+│   ├── 📂 admin/              owner panel pages (users, logs, settings…)
+│   ├── 📂 api/
+│   │   ├── 📂 admin/          role-checked admin endpoints
+│   │   ├── 📂 auth/           request-otp · verify-otp · callback · session · logout
+│   │   ├── 📂 student/        v1 student endpoints
+│   │   ├── 📂 v2/student/     glearn-backed endpoints
+│   │   └── 📂 health, security, faculty, glearn-test
+│   ├── 📂 dashboard/          student pages (results, attendance, profile, fees…)
+│   ├── 📂 choice-page/        owner entry point
+│   └── 📂 protected-registration, rate-limit, server-off
+├── 📂 components/             auth, dashboard cards, admin layout, UI kit
+├── 📂 hooks/                  alert-settings · search-history · toast · server-status
+├── 📂 lib/
+│   ├── 📂 auth/               email validation, OTP primitives, rate limits
+│   ├── 📂 email/              Brevo transactional client
+│   ├── 📂 gitam/              glearn client, GAPI client, HMAC token minting
+│   ├── 📂 insforge/           SDK client factories
+│   ├── role-middleware.ts     session-based admin authorization
+│   └── session.ts             cookie encryption + session validation
+└── 📂 types/
+migrations/                    SQL migrations (InsForge)
+supabase/functions/glearn-proxy/
+scripts/                       self-test + benchmark scripts
+docs/                          API notes, schema references
+```
 
-</details>
+---
+
+## 🚀 Deployment
+
+1. `npm run build` locally — catch type errors before Vercel does.
+2. Push to GitHub and import the repo in Vercel.
+3. Add **all** environment variables in Project → Settings → Environment Variables, including the three server-side `BREVO_*` values. Never prefix them with `NEXT_PUBLIC_`.
+4. Deploy the `glearn-proxy` edge function to Supabase (Mumbai) and set `GLEARN_PROXY_URL` + `GLEARN_PROXY_HMAC_SECRET` on both sides.
+5. Apply `migrations/*.sql` to InsForge before the first login.
 
 ---
 
 ## 🐛 Troubleshooting
 
 <details>
-<summary>❓ <b>"I signed in but the owner choice page never shows"</b></summary>
+<summary>❓ <b>"Email delivery is not configured" when requesting an OTP</b></summary>
 
-```sql
-SELECT email, role FROM public.users WHERE email = 'you@gmail.com';
-UPDATE public.users SET role = 'owner' WHERE email = 'you@gmail.com';
-```
-
-Then clear `localStorage` and sign in again.
+One of `BREVO_API_KEY` / `BREVO_SENDER_EMAIL` is missing, or the sender is not verified in that Brevo account. Set them server-side and restart the dev server. The request-otp route fails closed with a 503 — it never fakes a send.
 
 </details>
 
 <details>
-<summary>❓ <b>"Stuck on the maintenance page"</b></summary>
+<summary>❓ <b>"Your session has expired" right after logging in</b></summary>
 
-```sql
-SELECT * FROM public.server_settings;
-```
-
-`server_enabled` must be the **string** `'true'`, case-sensitive. Then hit `/api/health` directly — it should report enabled.
+The dashboard rejected the session cookie server-side. If this happens immediately on a fresh login, check that `SESSION_SECRET` is identical across every server instance — a mismatch makes cookies undecryptable.
 
 </details>
 
 <details>
-<summary>❓ <b>"I'm banned and I only opened DevTools once"</b></summary>
+<summary>❓ <b>Suddenly signed out with a countdown on localhost</b></summary>
 
-Bans last **10 minutes** and match on device fingerprint **or** IP — a shared network can catch you. Wait it out, or as owner delete the row:
-
-```sql
-DELETE FROM public.devtools_bans WHERE ip_address = '<ip>' OR device_id = '<id>';
-```
+You opened DevTools — the guard bans the device/IP for 10 minutes by design. Wait it out, or set `NEXT_PUBLIC_DEVTOOLS_GUARD=off` in `.env.local` while developing.
 
 </details>
 
 <details>
-<summary>❓ <b>"Build fails with TypeScript errors"</b></summary>
+<summary>❓ <b>glearn data missing while other pages work</b></summary>
 
-```bash
-rm -rf node_modules .next tsconfig.tsbuildinfo
-npm install
-npm run build
-```
-
-Also confirm every `NEXT_PUBLIC_*` var exists — missing ones fail at build, not runtime.
+The glearn proxy returns 502 when GITAM's upstream redirects it to a login page (upstream auth trouble) or when `GLEARN_PROXY_URL` / `GLEARN_PROXY_HMAC_SECRET` are unset. The app degrades instead of failing; check the server log for `[glearn]` lines and the proxy deployment region (`ap-south-1`).
 
 </details>
 
 <details>
-<summary>❓ <b>"OAuth redirect_uri_mismatch"</b></summary>
+<summary>❓ <b>Admin APIs return 401 with a valid-looking header</b></summary>
 
-The callback must be registered in **both** places:
-
-- Google Cloud Console → Authorized redirect URIs
-- `insforge.toml` → `[auth] allowed_redirect_urls`
-
-Local value: `http://localhost:3000/auth/callback`
-
-</details>
-
-<details>
-<summary>❓ <b>"Database errors / empty responses"</b></summary>
-
-Check `INSFORGE_SERVICE_KEY` is set server-side, the migration actually ran, and RLS policies exist for the table you are hitting. InsForge dashboard logs show the failing SQL.
+Admin authorization derives from the session cookie only — `x-user-email` headers are ignored by design. Sign in through the OTP flow so the cookie exists.
 
 </details>
 
 ---
 
-## 📚 Docs Index
+## 📚 Documentation Index
 
 | 📄 File | 📖 Covers |
 | :-- | :-- |
-| [DOCUMENTATION.md](DOCUMENTATION.md) | Full technical reference |
-| [INSTALLATION.md](INSTALLATION.md) | Step-by-step setup and deployment |
-| [OWNER_AUTHENTICATION.md](OWNER_AUTHENTICATION.md) | Owner flow, server management, APIs |
-| [RATE_LIMITING_DOCUMENTATION.md](RATE_LIMITING_DOCUMENTATION.md) | Quota internals |
-| [RATE_LIMITING_SETUP.md](RATE_LIMITING_SETUP.md) | Quota setup guide |
-| [PROTECTION_LIST_DOCUMENTATION.md](PROTECTION_LIST_DOCUMENTATION.md) | Protection API reference |
-| [PROTECTION_LIST_IMPLEMENTATION.md](PROTECTION_LIST_IMPLEMENTATION.md) | Implementation notes |
-| [SEARCH_HISTORY_DOCUMENTATION.md](SEARCH_HISTORY_DOCUMENTATION.md) | Logging and analytics |
-| [SEARCH_HISTORY_QUICKSTART.md](SEARCH_HISTORY_QUICKSTART.md) | 5-minute version |
-| [OPTIMIZATION_NOTES.md](OPTIMIZATION_NOTES.md) | Performance work log |
 | [CHANGELOG.md](CHANGELOG.md) | Version history |
-| [AGENTS.md](AGENTS.md) | AI agent / contributor conventions |
+| [RATE_LIMITING_DOCUMENTATION.md](RATE_LIMITING_DOCUMENTATION.md) | Search quota internals |
+| [SEARCH_HISTORY_DOCUMENTATION.md](SEARCH_HISTORY_DOCUMENTATION.md) | Logging and analytics design |
+| [PROTECTION_LIST_DOCUMENTATION.md](PROTECTION_LIST_DOCUMENTATION.md) | Protection list reference |
 | [docs/GITAM_API_DOCUMENTATION.md](docs/GITAM_API_DOCUMENTATION.md) | Reverse-engineered GITAM endpoints |
+| [docs/database_schema.sql](docs/database_schema.sql) | Core schema reference |
+| [AGENTS.md](AGENTS.md) | Contributor/agent conventions |
+
+> Older reference documents (INSTALLATION.md, DOCUMENTATION.md) predate the Email-OTP migration and describe the retired Google sign-in flow where relevant. This README is the source of truth.
 
 ---
 
@@ -641,13 +383,12 @@ Check `INSFORGE_SERVICE_KEY` is set server-side, the migration actually ran, and
 
 ```bash
 git checkout -b feat/your-thing
-# code
-npm run lint && npm run build
+# implement, then:
+npx tsc --noEmit && npm run build
 git commit -m "feat: your thing"
-git push origin feat/your-thing
 ```
 
-**House rules** — TypeScript everywhere, no `any` escapes · pass ESLint · conventional commit prefixes (`feat:` `fix:` `docs:` `refactor:`) · comments explain **why**, not what · update `CHANGELOG.md` for user-facing changes · never commit secrets.
+Keep changes focused, never commit secrets (`.env.local`, `.insforge/project.json`, Supabase keys), and run the self-test scripts when touching auth or data code.
 
 ---
 
@@ -657,12 +398,4 @@ MIT — see [LICENSE](LICENSE).
 
 ---
 
-<div align="center">
-
 ### 🎓 Built for GITAM students, by GITAM students.
-
-**Version 1.0.0** · Last updated **August 2026**
-
-*If this saved you from `gstudent.gitam.edu` even once, drop a ⭐*
-
-</div>

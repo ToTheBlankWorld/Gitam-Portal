@@ -1,8 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createInsForgeServiceClient } from "@/lib/insforge/server";
+import { requireRole } from "@/lib/role-middleware";
 
 export async function GET(request: NextRequest) {
   try {
+    // The kill-switch state is admin data; the public status check uses
+    // /api/health. Server-verified session identity only.
+    const auth = await requireRole("owner");
+    if (!auth.ok) return auth.response;
+
     console.log("[API] Fetching server settings...");
     
     // Use admin client to bypass RLS
@@ -69,6 +75,12 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    // Owner-only: this endpoint controls the production kill switch, so it
+    // MUST reject anyone without a verified owner session. (It previously had
+    // no authorization at all.)
+    const auth = await requireRole("owner");
+    if (!auth.ok) return auth.response;
+
     const { value, offlineMessage, rateLimitEnabled } = await request.json();
     
     const DEFAULT_MESSAGE = "We're conducting scheduled maintenance. Please check back shortly.";
@@ -79,7 +91,7 @@ export async function POST(request: NextRequest) {
     // Use admin client to bypass RLS
     const insforge = createInsForgeServiceClient();
 
-    const userEmail = request.headers.get("x-user-email") || "admin";
+    const userEmail = auth.email;
 
     // Update server_enabled if provided
     if (value !== undefined) {

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
-const STAFF_PHOTO_BASE = "https://gstaff.gitam.edu/img1.aspx";
-const FETCH_TIMEOUT = 15000;
+const FETCH_TIMEOUT = 30000;
 
 // gstaff always answers 200 with a JPEG. When the employee ID has no photo on
 // record it serves a grey silhouette placeholder that measures ~5.9 KB, while a
@@ -23,13 +22,21 @@ export async function GET(request: NextRequest) {
     );
   }
 
+  const proxyBase = process.env.GITAM_PROXY_URL;
+  if (!proxyBase) {
+    return NextResponse.json(
+      { success: false, error: "Photo service not configured" },
+      { status: 200 }
+    );
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT);
 
   try {
-    // The ASP.NET app bounces the first hit to set a cookie; sending it up front
-    // skips the redirect.
-    const url = `${STAFF_PHOTO_BASE}?empid=${empId}&AspxAutoDetectCookieSupport=1`;
+    // Served through the InsForge proxy so the upstream staff-photo host
+    // never appears in site code or the browser's network tab.
+    const url = `${proxyBase}?action=photo.faculty&empid=${encodeURIComponent(empId)}`;
     const response = await fetch(url, {
       signal: controller.signal,
       headers: {

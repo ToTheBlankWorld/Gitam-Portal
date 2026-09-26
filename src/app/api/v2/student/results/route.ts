@@ -34,6 +34,10 @@ export async function GET() {
       currentSemester: profileSemester ?? results.currentSemester,
       lastGradedSemester: results.currentSemester,
       latestCgpa: results.latestCgpa,
+      // Newest AVAILABLE SGPA - the running semester has none yet, so this is
+      // the most recent graded semester's SGPA (null when none exists).
+      latestSgpa: results.latestSgpa,
+      latestSgpaSemester: results.latestSgpaSemester,
       totalCredits: results.totalCredits,
       gradeDistribution: results.gradeDistribution,
       backlogs: results.backlogs,
@@ -62,6 +66,8 @@ export async function GET() {
       backlogs: [],
       gradeDistribution: [],
       latestCgpa: null,
+      latestSgpa: null,
+      latestSgpaSemester: null,
       totalCredits: null,
     });
   }

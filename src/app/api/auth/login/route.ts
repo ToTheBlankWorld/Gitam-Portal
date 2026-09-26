@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
         gapiSessionId: loginResult.session_id,
         // Store credentials as JSON (whole cookie is encrypted)
         credentials: JSON.stringify({ username: userId, password }),
-        expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000,
+        expiresAt: Date.now() + 24 * 60 * 60 * 1000,
       };
 
       // Store encrypted session
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
         httpOnly: true,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
-        maxAge: 7 * 24 * 60 * 60,
+        maxAge: 24 * 60 * 60,
         path: "/",
       });
 
@@ -86,7 +86,7 @@ export async function POST(request: NextRequest) {
         httpOnly: false,
         secure: process.env.NODE_ENV === "production",
         sameSite: "lax",
-        maxAge: 7 * 24 * 60 * 60,
+        maxAge: 24 * 60 * 60,
         path: "/",
       });
 

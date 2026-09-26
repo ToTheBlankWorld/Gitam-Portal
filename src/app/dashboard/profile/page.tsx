@@ -3,7 +3,6 @@
 import { useState, useEffect, useMemo } from "react";
 import {
   User,
-  Mail,
   GraduationCap,
   Calendar,
   Building2,
@@ -19,7 +18,6 @@ import {
   Clock,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BlurredContactDetails } from "@/components/dashboard/blurred-contact-details";
 import { cn } from "@/lib/utils";
 import { SkeletonBox, SkeletonAvatar } from "@/components/ui/skeleton-loader";
 import {
@@ -351,27 +349,38 @@ export default function ProfilePage() {
       </div>
 
       {activeTab === "personal" && (
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 gap-6">
           <Panel icon={User} title="Personal details">
             <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
               <Field label="Full name" value={profile?.name} className="col-span-2" />
               <Field label="Registration no." value={profile?.registrationNumber} mono />
-              <Field label="Gender" value={profile?.gender} />
-              <Field label="Date of birth" value={profile?.dob} />
+              {/*
+                TEMPORARILY HIDDEN (upstream college API unreliable for these
+                fields - do not show placeholders, do not render empty rows).
+                The API payload still carries them, so restoring is just
+                uncommenting these blocks:
+                  <Field label="Gender" value={profile?.gender} />
+                  <Field label="Date of birth" value={profile?.dob} />
+                  <Field label="Email" value={profile?.email} className="col-span-2" />
+              */}
               <Field label="College" value={profile?.college || "GITAM University"} className="col-span-2" />
-              <Field label="Email" value={profile?.email} className="col-span-2" />
             </dl>
           </Panel>
 
-          <Panel icon={Mail} title="Contact details">
-            <BlurredContactDetails
-              fatherName={profile?.fatherName}
-              mobile={profile?.mobile}
-              parentMobile={profile?.parentMobile}
-              campus={profile?.campus}
-              isAdmin={isAdmin}
-            />
-          </Panel>
+          {/*
+            TEMPORARILY HIDDEN (upstream college API unreliable for contact
+            fields): the whole Contact details panel. Restore with:
+              <Panel icon={Mail} title="Contact details">
+                <BlurredContactDetails
+                  fatherName={profile?.fatherName}
+                  mobile={profile?.mobile}
+                  parentMobile={profile?.parentMobile}
+                  campus={profile?.campus}
+                  isAdmin={isAdmin}
+                />
+              </Panel>
+            and re-add the Mail / BlurredContactDetails imports.
+          */}
         </div>
       )}
 

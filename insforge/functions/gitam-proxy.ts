@@ -17,7 +17,10 @@
 const GLEARN_BASE = "https://glearn.gitam.edu";
 const PHOTO_BASE = "https://doeresults.gitam.edu/photo/img.aspx";
 const STAFF_PHOTO_BASE = "https://gstaff.gitam.edu/img1.aspx";
-const FETCH_TIMEOUT = 15000;
+// glearn can take 5-15s to answer from the edge region (far from campus);
+// keep this above the Next server's own timeout so the proxy, not the
+// client abort, decides slow-upstream failures.
+const FETCH_TIMEOUT = 28000;
 
 /**
  * Allow-list. Without this the function is an open proxy that anyone who finds
@@ -130,17 +133,25 @@ export default async function (req: Request): Promise<Response> {
     if (!build) return json({ error: "unknown_action", action }, 400);
 
     const response = await fetchUpstream(build(params));
-    if (!response.ok) return json({ error: "upstream_error", status: response.status }, 502);
+    if (!response.ok) {
+      try { await response.body?.cancel(); } catch { /* ignore */ }
+      return json({ error: "upstream_error", status: response.status }, 502);
+    }
 
     // glearn answers unknown or unauthorised routes with HTTP 200 and the
-    // My-GITAM login page, so sniff for JSON rather than trusting the status.
-    const text = await response.text();
-    const trimmed = text.trimStart();
-    if (!trimmed.startsWith("{") && !trimmed.startsWith("[")) {
+    // My-GITAM login page, so check the content type before streaming.
+    // Upstream JSON arrives as application/json; the login page is text/html.
+    const contentType = response.headers.get("content-type") || "";
+    if (contentType.includes("text/html")) {
+      try { await response.body?.cancel(); } catch { /* ignore */ }
       return json({ error: "login_redirect", action }, 502);
     }
 
-    return new Response(text, {
+    // Stream the upstream body straight through instead of buffering the
+    // whole payload (results endpoints are 400-900KB). Buffering large
+    // bodies in the edge runtime was pushing big responses past the fetch
+    // timeout even though the upstream itself answers in ~1s.
+    return new Response(response.body, {
       status: 200,
       headers: { "content-type": "application/json", "cache-control": "no-store" },
     });

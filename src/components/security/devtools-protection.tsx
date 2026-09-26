@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
-import { createInsForgeClient } from "@/lib/insforge/client";
 import { getDeviceId, getPlatformLabel } from "@/lib/device-id";
+import { clearServerAuthSession } from "@/lib/auth-session";
 
 /**
  * Desktop-only DevTools guard.
@@ -91,14 +91,6 @@ export function DevToolsProtection() {
   const router = useRouter();
   const [ban, setBan] = useState<BanState | null>(null);
 
-  // createInsForgeClient() returned a new object on every render, and that
-  // object was in the effect's dependency array - so the effect tore down and
-  // re-ran constantly, stacking a fresh interval and keydown listener each time.
-  const insforgeRef = useRef<ReturnType<typeof createInsForgeClient> | null>(null);
-  if (insforgeRef.current === null) {
-    insforgeRef.current = createInsForgeClient();
-  }
-
   // Guards against a burst of detections firing the sign-out repeatedly.
   const firedRef = useRef(false);
 
@@ -137,7 +129,7 @@ export function DevToolsProtection() {
           });
         }
 
-        await insforgeRef.current?.auth.signOut();
+        await clearServerAuthSession();
       } catch (error) {
         console.error("[DevTools] Detection reporting failed:", error);
       }

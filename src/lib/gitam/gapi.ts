@@ -11,8 +11,11 @@
 // =============================================================================
 
 function getGapiConfig() {
+  // No default backend: without explicit env config the client fails closed
+  // instead of contacting a third-party host. The v2 API routes (glearn via
+  // the InsForge proxy) are the live data path.
   return {
-    baseUrl: process.env.GAPI_BASE_URL || "https://gapi.up.railway.app",
+    baseUrl: process.env.GAPI_BASE_URL || "",
     apiKey: process.env.GAPI_KEY || "",
   };
 }

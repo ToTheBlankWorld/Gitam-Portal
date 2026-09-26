@@ -49,6 +49,9 @@ export interface SessionData {
   role?: string;
   gapiSessionId?: string;
   credentials?: string;
+  /** Epoch ms when the session was minted. Optional so pre-24h sessions
+   * created before this field existed still parse. */
+  issuedAt?: number;
   expiresAt: number;
 }
 
@@ -126,7 +129,7 @@ export async function updateSessionId(session: SessionData, newSessionId: string
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax" as const,
-    maxAge: 7 * 24 * 60 * 60,
+    maxAge: 24 * 60 * 60,
     path: "/",
   });
 }

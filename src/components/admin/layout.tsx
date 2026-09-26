@@ -23,7 +23,6 @@ import {
 import { GitamRepoLogo } from "@/components/brand/gitamrepo-logo";
 import { NavProgress } from "@/components/ui/nav-progress";
 import { cn } from "@/lib/utils";
-import { useInactivityLogout } from "@/hooks/use-inactivity-logout";
 
 interface AdminLayoutProps {
   children: React.ReactNode;
@@ -51,7 +50,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
   const pathname = usePathname();
   const router = useRouter();
 
-  useInactivityLogout();
+  // Inactivity auto-logout removed: the session lifetime is a fixed absolute
+  // 24 hours enforced server-side, so idle time never signs anyone out.
 
   useEffect(() => {
     setCollapsed(localStorage.getItem(COLLAPSE_KEY) === "1");
