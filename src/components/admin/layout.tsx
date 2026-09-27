@@ -62,12 +62,8 @@ export function AdminLayout({ children }: AdminLayoutProps) {
         const email = localStorage.getItem("userEmail") || "";
         setUserEmail(email);
 
-        if (!email) {
-          setHasAccess(false);
-          setLoading(false);
-          return;
-        }
-
+        // Access is decided by the server from the session/identity cookie;
+        // the localStorage email is display-only and must never gate access.
         const response = await fetch("/api/admin/check-access", {
           method: "POST",
           headers: { "Content-Type": "application/json" },

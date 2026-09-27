@@ -41,11 +41,9 @@ export default function RateLimitControlPage() {
   useEffect(() => {
     const checkAccess = async () => {
       try {
+        // Authorization is decided server-side from the session/identity
+        // cookie; a missing localStorage email must not bounce the owner out.
         const email = localStorage.getItem("userEmail") || "";
-        if (!email) {
-          router.push("/");
-          return;
-        }
 
         const response = await fetch("/api/admin/check-access", {
           method: "POST",

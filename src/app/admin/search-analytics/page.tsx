@@ -167,11 +167,8 @@ export default function AdminSearchAnalyticsPage() {
 
   useEffect(() => {
     const boot = async () => {
-      const email = localStorage.getItem("userEmail") || "";
-      if (!email) {
-        router.push("/");
-        return;
-      }
+      // Authorization is decided server-side from the session/identity cookie;
+      // a missing localStorage email must not bounce the owner out.
       await load();
       setLoading(false);
     };

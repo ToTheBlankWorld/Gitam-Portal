@@ -1,19 +1,26 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/session";
+import { getIdentityEmail, getSession } from "@/lib/session";
 import { getUserRole, hasRole, type UserRole } from "@/lib/roles";
 
 /**
  * Server-verified identity for admin routes.
  *
- * The email comes exclusively from the encrypted session cookie — never from
- * a client-controlled header or body. The old pattern trusted the client-sent
- * `x-user-email` header, which let anyone claim any role by naming an owner's
- * email. Every admin route must resolve its actor through here.
+ * The email comes exclusively from first-party encrypted cookies — never from
+ * a client-controlled header or body. The dashboard session cookie is the
+ * primary source; the OTP identity cookie covers owners who reach /admin from
+ * the choice page without a dashboard session (they skip the registration
+ * step). The old pattern trusted the client-sent `x-user-email` header, which
+ * let anyone claim any role by naming an owner's email. Every admin route
+ * must resolve its actor through here, and the role is always re-read from
+ * the database afterwards.
  */
 export async function getSessionEmail(): Promise<string | null> {
   const session = await getSession();
   const email = (session?.email || session?.userEmail || "").toLowerCase().trim();
-  return email || null;
+  if (email) {
+    return email;
+  }
+  return getIdentityEmail();
 }
 
 /**

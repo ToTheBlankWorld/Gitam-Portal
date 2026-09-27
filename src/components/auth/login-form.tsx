@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { useForm } from "react-hook-form";
@@ -125,6 +125,11 @@ export function LoginForm() {
   const [emailError, setEmailError] = useState<string | null>(null);
   const [resendIn, setResendIn] = useState(0);
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState(false);
+  const [authCheckComplete, setAuthCheckComplete] = useState(false);
+  // Synchronous double-submit lock plus a response-sequence guard: a late or
+  // duplicate verify response must never overwrite the state of a newer one.
+  const verifyingRef = useRef(false);
+  const verifySeqRef = useRef(0);
   const [shouldRender, setShouldRender] = useState(true);
   const [serverCheckComplete, setServerCheckComplete] = useState(false);
   const router = useRouter();
@@ -244,7 +249,12 @@ export function LoginForm() {
       }
     };
 
-    checkAuthAndRedirect();
+    // Complete regardless of outcome: every exit path either renders the
+    // correct step or the email form. Until this resolves, the card shows a
+    // loading state - never the email step - so an authenticated student who
+    // lands back on "/" (e.g. via the protected page's Home button) cannot
+    // mistake the pre-check render for being signed out.
+    checkAuthAndRedirect().finally(() => setAuthCheckComplete(true));
   }, [router]);
 
   // Separate form instances: each step carries its own schema, and a single
@@ -331,8 +341,13 @@ export function LoginForm() {
   };
 
   const onOtpSubmit = async () => {
+    // Airtight double-submit lock: state updates are async, so a second
+    // click/Enter in the same beat would slip past the isLoading check.
+    if (verifyingRef.current) return;
     if (otpValue.length !== OTP_LENGTH || !userEmail) return;
 
+    verifyingRef.current = true;
+    const seq = ++verifySeqRef.current;
     setIsLoading(true);
     setLoginStatus("idle");
     setOtpError(null);
@@ -345,9 +360,13 @@ export function LoginForm() {
         body: JSON.stringify({ email: userEmail, otp: otpValue }),
       });
 
+      // A newer verification attempt superseded this one - drop this response
+      // entirely instead of overwriting the newer attempt's state.
+      if (seq !== verifySeqRef.current) return;
+
       const data = await response.json().catch(() => ({}));
 
-      if (!response.ok) {
+      if (!response.ok || !data?.success) {
         setOtpError(data?.error || "Invalid or expired verification code.");
         setOtpValue("");
         setLoginStatus("error");
@@ -376,18 +395,26 @@ export function LoginForm() {
 
       setLoginStatus("success");
 
+      // The identity cookie is already in the jar once this response arrived,
+      // so navigate immediately - a deferred navigation leaves a window where
+      // the re-enabled button can fire a second (now invalid) verification
+      // and flip the success state back into an error.
       if (data.role === "owner") {
-        setTimeout(() => router.replace("/choice-page"), 600);
+        router.replace("/choice-page");
         return;
       }
 
       setStep("regdno");
     } catch (error) {
+      if (seq !== verifySeqRef.current) return;
       console.error("[LoginForm] OTP verification failed:", error);
       setOtpError("Could not verify the code. Please try again.");
       setLoginStatus("error");
     } finally {
-      setIsLoading(false);
+      verifyingRef.current = false;
+      if (seq === verifySeqRef.current) {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -606,7 +633,7 @@ export function LoginForm() {
             <p className="text-muted-foreground text-center">Redirecting...</p>
           </div>
         </motion.div>
-      ) : !serverCheckComplete ? (
+      ) : !serverCheckComplete || !authCheckComplete ? (
         // Show loading screen while checking server status
         <motion.div
           className="w-full max-w-sm mx-auto px-4"

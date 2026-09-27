@@ -103,6 +103,36 @@ export async function getSession(): Promise<SessionData | null> {
   }
 }
 
+/**
+ * Email from the OTP identity cookie (`gitamrepo_auth`), or null.
+ *
+ * Owners reach the admin panel straight from the choice page — before, and
+ * without ever completing, the registration-number step — so the only cookie
+ * proving their identity there is the one minted by verify-otp. The admin
+ * gate accepts either this or the dashboard session as proof of a verified
+ * Gitam identity; the role itself is always re-read from the database.
+ */
+export async function getIdentityEmail(): Promise<string | null> {
+  const cookieStore = await cookies();
+  const raw = cookieStore.get("gitamrepo_auth")?.value;
+  if (!raw) {
+    return null;
+  }
+
+  try {
+    const payload = JSON.parse(decryptCookieValue(raw)) as {
+      email?: string;
+      expiresAt?: number;
+    };
+    if (!payload.email || (payload.expiresAt ?? 0) < Date.now()) {
+      return null;
+    }
+    return payload.email.toLowerCase().trim();
+  } catch {
+    return null;
+  }
+}
+
 export function getCredentials(session: SessionData): { username: string; password: string } | null {
   if (!session.credentials) {
     return null;
