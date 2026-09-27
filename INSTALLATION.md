@@ -234,34 +234,10 @@ Copy the output - this is your `NEXTAUTH_SECRET`
 
 ### Step 5: Fill .env.local File
 
-Open `.env.local` in your editor and add:
-
-```env
-# ============================================
-# SUPABASE CONFIGURATION
-# ============================================
-NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...
-SUPABASE_SERVICE_ROLE_KEY=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...
-
-# ============================================
-# GOOGLE OAUTH
-# ============================================
-GOOGLE_CLIENT_ID=123456789-abcdefghij.apps.googleusercontent.com
-GOOGLE_CLIENT_SECRET=GOCSPX-abcdefghij1234567890
-
-# ============================================
-# NEXTAUTH CONFIGURATION
-# ============================================
-NEXTAUTH_URL=http://localhost:3000
-NEXTAUTH_SECRET=your-secret-from-openssl-command
-
-# ============================================
-# GITAM API (Optional - for GITAM integration)
-# ============================================
-# GITAM_API_URL=https://api.gitam.edu
-# GITAM_API_KEY=your-api-key
-```
+Copy `.env.example` to `.env.local` and fill in every value. The authoritative,
+current variable list lives in the [README](README.md#environment-variables) —
+this guide predates the Email-OTP migration, so do not configure variables from
+this page.
 
 **Security Note**: Never commit `.env.local` to git. It's already in `.gitignore`.
 
